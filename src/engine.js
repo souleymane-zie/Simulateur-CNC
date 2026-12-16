@@ -76,8 +76,9 @@ function arc(u0, v0, u1, v1, cw, c, line) {
 
 /* ---------- Interpréteur ---------- */
 // o : {machine, profil, outils, decal, pos, outil, broche, micron, saut}
+// Options du centre d'usinage : home (origine machine), hofs(n) / dofs(n) (registres H et D), offInit (décalage actif dès le départ)
 function interpret(text, o) {
-  const M = o.machine, lathe = M === 'tour', ev = [], warn = [], warned = new Set();
+  const HM = o.home || HOME[o.machine], M = o.machine, lathe = M === 'tour', ev = [], warn = [], warned = new Set();
   const raw = text.split(/\r?\n/);
   const L = raw.map(s => s.toUpperCase().replace(/\([^)]*\)?/g, '').replace(/;.*/, '').replace(/[\s%]/g, ''));
   const prog = {}, seq = [];
@@ -87,11 +88,11 @@ function interpret(text, o) {
     const n = /^\/?N(\d+)/.exec(L[i]); seq[i] = { prg: cur, n: n ? +n[1] : null };
   });
   const S = {
-    pos: (o.pos || HOME[M]).slice(), off: [0, 0, 0], mot: 0, abs: true, inch: false, plane: lathe ? 18 : 17,
+    pos: (o.pos || HM).slice(), off: [0, 0, 0], mot: 0, abs: true, inch: false, plane: lathe ? 18 : 17,
     fpm: lathe ? o.profil === 'gsk' : true, css: false, smax: 0, s: 0, sdir: 0, cool: false, f: 0, tool: o.outil || 0, next: 0,
     wcs: 54, comp: 40, d: 0, h: 0, len: false, retR: false, cyc: null, n: 0, prg: 0, ...(o.etat || {})
   };
-  S.pos = (o.pos || HOME[M]).slice(); S.off = [0, 0, 0]; S.comp = 40; S.cyc = null;
+  S.pos = (o.pos || HM).slice(); S.off = [0, 0, 0]; S.comp = 40; S.cyc = null;
   if (lathe) S.plane = 18;
   let snap = null, line = 0, blocks = 0, depth = 0, capture = null;
   const once = (k, msg) => { if (!warned.has(k)) { warned.add(k); warn.push({ line, msg }); } };
@@ -116,8 +117,9 @@ function interpret(text, o) {
     const w = (o.decal && o.decal[S.wcs]) || [0, 0, 0], t = (o.outils || []).find(t => t.n === (lathe ? S.d : S.h)) || {};
     const c = S.shift || [0, 0, 0];
     if (lathe) return [w[0] + (S.d ? t.ux || 0 : 0) + c[0], 0, w[2] + (S.d ? t.uz || 0 : 0) + c[2]];
-    return [w[0] + c[0], w[1] + c[1], w[2] + (S.len ? t.uz || 0 : 0) + c[2]];
+    return [w[0] + c[0], w[1] + c[1], w[2] + (S.len ? (o.hofs ? o.hofs(S.h) : t.uz || 0) : 0) + c[2]];
   }
+  if (o.offInit) setOff(calcOff());
 
   function words(s) {
     const w = []; let i = 0;
@@ -231,7 +233,7 @@ function interpret(text, o) {
           if (!o.outils.find(q => q.n === S.next)) A('SIM', `Outil T${S.next || '?'} absent du magasin`);
           if (S.cyc) S.cyc = null;
           S.tool = S.next; S.sdir = 0; S.len = false; setOff(calcOff()); dirty();
-          if (S.pos[2] + S.off[2] < HOME[M][2] - 0.01) rap([S.pos[0], S.pos[1], HOME[M][2] - S.off[2]]);
+          if (S.pos[2] + S.off[2] < HM[2] - 0.01) rap([S.pos[0], S.pos[1], HM[2] - S.off[2]]);
           ev.push({ t: 'tool', n: S.tool, line, st: st() }); break;
         case 0: case 1: case 2: case 30: case 98: case 99: break;
         case 10: case 11: case 12: case 13: case 19: case 29: case 41: case 42: case 43: break;
@@ -241,7 +243,7 @@ function interpret(text, o) {
     // Correction de rayon / longueur
     if (!lathe) {
       if (isCode.has(43)) { if (!has('H')) A('PS0010', 'G43 sans numéro H'); S.h = val('H'); S.len = true; setOff(calcOff()); if (S.h !== S.tool) once('h' + S.tool, `G43 H${S.h} utilisé avec l’outil T${S.tool}`); }
-      if (has('D') && M !== 'tour') { const t = (o.outils || []).find(q => q.n === val('D')); S.d = M === 'coupe' ? (o.saignee || 1.5) / 2 : t ? t.d / 2 + (t.ur || 0) : 0; }
+      if (has('D') && M !== 'tour') { const t = (o.outils || []).find(q => q.n === val('D')); S.d = M === 'coupe' ? (o.saignee || 1.5) / 2 : o.dofs ? o.dofs(val('D')) : t ? t.d / 2 + (t.ur || 0) : 0; }
       for (const x of g) if (x >= 40 && x <= 42) { S.comp = x; dirty(); if (x > 40 && S.plane !== 17) A('PS0010', 'G41/G42 géré seulement dans le plan G17'); if (x > 40 && M === 'coupe' && !has('D')) S.d = (o.saignee || 1.5) / 2; }
     } else for (const x of g) if (x === 40 || x === 41 || x === 42) { S.comp = x; dirty(); if (x > 40) once('rn', 'G41/G42 lu mais sans effet en tournage : le rayon de bec n’est pas simulé'); }
 
@@ -259,11 +261,11 @@ function interpret(text, o) {
     if (isCode.has(4)) {
       const p = has('P') ? val('P') / 1000 : has('X') ? val('X') : has('U') ? val('U') : 0; ev.push({ t: 'dw', s: p, line, st: st() });
     } else if (isCode.has(28)) {
-      const p = tgt(), hm = HOME[M], ax = lathe ? [has('X') || has('U'), false, has('Z') || has('W')] : [has('X'), has('Y'), has('Z')];
+      const p = tgt(), hm = HM, ax = lathe ? [has('X') || has('U'), false, has('Z') || has('W')] : [has('X'), has('Y'), has('Z')];
       if (p.some((q, k) => Math.abs(q - S.pos[k]) > EPS)) rap(p);
       rap(S.pos.map((q, k) => ax[k] ? hm[k] - S.off[k] : q));
     } else if (isCode.has(53)) {
-      const hm = HOME[M]; rap(S.pos.map((q, k) => has('XYZ'[k]) ? hm[k] + len('XYZ'[k]) - S.off[k] : q));
+      const hm = HM; rap(S.pos.map((q, k) => has('XYZ'[k]) ? hm[k] + len('XYZ'[k]) - S.off[k] : q));
     } else if (contour) { const r = latheCycle(contour, v, has, len, val, idx, end); if (r) stop = r; }
     else if (lathe && g.some(x => x === 90 || x === 92 || x === 94)) { S.cyc = { g: g.find(x => x === 90 || x === 92 || x === 94), r: 0 }; dirty(); single(); }
     else if (!lathe && g.some(x => x === 73 || x >= 81 && x <= 89)) { if (M === 'coupe') A('PS0010', 'Cycle de perçage indisponible en découpe'); S.cyc = { g: g.find(x => x === 73 || x >= 81 && x <= 89), z0: S.pos[2] }; dirty(); drill(); }

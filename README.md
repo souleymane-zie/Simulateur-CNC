@@ -5,17 +5,23 @@ On écrit un programme G-code, on appuie sur Départ cycle et la pièce s'usine 
 
 ## Utiliser
 
-Ouvrir `dist/index.html` dans un navigateur récent (WebGL 2 requis). Aucune installation, aucun serveur.
+Deux pages, à ouvrir dans un navigateur récent (WebGL 2 requis). Aucune installation, aucun serveur.
+
+- `dist/vmc.html` : **centre d'usinage vertical (VMC) avec pupitre de style FANUC 0i-MD**, pour apprendre à manipuler la machine.
+  Mise sous tension, arrêt d'urgence, prise d'origine, JOG, INC, manivelle, MDI, édition mot à mot (INSERT, ALTER, DELETE),
+  correcteurs H et D, origines G54 à G59, réglage au palpeur et à la touche (MESURE), cycle automatique, bloc à bloc,
+  alarmes de course et de collision. Un guide pas à pas vérifie chaque étape.
+- `dist/index.html` : tour, fraiseuse simple et découpe 2D, pour écrire et tester des programmes.
 Seules les polices viennent d'internet ; sans connexion, des polices de secours les remplacent.
 
 ## Modifier
 
 ```
-npm run build   # assemble src/ dans dist/index.html
-npm test        # teste le moteur (Node 18 ou plus, aucune dépendance)
+npm run build   # assemble src/ dans dist/index.html et dist/vmc.html
+npm test        # teste le moteur et le VMC (Node 18 ou plus, aucune dépendance)
 ```
 
-Ne modifiez pas `dist/index.html` à la main : il est régénéré.
+Ne modifiez pas les fichiers de `dist/` à la main : ils sont régénérés.
 
 Pour reprendre le projet, lire `AGENTS.md`.
 

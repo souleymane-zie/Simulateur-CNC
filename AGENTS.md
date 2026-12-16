@@ -8,6 +8,9 @@ Pour l'agent ou le développeur qui reprend le projet.
 - Tous les types d'usinage : fraisage, tournage et autres.
 - Il écrit en français et utilise surtout un téléphone.
 
+Précision ultérieure : il veut d'abord **un VMC avec commande FANUC « 0i TD »**, en s'inspirant du logiciel SSCNC (Swansoft).
+0i-TD est une commande de tour ; pour un VMC, la bonne référence est 0i-MD. La page `vmc.html` suit la 0i-MD : à confirmer avec lui.
+
 Points restés sans réponse :
 
 1. « CMS » : Siemens SINUMERIK, ou les machines de la marque italienne CMS ?
@@ -26,8 +29,11 @@ https://claude.ai/artifact/TqULpJoRke7TVmtJj6NNn3
 | `src/engine.js` | Moteur sans DOM : interprétation, cycles, G41/G42, matière, collisions |
 | `src/data.js` | Outils, bruts, 8 programmes d'exemple, aide sur les codes |
 | `src/page.html` | Interface, styles, rendu WebGL 2, marche du cycle |
-| `build.js` | Insère moteur et données dans la page |
+| `src/vmc-core.js` | VMC sans DOM : courses, montage, contacts, éditeur mot à mot, programmes |
+| `src/vmc.html` | VMC : rendu 3D (la table bouge en X Y), écran, clavier MDI, pupitre, manivelle, guide |
+| `build.js` | Insère moteur, données et module VMC dans les deux pages |
 | `tests/moteur.test.js` | Exemples, cotes, alarmes, cycles |
+| `tests/vmc.test.js` | Éditeur, contacts, courses, montage, repère machine, O0101 complet |
 | `tests/interface.py` | Essais et captures avec Playwright |
 
 ## Fonctionnement
@@ -51,6 +57,19 @@ Conventions :
 - Les événements sont en coordonnées réelles ; `st.off` contient le décalage entre programme et réel.
 - Sauvegarde : `localStorage`, clé `simu-cnc-v1`. Conserver le format ou le convertir.
 
+## Centre d'usinage (vmc.html)
+
+- Repère machine : X Y Z de la **ligne de jauge** de la broche, 0 au point de référence, courses négatives (`VMC.CONF`).
+- Pointe d'outil = position machine − L (longueur de jauge de l'outil, `VMC.MAGASIN`). Dessus de table à Z −480 (pointe).
+- Le moteur reçoit `home: [0,0,0]`, `hofs`, `dofs` (registres H et D) et `offInit` : ses événements sont alors en coordonnées machine.
+  Pour enlever la matière, `loc()` les ramène dans le repère du brut (coin avant gauche du dessus, `VMC.coin`).
+- Méthode de réglage enseignée : G54 X Y au palpeur, G54 Z = 0, H = Z machine quand la pointe touche le dessus.
+- Avant la prise d'origine, la position machine affichée part de 0 à la mise sous tension et les limites logicielles sont inactives.
+- Sauvegarde : `localStorage`, clé `simu-vmc-v1` (programmes, correcteurs, origines, brut, position, outil en broche).
+- Non vérifié dans le manuel FANUC : sens exact de [MESURE] dans l'écran des correcteurs (ici H = Z machine − G54 Z − valeur tapée),
+  numéros d'alarme, comportement de RESET (ici : arrêt broche et retour en début de programme), effacement du MDI après exécution.
+- Absents : DNC, verrouillage machine, essai à vide, cycles de palpage, collision du porte-outil, 4e axe, écran SETTING complet.
+
 ## Ajouter un code G
 
 1. L'ajouter à la liste `known` dans `block()`, sinon alarme PS0010.
@@ -70,6 +89,8 @@ Conventions :
 - Essayé sous Chromium seulement : reste à tester sur Safari, Firefox et de vrais téléphones.
 
 ## Suites proposées
+
+0. VMC : confirmer 0i-MD avec l'utilisateur, puis vérifier écrans et procédures sur un manuel 0i-MD et des photos de sa machine.
 
 1. Obtenir le modèle et le manuel, puis corriger alarmes, écrans et valeurs par défaut.
 2. Simuler le rayon de bec et G41/G42 au tour.

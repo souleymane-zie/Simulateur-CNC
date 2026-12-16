@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Simulateur VMC – commande type FANUC 0i-MD</title>
+<meta name="claude:search" content="Simulateur de centre d'usinage vertical (VMC) en français avec pupitre d'apprentissage de style FANUC 0i-MD : mise sous tension, arrêt d'urgence, prise d'origine, JOG, manivelle, MDI, édition de programmes, correcteurs d'outils, origine pièce G54, réglage au palpeur et cycle automatique en 3D.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=B612+Mono:wght@400;700&display=swap">
+<style>
+:root{color-scheme:light;--fond:#2b3036;--tole:#e4e1d8;--tole2:#cfcbbf;--encre:#15191d;--doux:#525a62;--vert:#12813f;--rouge:#c3271b;--jaune:#f2b91d;--ecran:#0d1b12;--phos:#c9f5d3;--mono:"B612 Mono",ui-monospace,Menlo,monospace}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:var(--fond);color:var(--encre);font:500 16px/1.35 "Barlow Semi Condensed","Arial Narrow",system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border:0;border-radius:6px;background:#fff;box-shadow:0 2px 0 #0005;padding:4px 8px;font-weight:600;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+button:active{transform:translateY(2px);box-shadow:none}button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--jaune);outline-offset:2px}[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+header{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:8px 12px;color:#fff;max-width:1600px;margin:auto}
+h1{font-size:20px;line-height:1.1;margin:0;flex:1 1 auto}header a{color:#ffe7a3;font-size:16px}
+main{display:grid;grid-template-columns:minmax(0,1fr);gap:0;max-width:1600px;margin:auto}
+#vue{position:sticky;top:0;z-index:5;height:36vh;min-height:220px;background:linear-gradient(#3a4550,#151b20)}
+#vue canvas{width:100%;height:100%;display:block;touch-action:none}
+#dro{position:absolute;left:8px;top:6px;color:#fff;font:400 13px/1.35 var(--mono);pointer-events:none;white-space:pre;text-shadow:0 1px 2px #000}
+#voyants{position:absolute;right:8px;top:6px;display:grid;gap:3px;justify-items:end;font:700 12px var(--mono);pointer-events:none}
+#voyants span{padding:1px 6px;border-radius:3px;background:#0008;color:#9aa4ad}#voyants .on{background:#2fd06e;color:#06220f}#voyants .al{background:var(--rouge);color:#fff}#voyants .ct{background:var(--jaune);color:#211800}
+#vues{position:absolute;left:6px;right:6px;bottom:6px;display:flex;gap:4px;flex-wrap:wrap}
+#vues button{background:#ffffffd8;min-height:36px;padding:2px 8px;font-size:14px}#vues button[aria-pressed=true]{background:var(--jaune)}
+@media(max-width:999px){#vues button{min-height:44px}}
+#cn{background:#3b4148;padding:10px;display:grid;gap:8px;align-content:start}
+#op{background:var(--tole);padding:10px 12px 16px;display:grid;gap:10px;align-content:start}
+#atelier{background:#f4f3ef;padding:12px 14px 30px}
+@media(min-width:1000px){main{grid-template-columns:minmax(0,1.15fr) minmax(400px,.85fr);grid-template-areas:"vue cn" "op cn" "at at"}#vue{grid-area:vue;position:relative;height:52vh;min-height:360px}#cn{grid-area:cn}#op{grid-area:op}#atelier{grid-area:at}}
+/* Écran */
+#ecran{background:var(--ecran);color:var(--phos);border:8px solid #15181b;border-radius:8px;font:400 13px/1.4 var(--mono);overflow:hidden}
+#ecran.eteint{background:#050706}#ecran.eteint>*{visibility:hidden}
+#eTete{display:flex;justify-content:space-between;gap:6px;background:#1e3a28;padding:3px 8px;font-weight:700}
+#page{height:318px;padding:6px 8px;overflow:hidden;position:relative}
+#page table{border-collapse:collapse;width:100%}#page td,#page th{padding:1px 3px;text-align:right;white-space:nowrap}#page th{color:#8fd9a6;font-weight:700}#page td:first-child,#page th:first-child{text-align:left}
+#page .cur{background:var(--phos);color:var(--ecran)}#page .exe{background:#f5d76e;color:#1b1500}#page .tit{color:#8fd9a6;font-weight:700}
+#page .grand{display:grid;grid-template-columns:auto 1fr;gap:0 12px;font:700 clamp(28px,8.5vw,40px)/1.2 var(--mono);font-variant-numeric:tabular-nums}#page .grand b:nth-child(even){text-align:right}
+#page .bloc4{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px}#page pre{margin:0;font:inherit;white-space:pre}
+#page .lig{white-space:pre;overflow:hidden;text-overflow:ellipsis}#page .lig span{cursor:pointer}
+#page textarea{width:100%;height:100%;background:#071209;color:var(--phos);border:1px solid #2f5d3e;font:400 14px/1.4 var(--mono);white-space:pre;resize:none}
+#page .al{color:#ff9a8c}#page p{margin:0 0 6px}
+#kin{display:flex;align-items:center;gap:6px;border-top:1px solid #2f5d3e;padding:3px 8px}#kin input{flex:1;background:transparent;border:0;color:#fff;font:700 15px var(--mono);min-height:30px;text-transform:uppercase;padding:0}
+#eBas{display:flex;justify-content:space-between;gap:6px;background:#1e3a28;padding:2px 8px;font-size:12px;white-space:pre}#eBas .clig{animation:cl 1s steps(2) infinite;color:#ffb0a6}@keyframes cl{50%{opacity:0}}
+#msgBox{padding:2px 8px;color:#ffe49a;min-height:20px;font-size:12px}
+#soft{display:grid;grid-template-columns:34px repeat(5,minmax(0,1fr)) 34px;gap:3px}
+#soft button{background:#59626b;color:#fff;font:700 12px/1.05 var(--mono);padding:2px 1px;min-height:40px;border-radius:3px}#soft button[aria-pressed=true]{background:#d5dbe0;color:#111}
+/* Clavier MDI */
+#clav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+#clav button{background:#e9ebee;font:700 15px var(--mono);padding:0;min-height:40px;border-radius:5px}
+#clav .fn{background:#2e5f8a;color:#fff;font-size:11px}#clav .ed{background:#c9ced4;font-size:11px}#clav .rs{background:#8a2d24;color:#fff;font-size:11px}#clav .cu{background:#c9ced4}
+@media(max-width:999px){#clav button,#soft button{min-height:44px}}
+/* Pupitre */
+.rang{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.titreP{font:700 13px var(--mono);color:var(--doux);margin:0 0 4px;text-transform:uppercase;letter-spacing:.04em}
+#modes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+#modes button{background:#f7f6f2;font:700 14px var(--mono);border-left:6px solid #b9b5a8}#modes button[aria-pressed=true]{border-left-color:#2fd06e;background:#fff;box-shadow:0 0 0 2px #16202a inset}
+.lamp{position:relative}.lamp[aria-pressed=true]{background:var(--jaune)!important}
+#cycle{display:grid;grid-template-columns:1fr 1fr;gap:8px}#cycle button{min-height:58px;font-size:18px;color:#fff}#start{background:var(--vert)}#hold{background:#b16a00}
+#start.on{box-shadow:0 0 0 4px #7ef0a7}#hold.on{box-shadow:0 0 0 4px #ffd27a}
+#opts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}#opts button{font-size:14px;padding:2px}
+#axes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}#axes button{font:700 18px var(--mono)}
+#axes .sel{background:#16202a;color:#fff}#axes .dir{background:#3d4a56;color:#fff}#axes #rap{background:#6b2a24;color:#fff;font-size:13px}
+#mult{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}#mult button[aria-pressed=true],#hAxe button[aria-pressed=true],#hMul button[aria-pressed=true]{background:#16202a;color:#fff}
+.reg{display:grid;gap:0;flex:1 1 150px;font-size:15px}input[type=range]{width:100%;height:32px;accent-color:#16202a}
+#broche{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) ;gap:6px}#broche button{font-size:14px}#broche .on{background:#2fd06e}
+#urg{width:86px;height:86px;border-radius:50%;background:radial-gradient(#e33 55%,#8c1010);color:#fff;font-weight:700;font-size:13px;line-height:1.05;border:6px solid var(--jaune);box-shadow:0 4px 0 #0006}
+#urg[aria-pressed=true]{transform:translateY(3px);box-shadow:0 1px 0 #0006;background:radial-gradient(#b11 55%,#600)}
+#pwr button{min-width:64px;color:#fff}#on{background:var(--vert)}#off{background:#6b2a24}
+#manivelle{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center}
+#roue{width:150px;height:150px;touch-action:none;cursor:grab;display:block}
+#hAxe,#hMul{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}#hAxe button,#hMul button{font:700 14px var(--mono);padding:0}
+.cadre{border:1px solid #b5b1a4;border-radius:8px;padding:8px;background:#efede6}
+small{font-size:14px;color:var(--doux)}
+/* Atelier */
+#atelier h2{font-size:20px;margin:4px 0 8px}#atelier h3{font-size:17px;margin:14px 0 4px}
+.onglets{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px}.onglets button{background:#dedbd2}.onglets button[aria-selected=true]{background:#16202a;color:#fff}
+#guide ol{padding-left:22px;margin:0}#guide li{margin:0 0 12px}#guide li.ok{color:#0d6b33}#guide li.ok::marker{content:"✓  ";font-weight:700}
+#guide li p{margin:2px 0}code,kbd{font-family:var(--mono);font-size:14px;background:#e4e1d8;padding:0 4px;border-radius:3px}
+.grille{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.grille label{display:grid;gap:2px}.grille input{width:100%;min-height:44px;border:1px solid #8b949c;border-radius:4px;padding:4px 8px}
+#tOut{border-collapse:collapse;width:100%}#tOut td,#tOut th{padding:4px 6px;text-align:left;border-bottom:1px solid #ddd}
+.avert{font-size:14px;color:var(--doux);margin-top:16px}
+</style></head><body>
+<header><h1>Simulateur VMC · commande type FANUC 0i-MD</h1><a href="index.html">Tour, fraiseuse simple, découpe →</a></header>
+<main>
+<section id="vue" aria-label="Vue de la machine"><canvas id="gl" aria-label="Centre d'usinage en 3D"></canvas><div id="dro"></div><div id="voyants"></div>
+<div id="vues"><button data-c="machine">Machine</button><button data-c="piece">Pièce</button><button data-c="outil">Outil</button><button data-c="dessus">Dessus</button><button id="vTraj" aria-pressed="true">Trajet</button><button id="vVit" title="Vitesse de simulation">×1</button></div></section>
+
+<section id="cn" aria-label="Commande numérique">
+<div id="ecran" class="eteint"><div id="eTete"><span id="eTitre"></span><span id="eProg"></span></div><div id="page"></div>
+<div id="msgBox" role="status"></div>
+<div id="kin"><span>&gt;</span><input id="buf" aria-label="Zone de saisie" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="48"></div>
+<div id="eBas"><span id="bMode"></span><span id="bEtat"></span></div></div>
+<div id="soft"></div>
+<div id="clav"></div>
+</section>
+
+<section id="op" aria-label="Pupitre opérateur">
+<div class="rang" style="justify-content:space-between"><div id="pwr" class="rang"><button id="on">Mise sous tension</button><button id="off">Arrêt</button></div><button id="urg" aria-pressed="true">ARRÊT<br>D’URGENCE</button></div>
+<div><p class="titreP">Mode</p><div id="modes" role="group" aria-label="Sélecteur de mode"></div></div>
+<div id="cycle"><button id="start">Départ cycle</button><button id="hold">Arrêt avance</button></div>
+<div id="opts"><button class="lamp" id="sbk">Bloc à bloc</button><button class="lamp" id="bdt">Saut de bloc /</button><button class="lamp" id="ops">Arrêt M01</button><button class="lamp" id="arros">Arrosage</button></div>
+<div class="cadre"><p class="titreP">Axes (REF, JOG, INC)</p><div id="axes"><button class="sel" data-a="0">X</button><button class="sel" data-a="1">Y</button><button class="sel" data-a="2">Z</button><button class="dir" data-s="-1">−</button><button id="rap">Rapide</button><button class="dir" data-s="1">+</button></div>
+<p class="titreP" style="margin-top:8px">Pas INC</p><div id="mult"><button data-m="0.001">×1</button><button data-m="0.01">×10</button><button data-m="0.1">×100</button><button data-m="1">×1000</button></div></div>
+<div class="cadre"><p class="titreP">Manivelle (mode HND)</p><div id="manivelle"><svg id="roue" viewBox="-80 -80 160 160" role="slider" aria-label="Manivelle : tourner dans le sens horaire pour +" tabindex="0"></svg>
+<div style="display:grid;gap:6px"><div id="hAxe"><button data-h="-1">OFF</button><button data-h="0">X</button><button data-h="1">Y</button><button data-h="2">Z</button></div><div id="hMul"><button data-h="0.001">×1</button><button data-h="0.01">×10</button><button data-h="0.1">×100</button></div><div class="rang"><button id="hMoins" style="flex:1">− 1 cran</button><button id="hPlus" style="flex:1">+ 1 cran</button></div></div></div></div>
+<div class="cadre"><p class="titreP">Broche et avances</p><div id="broche"><button id="cw">Horaire M03</button><button id="stp">Arrêt</button><button id="ccw">Anti-horaire M04</button></div>
+<div class="rang" style="margin-top:8px"><label class="reg" for="ovr"><span>Avance <b id="ovrT"></b></span><input type="range" id="ovr" min="0" max="15" step="1" value="10"></label>
+<label class="reg" for="rov"><span>Rapide <b id="rovT"></b></span><input type="range" id="rov" min="0" max="3" step="1" value="3"></label>
+<label class="reg" for="sov"><span>Broche <b id="sovT"></b></span><input type="range" id="sov" min="50" max="120" step="10" value="100"></label></div></div>
+</section>
+
+<section id="atelier" aria-label="Atelier">
+<div class="onglets" role="tablist"><button data-o="guide">Guide pas à pas</button><button data-o="brut">Brut et outils</button><button data-o="aide">Aide du pupitre</button></div>
+<div id="o-guide"><h2>Mettre en route et usiner une plaque</h2><div id="guide"></div></div>
+<div id="o-brut" hidden></div>
+<div id="o-aide" hidden></div>
+<p class="avert">Outil d’apprentissage indépendant, sans lien avec FANUC. Écrans, numéros d’alarme et procédures sont simplifiés et écrits de mémoire : sur une vraie machine, suivez le manuel du constructeur et les consignes de l’atelier, et faites toujours un essai à vide.</p>
+</section></main>
+<script>
+/*ENGINE*/
+/*DATA*/
+/*VMC*/
+</script>
+<script>
+{
+const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const C = VMC.CONF, MAG = VMC.MAGASIN, CLE = 'simu-vmc-v1', AX = 'XYZ', WCS = [54, 55, 56, 57, 58, 59];
+const copy = o => JSON.parse(JSON.stringify(o)), nb = s => parseFloat(String(s).replace(',', '.'));
+const f3 = v => (Math.abs(v) < 5e-4 ? 0 : v).toFixed(3), pad = (v, n = 9) => f3(v).padStart(n);
+
+/* ---------- Données conservées ---------- */
+function defaut() {
+  const progs = {}; for (const [, t] of EXEMPLES.fraise) progs[VMC.numero(t)] = t.replace(/\r/g, '');
+  const z = () => [0, 0, 0], wcs = { 0: z() }; WCS.forEach(g => wcs[g] = z());
+  return { progs, cur: '0101', ofs: { h: {}, hw: {}, d: {}, dw: {} }, wcs, brut: { ...BRUTS.fraise }, micron: false, pos: C.allumage.slice(), outil: 0, pieces: 0 };
+}
+let D = defaut();
+const garde = () => { try { D.pos = R.pos.map(v => +v.toFixed(4)); D.outil = R.tool ? R.tool.n : 0; localStorage.setItem(CLE, JSON.stringify(D)); } catch {} };
+
+/* ---------- État de la machine ---------- */
+const modalVide = () => ({ wcs: 54, len: false, h: 0, d: 0, abs: true, mot: 0, plane: 17, f: 0, fpm: true, inch: false, comp: 40, n: 0, prg: 0, shift: null });
+const R = {
+  on: false, urg: true, mode: 'EDIT', page: 'POS', sous: { POS: 'ABS', PROG: 'PROG', OFS: 'CORRECT', MSG: 'ALARME', GRAPH: 'XY', SYS: 'SYS' }, softSet: 0,
+  etat: 'repos', pos: C.allumage.slice(), ref: [false, false, false], zeroOn: C.allumage.slice(), rel: [0, 0, 0],
+  tool: null, broche: 0, S: 0, arros: false, F: 0, modal: modalVide(), alarmes: [], histo: [], warn: [], msg: '',
+  sbk: false, bdt: false, ops: false, axe: 2, inc: 0.01, hAxe: 2, hMul: 0.01, ovr: 10, rov: 3, sov: 100,
+  ev: null, i: 0, l: 0, dw: 0, mdi: false, ligne: -1, temps: 0, jog: 0, rapide: false, retour: -1, contact: false, vit: 1, cur: { l: 0, w: 0 },
+  ofsCur: [1, 0], wcsCur: [1, 0], setCur: 0, texte: false
+};
+let piece = null, ed = new VMC.Editeur(''), mdiEd = new VMC.Editeur('');
+const reg = (t, n) => +(D.ofs[t][n] || 0);
+const decal = () => { const e = D.wcs[0], o = {}; WCS.forEach(g => o[g] = D.wcs[g].map((v, k) => v + e[k])); return o; };
+const offActif = () => { const m = R.modal, w = decal()[m.wcs] || [0, 0, 0], s = m.shift || [0, 0, 0]; return [w[0] + s[0], w[1] + s[1], w[2] + s[2] + (m.len ? reg('h', m.h) + reg('hw', m.h) : 0)]; };
+const machAff = () => R.pos.map((p, k) => R.ref[k] ? p : p - R.zeroOn[k]);
+const absAff = () => { const o = offActif(), m = machAff(); return m.map((p, k) => p - o[k]); };
+const relAff = () => machAff().map((p, k) => p - R.rel[k]);
+const Lout = () => R.tool ? R.tool.L : 0;
+const loc = (p, L = Lout()) => { const c = VMC.coin(D.brut); return [p[0] - c[0], p[1] - c[1], p[2] - L - c[2]]; };
+const enMarche = () => R.etat === 'marche' || R.etat === 'pause';
+
+/* ---------- 3D ---------- */
+const cv = $('gl'), gl = cv.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: false });
+let G = null, sale = true, cam = { y: -.55, p: .42, d: 1, m: 'piece' }, voirTraj = true, traj = [];
+const VS = `#version 300 es
+precision highp float;precision highp int;in vec4 a;in float h;in vec3 c;uniform mat4 V;uniform vec3 T;uniform int m;out vec3 w;out float H;out float K;out vec3 C;
+void main(){vec3 p=a.xyz;if(m==2)p=vec3(a.xy,h);p+=T;w=p;H=h;K=a.w;C=c;gl_Position=V*vec4(p,1.);}`;
+const FS = `#version 300 es
+precision highp float;precision highp int;in vec3 w;in float H;in float K;in vec3 C;uniform int m;uniform float fond;uniform vec3 eye;out vec4 o;
+void main(){if(m==4){o=vec4(C,1.);return;}
+if(m==2&&K<.5&&H<=fond+.02)discard;
+vec3 n=normalize(cross(dFdx(w),dFdy(w)));vec3 e=normalize(eye-w);if(dot(n,e)<0.)n=-n;
+vec3 b=C;float sp=.25;
+if(m==2){b=K>.5?vec3(.46,.47,.49):H<-.01?vec3(.78,.84,.89):vec3(.55,.56,.57);sp=.45;}
+vec3 l=normalize(vec3(-.45,-.6,.9));float d=max(dot(n,l),0.)*.72+max(dot(n,normalize(vec3(.8,-.3,.2))),0.)*.22+.3;
+float s=pow(max(dot(n,normalize(l+e)),0.),40.)*sp;o=vec4(b*d+s,1.);}`;
+function prepGL() {
+  if (!gl) { $('dro').textContent = 'Vue 3D indisponible : WebGL 2 absent.'; return; }
+  const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) { const q = gl.createShader(t); gl.shaderSource(q, s); gl.compileShader(q); if (!gl.getShaderParameter(q, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(q)); gl.attachShader(p, q); }
+  ['a', 'h', 'c'].forEach((n, i) => gl.bindAttribLocation(p, i, n)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(p)); gl.useProgram(p); gl.enable(gl.DEPTH_TEST);
+  const u = {}; for (const n of ['V', 'T', 'm', 'fond', 'eye']) u[n] = gl.getUniformLocation(p, n); G = { u };
+}
+const buf = (loc, n, data, dyn) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, dyn ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, n, gl.FLOAT, false, 0, 0); return b; };
+const libere = o => { if (o) { gl.deleteVertexArray(o.vao); o.b.forEach(b => gl.deleteBuffer(b)); } };
+function maille(tri, lignes) { const vao = gl.createVertexArray(); gl.bindVertexArray(vao); const n = tri.length / 6, a = new Float32Array(n * 4), c = new Float32Array(n * 3); for (let i = 0; i < n; i++) { for (let j = 0; j < 3; j++) { a[i * 4 + j] = tri[i * 6 + j]; c[i * 3 + j] = tri[i * 6 + 3 + j]; } } gl.vertexAttrib1f(1, 0); return { vao, b: [buf(0, 4, a), buf(2, 3, c)], n, lignes }; }
+const quad = (t, a, b, c, d, k) => { for (const p of [a, b, c, a, c, d]) t.push(...p, ...k); };
+function prisme(t, pts, f, k) { const n = pts.length, lo = pts.map(p => f(p, 0)), hi = pts.map(p => f(p, 1)); for (let i = 0; i < n; i++) { const j = (i + 1) % n; quad(t, lo[i], lo[j], hi[j], hi[i], k); if (i > 0 && i < n - 1) for (const q of [lo, hi]) for (const p of [q[0], q[i], q[i + 1]]) t.push(...p, ...k); } }
+const boite = (t, a, b, k) => prisme(t, [[a[0], a[1]], [b[0], a[1]], [b[0], b[1]], [a[0], b[1]]], (p, s) => [p[0], p[1], s ? b[2] : a[2]], k);
+function tourne(t, prof, k, o = [0, 0, 0], N = 32) { for (let j = 0; j < prof.length - 1; j++) for (let i = 0; i < N; i++) { const f = (q, a) => [o[0] + Math.cos(a) * q[1], o[1] + Math.sin(a) * q[1], o[2] + q[0]], a = i / N * 2 * Math.PI, b = (i + 1) / N * 2 * Math.PI; quad(t, f(prof[j], a), f(prof[j], b), f(prof[j + 1], b), f(prof[j + 1], a), prof[j][2] || k); } }
+const ACIER = [.58, .62, .67], NOIR = [.2, .23, .27], OR = [.92, .72, .25], CREME = [.86, .85, .8], VERT = [.2, .45, .32], GRIS = [.42, .46, .5];
+function scene() {
+  if (!G) return; ['table', 'fixe', 'tete', 'mat'].forEach(k => libere(G[k]));
+  const t = [], tz = C.table.z, b = D.brut, c = VMC.coin(b);
+  boite(t, [C.table.x[0], C.table.y[0], tz - 50], [C.table.x[1], C.table.y[1], tz], GRIS);
+  for (let y = C.table.y[0] + 50; y < C.table.y[1] - 20; y += 75) boite(t, [C.table.x[0], y, tz - .5], [C.table.x[1], y + 14, tz + .3], NOIR);
+  boite(t, [c[0], c[1], tz], [c[0] + b.x, c[1] + 6, tz + C.cales], NOIR); boite(t, [c[0], c[1] + b.y - 6, tz], [c[0] + b.x, c[1] + b.y, tz + C.cales], NOIR);
+  for (const q of VMC.brides(b)) { boite(t, [c[0] + q[0], c[1] + q[1], c[2] + q[2]], [c[0] + q[3], c[1] + q[4], c[2] + q[5]], [.16, .38, .6]); tourne(t, [[0, 0], [0, 5], [30, 5], [30, 0]], NOIR, [c[0] + (q[0] + q[3]) / 2, c[1] + (q[1] + q[4]) / 2, c[2] + q[5]], 10); }
+  G.table = maille(t);
+  const f = []; boite(f, [-420, -520, tz - 260], [420, 260, tz - 50], VERT); boite(f, [-230, 260, tz - 260], [230, 560, 260], VERT); boite(f, [-160, 240, -120], [160, 262, 240], [.32, .35, .38]); G.fixe = maille(f);
+  const h = []; boite(h, [-95, -70, 40], [95, 250, 330], CREME); boite(h, [-70, -70, 330], [70, 120, 400], CREME); tourne(h, [[0, 0], [0, C.nez], [40, C.nez], [40, 0]], ACIER); G.tete = maille(h);
+  meshMatiere(); meshOutil();
+}
+function meshOutil() {
+  if (!G) return; libere(G.outil); G.outil = null; const t = R.tool; if (!t) { sale = true; return; }
+  const f = [], r = t.d / 2, L = t.L, lc = Math.min(L * .45, Math.max(t.d * 2.5, 18)), q = Math.min(r, 8), k = t.type === 'palpeur' ? (R.contact ? [.95, .2, .15] : [.2, .8, .4]) : OR;
+  let p = t.type === 'boule' ? [...Array(7)].map((_, i) => [r - r * Math.cos(i * Math.PI / 12), r * Math.sin(i * Math.PI / 12)]) : t.type === 'foret' ? [[0, 0], [r * .6, r]] : t.type === 'pointe' ? [[0, 0], [r, r]] : t.type === 'palpeur' ? [...Array(9)].map((_, i) => [r - r * Math.cos(i * Math.PI / 8), r * Math.sin(i * Math.PI / 8)]) : [[0, 0], [0, r]];
+  if (t.type === 'palpeur') p = p.concat([[r * 2.2, 2.5, ACIER], [L - 60, 2.5, ACIER], [L - 60, 18, NOIR]]); else p.push([lc, r, NOIR], [lc, Math.max(q, 4), NOIR]);
+  p.push([L - 45, Math.max(q + 6, 14), NOIR], [L - 45, 24, ACIER], [L - 25, 32, ACIER], [L - 15, 32, ACIER], [L, 22, ACIER], [L, 0]); tourne(f, p, k); G.outil = maille(f); sale = true;
+}
+function meshMatiere() {
+  if (!G || !piece) return; libere(G.mat); const vao = gl.createVertexArray(); gl.bindVertexArray(vao); const P = [], S = [], I = [];
+  const { nx, ny, rx, ry } = piece; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { P.push(i * rx, j * ry, 0, 0); S.push(j * nx + i); }
+  for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) { const q = j * nx + i; I.push(q, q + 1, q + nx, q + 1, q + nx + 1, q + nx); }
+  const mur = (n, f) => { const b0 = P.length / 4; for (let k = 0; k < n; k++) { const q = f(k), x = q % nx * rx, y = Math.floor(q / nx) * ry; P.push(x, y, 0, 1, x, y, 0, 1); S.push(q, -1); } for (let k = 0; k < n - 1; k++) { const q = b0 + 2 * k; I.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); } };
+  mur(nx, k => k); mur(nx, k => (ny - 1) * nx + k); mur(ny, k => k * nx); mur(ny, k => k * nx + nx - 1);
+  const h = new Float32Array(S.length), b = [buf(0, 4, new Float32Array(P)), buf(1, 1, h, true)], ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(I), gl.STATIC_DRAW); b.push(ib);
+  G.mat = { vao, b, n: I.length, S: new Int32Array(S), h, v: -1, idx: true }; sale = true;
+}
+function majMatiere() { const m = G.mat; if (!m || m.v === piece.v) return; m.v = piece.v; const { S, h } = m, H = piece.h, z = -piece.z; for (let i = 0; i < S.length; i++) h[i] = S[i] < 0 ? z : H[S[i]]; gl.bindBuffer(gl.ARRAY_BUFFER, m.b[1]); gl.bufferSubData(gl.ARRAY_BUFFER, 0, h); }
+function meshTraj() { if (!G) return; libere(G.lig); G.lig = null; const t = []; let L = Lout(); for (const e of traj) { if (e.t === 'tool') L = (MAG.find(q => q.n === e.n) || { L: 0 }).L; if (e.t !== 'mv') continue; const k = e.k === 'G0' ? [.95, .65, .2] : [.25, .85, .95]; t.push(e.a[0], e.a[1], e.a[2] - L, ...k, e.b[0], e.b[1], e.b[2] - L, ...k); } if (t.length) G.lig = maille(t, true); sale = true; }
+function dessine() {
+  if (!G) return; const dpr = Math.min(devicePixelRatio || 1, 2), W = Math.round(cv.clientWidth * dpr), H = Math.round(cv.clientHeight * dpr); if (!W || !H) return; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const b = D.brut, c = VMC.coin(b), dep = [-R.pos[0], -R.pos[1], 0], tip = [0, 0, R.pos[2] - Lout()];
+  let ctr, r; if (cam.m === 'machine') { ctr = [0, -60, C.table.z + 120]; r = 520; } else if (cam.m === 'outil') { ctr = tip; r = Math.max(45, (R.tool ? R.tool.d : 20) * 2.2); } else { ctr = [c[0] + b.x / 2 + dep[0], c[1] + b.y / 2 + dep[1], c[2] - b.z / 2 + 10]; r = Math.hypot(b.x, b.y) * .62 + 30; }
+  const asp = W / H, f = 1 / Math.tan(.3), dist = r / Math.sin(.3) / Math.min(1, asp * .95) * cam.d;
+  const cp = Math.cos(cam.p), sp = Math.sin(cam.p), cy = Math.cos(cam.y), sy = Math.sin(cam.y), X = [cy, sy, 0], Z = [sy * cp, -cy * cp, sp], Y = [-sy * sp, cy * sp, cp], eye = ctr.map((q, i) => q + Z[i] * dist), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], n = dist * .03, F = dist * 8;
+  const A = f / asp, B = (F + n) / (n - F), K = 2 * F * n / (n - F), m = []; for (let i = 0; i < 3; i++) m.push(A * X[i], f * Y[i], B * Z[i], -Z[i]); m.push(-A * dot(X, eye), -f * dot(Y, eye), -B * dot(Z, eye) + K, dot(Z, eye));
+  majMatiere(); const u = G.u; gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.uniformMatrix4fv(u.V, false, new Float32Array(m)); gl.uniform3fv(u.eye, eye); gl.uniform1f(u.fond, -b.z);
+  const tr = (o, md, T) => { if (!o) return; gl.uniform3fv(u.T, T); gl.uniform1i(u.m, md); gl.bindVertexArray(o.vao); if (o.idx) gl.drawElements(gl.TRIANGLES, o.n, gl.UNSIGNED_INT, 0); else gl.drawArrays(o.lignes ? gl.LINES : gl.TRIANGLES, 0, o.n); };
+  gl.vertexAttrib1f(1, 0); tr(G.fixe, 0, [0, 0, 0]); tr(G.table, 0, dep); tr(G.mat, 2, [c[0] + dep[0], c[1] + dep[1], c[2]]); if (voirTraj) tr(G.lig, 4, dep); tr(G.tete, 0, [0, 0, R.pos[2]]); tr(G.outil, 0, tip);
+}
+{ const pts = new Map(); let ec = 0; cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); ec = 0; });
+  cv.addEventListener('pointermove', e => { const q = pts.get(e.pointerId); if (!q) return; if (pts.size === 1) { cam.y -= (e.clientX - q[0]) * .008; cam.p = Math.max(-.1, Math.min(1.57, cam.p + (e.clientY - q[1]) * .008)); } pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 2) { const [a, b] = [...pts.values()], n = Math.hypot(a[0] - b[0], a[1] - b[1]); if (ec) cam.d = Math.max(.15, Math.min(4, cam.d * ec / n)); ec = n; } sale = true; });
+  for (const t of ['pointerup', 'pointercancel']) cv.addEventListener(t, e => { pts.delete(e.pointerId); ec = 0; }); cv.addEventListener('wheel', e => { e.preventDefault(); cam.d = Math.max(.15, Math.min(4, cam.d * Math.exp(e.deltaY * .001))); sale = true; }, { passive: false }); }
+
+/* ---------- Alarmes et messages ---------- */
+const msg = s => { R.msg = s; $('msgBox').textContent = s; };
+function alarme(no, texte, ligne = -1) { if (R.alarmes.some(a => a.no === no && a.msg === texte)) return; const a = { no, msg: texte, ligne, h: new Date().toLocaleTimeString('fr-FR') }; R.alarmes.push(a); R.histo.unshift(a); R.histo.length = Math.min(R.histo.length, 30); if (enMarche()) { R.etat = 'arret'; } R.jog = 0; R.retour = -1; if (no === 'SIM') { R.broche = 0; } R.page = 'MSG'; R.sous.MSG = 'ALARME'; R.softSet = 0; tout(); }
+function reset() {
+  if (!R.on) return; R.ev = null; R.jog = 0; R.retour = -1; R.ligne = -1;
+  if (R.etat === 'marche' || R.etat === 'pause' || R.etat === 'arret') { R.broche = 0; R.arros = false; } R.etat = 'repos';
+  R.alarmes = R.urg ? [{ no: 'EMG', msg: 'Arrêt d’urgence enfoncé : tournez le bouton pour le déverrouiller', ligne: -1 }] : [];
+  if (R.mode === 'MEM' || R.mode === 'EDIT') ed.debut(); msg(R.urg ? '' : 'RESET'); tout();
+}
+const pret = () => { if (!R.on) return 'Machine hors tension.'; if (R.urg) return 'Arrêt d’urgence enfoncé.'; if (R.alarmes.length) return 'Alarme en cours : supprimez la cause puis RESET.'; return ''; };
+
+/* ---------- Déplacements manuels ---------- */
+// Déplace la machine vers b (ligne de jauge) en contrôlant courses, montage et matière. Renvoie vrai si arrivé.
+function va(b, rapide) {
+  const a = R.pos.slice(), d = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]); if (d < 1e-9) return true;
+  const o = VMC.course(b, R.ref); if (o) { const q = b.slice(); q[o.k] = o.s > 0 ? C.max[o.k] : C.min[o.k]; if (Math.abs(q[o.k] - a[o.k]) > 1e-6) va(q, rapide); alarme(o.no, o.msg); return false; }
+  const t = R.tool, n = Math.max(1, Math.ceil(d / 0.25)); let prec = a;
+  for (let i = 1; i <= n; i++) {
+    const p = a.map((v, k) => v + (b[k] - v) * i / n), lp = loc(p), m = VMC.montage(D.brut, t, lp, Lout());
+    if (m) { R.pos = prec; alarme('SIM', m); return false; }
+    if (t) {
+      const g = VMC.jeu(piece, t, lp);
+      if (t.type === 'palpeur') { if (g < -0.5) { R.pos = prec; alarme('SIM', 'Palpeur écrasé : déplacement trop loin après le contact'); return false; } }
+      else if (g < -0.02) { const e = { t: 'mv', k: rapide ? 'G0' : 'G1', a: loc(prec), b: lp, st: { sdir: R.broche, s: R.S } }, L = CNC.dist(e, 'fraise'), c = CNC.usiner(piece, 'fraise', t, e, 0, L, L); if (c) { R.pos = prec; alarme('SIM', c); return false; } }
+    }
+    prec = p;
+  }
+  R.pos = b.slice(); contact(); sale = true; return true;
+}
+function contact() { const t = R.tool, g = t && piece ? VMC.jeu(piece, t, loc(R.pos)) : Infinity, c = g <= 0.005 && g > -1; if (c !== R.contact) { R.contact = c; if (t && t.type === 'palpeur') meshOutil(); } }
+function manuel(k, d, rapide) {
+  const e = pret(); if (e) return msg(e); if (enMarche()) return msg('Programme interrompu : RESET avant de déplacer les axes.');
+  const b = R.pos.slice(); b[k] += d; va(b, rapide); affiche();
+}
+const vJog = () => R.rapide ? C.rapide * [.05, .25, .5, 1][R.rov] : VMC.JOG[R.ovr];
+
+/* ---------- Cycle automatique ---------- */
+const opts = x => ({ machine: 'fraise', home: [0, 0, 0], pos: R.pos.slice(), outils: MAG.map(t => ({ n: t.n, d: t.d, type: t.type === 'palpeur' ? 'plate' : t.type })), outil: R.tool ? R.tool.n : 0, decal: decal(), hofs: h => reg('h', h) + reg('hw', h), dofs: d => reg('d', d) + reg('dw', d), offInit: true, micron: D.micron, saut: R.bdt, etat: { ...R.modal, tool: R.tool ? R.tool.n : 0, sdir: R.broche, s: R.S, cool: R.arros }, ...x });
+function depart() {
+  if (R.etat === 'pause') { R.etat = 'marche'; msg(''); return tout(); }
+  const e = pret(); if (e) return msg(e); if (R.etat === 'marche') return;
+  if (R.mode !== 'MEM' && R.mode !== 'MDI') return msg('Départ cycle : seulement en mode MEM (programme) ou MDI.');
+  if (!R.ref.every(Boolean)) return alarme('PS0224', 'Retour à l’origine non effectué : faites la prise d’origine en mode REF');
+  let r; R.mdi = R.mode === 'MDI';
+  if (R.mdi) { const t = mdiEd.texte.replace(/^O0000/, ''); if (!t.trim()) return msg('Tapez des blocs en MDI (ex. S1000 M03 ;) puis INSERT, puis Départ cycle.'); r = CNC.interpret(t, opts({ mdi: true })); }
+  else { if (!D.progs[D.cur]) return msg('Aucun programme sélectionné.'); r = CNC.interpret(VMC.aLancer(D.progs, D.cur, ed.l), opts()); }
+  Object.assign(R, { ev: r.ev, i: 0, l: 0, dw: 0, warn: r.warn, fin: r.alarm, finEtat: r.etat, etat: 'marche' }); if (!R.mdi) { R.temps = 0; if (r.warn.length) msg(r.warn.length + ' avertissement(s) : voir MESSAGE.'); else msg(''); } tout();
+}
+function termine() {
+  if (R.fin) { const a = R.fin; R.fin = null; return alarme(a.no, a.msg, a.line); }
+  const q = R.finEtat; if (q) { R.modal = { wcs: q.wcs, len: q.len, h: q.h, d: q.d, abs: q.abs, mot: q.mot, plane: q.plane, f: q.f, fpm: q.fpm, inch: q.inch, comp: 40, n: q.n, prg: q.prg, shift: q.shift }; R.broche = q.sdir; R.S = q.s; R.arros = q.cool; }
+  if (R.mdi) { mdiEd.charge('O0000'); } else ed.debut();
+  R.etat = 'repos'; R.ev = null; R.ligne = -1; garde(); tout();
+}
+function avance(dt) {
+  const t0 = performance.now(); let reste = dt;
+  while (reste > 0 && R.etat === 'marche') {
+    if (performance.now() - t0 > 14) break;
+    const e = R.ev[R.i]; if (!e) return termine();
+    R.ligne = e.line; if (e.st) { R.broche = e.st.sdir; R.S = e.st.s; R.arros = e.st.cool; R.F = e.st.f; R.modal.n = e.st.n; }
+    const passe = () => { R.i++; R.l = 0; R.dw = 0; const n = R.ev[R.i]; if (R.sbk && R.etat === 'marche' && (!n || n.line !== e.line)) { R.etat = 'pause'; tout(); } };
+    if (e.t === 'mv') {
+      const L = CNC.dist(e, 'fraise'); if (L < 1e-9) { passe(); continue; }
+      if (R.l === 0) { const o = VMC.course(e.b, R.ref); if (o) return alarme(o.no, o.msg, e.line); }
+      const v = (e.k === 'G0' ? C.rapide * [.05, .25, .5, 1][R.rov] : CNC.feed(e, 0, 'fraise') * VMC.OVR[R.ovr] / 100) / 60;
+      if (v <= 0) break;
+      const pas = Math.min(L - R.l, v * reste, 1), t = R.tool, l0 = R.l; R.l += pas; reste -= pas / v; R.temps += pas / v;
+      const w = R.l / L, p = e.a.map((q, k) => q + (e.b[k] - q) * w), lp = loc(p), m = VMC.montage(D.brut, t, lp, Lout());
+      if (m) return alarme('SIM', m, e.line);
+      if (t) { if (t.type === 'palpeur') { if (VMC.jeu(piece, t, lp) < 0) return alarme('SIM', 'Palpeur en contact pendant le cycle : ce simulateur ne gère pas les cycles de palpage', e.line); }
+        else { const L2 = Lout(), le = { ...e, a: loc(e.a, L2), b: loc(e.b, L2) }, c = CNC.usiner(piece, 'fraise', t, le, l0, R.l, L); if (c) { R.pos = p; return alarme('SIM', c, e.line); } } }
+      R.pos = p; if (L - R.l < 1e-7) { R.pos = e.b.slice(); passe(); }
+    } else if (e.t === 'dw') { const p = Math.min(reste, e.s - R.dw); R.dw += p; reste -= p; R.temps += p; if (e.s - R.dw < 1e-6) passe(); }
+    else if (e.t === 'tool') { R.tool = MAG.find(t => t.n === e.n) || null; meshOutil(); R.temps += 2.5; reste -= 0.5; passe(); }
+    else if (e.t === 'stop') { passe(); if (e.m === 0 || R.ops) { R.etat = 'pause'; msg(e.m ? 'Arrêt optionnel M01 : Départ cycle pour continuer.' : 'Arrêt programmé M00 : Départ cycle pour continuer.'); tout(); } }
+    else if (e.t === 'end') { passe(); if (!R.mdi) D.pieces++; }
+    else passe();
+  }
+  contact(); sale = true;
+}
+
+/* ---------- Boucle ---------- */
+let av = performance.now(), tui = 0;
+function boucle(t) {
+  const dt = Math.min(.1, (t - av) / 1000); av = t;
+  if (R.etat === 'marche') { avance(R.vit ? dt * R.vit : 1e6); if (t - tui > 90) { tui = t; affiche(); } sale = true; }
+  if (R.jog && R.on && !R.alarmes.length) { const b = R.pos.slice(); b[R.axe] += R.jog * vJog() / 60 * dt * Math.max(1, R.vit); if (!va(b, R.rapide)) R.jog = 0; if (t - tui > 90) { tui = t; affiche(); } }
+  if (R.retour >= 0) { const k = R.retour, b = R.pos.slice(), v = C.ref * [.05, .25, .5, 1][R.rov] / 60 * dt * Math.max(1, R.vit); b[k] = Math.min(0, b[k] + v); if (!va(b, true)) R.retour = -1; else if (b[k] >= 0) { R.ref[k] = true; R.retour = -1; msg(`Origine ${AX[k]} faite.`); garde(); tout(); } if (t - tui > 90) { tui = t; affiche(); } }
+  if (sale) { sale = false; dessine(); } requestAnimationFrame(boucle);
+}
+
+/* ---------- Écran ---------- */
+const NOM_PAGE = { POS: 'POSITION', PROG: 'PROGRAMME', OFS: 'CORRECTEURS / RÉGLAGES', SYS: 'SYSTÈME', MSG: 'MESSAGES', GRAPH: 'GRAPHIQUE' };
+const SOFT = {
+  POS: [['ABS', 'ABS'], ['REL', 'REL'], ['TOUT', 'TOUT'], ['ORIGINE', 'ORIGINE'], ['PRESET', 'PRESET']],
+  PROG: () => R.mode === 'EDIT' ? [['PROG', 'PROG'], ['DIR', 'DIR'], ['TEXTE', R.texte ? 'FIN TEXTE' : 'TEXTE'], ['NOUVEAU', 'NOUVEAU'], ['EXEMPLES', 'EXEMPLES']] : [['PROG', 'PROG'], ['DIR', 'DIR'], ['', ''], ['', ''], ['', '']],
+  OFS: () => R.sous.OFS === 'CORRECT' ? [['CORRECT', 'CORRECT'], ['DECAL', 'DÉCAL.'], ['REGLAGE', 'RÉGLAGE'], ['MESURE', 'MESURE'], ['+ENTREE', '+ENTRÉE']] : R.sous.OFS === 'DECAL' ? [['CORRECT', 'CORRECT'], ['DECAL', 'DÉCAL.'], ['REGLAGE', 'RÉGLAGE'], ['MESURE', 'MESURE'], ['+ENTREE', '+ENTRÉE']] : [['CORRECT', 'CORRECT'], ['DECAL', 'DÉCAL.'], ['REGLAGE', 'RÉGLAGE'], ['', ''], ['', '']],
+  MSG: [['ALARME', 'ALARME'], ['HISTO', 'HISTO'], ['AVERT', 'AVERT.'], ['', ''], ['', '']],
+  GRAPH: [['XY', 'XY'], ['XZ', 'XZ'], ['', ''], ['', ''], ['', '']],
+  SYS: [['SYS', 'SYSTÈME'], ['', ''], ['', ''], ['', ''], ['', '']]
+};
+const softs = () => { const s = SOFT[R.page]; return typeof s === 'function' ? s() : s; };
+function pagePOS() {
+  const s = R.sous.POS, g = (t, v) => `<div class="tit">${t}</div><div class="grand">${[0, 1, 2].map(k => `<b>${AX[k]}</b><b>${f3(v[k])}</b>`).join('')}</div>`;
+  const pied = `<p style="margin-top:8px">F ${(+R.F || 0).toFixed(0)} mm/min   S ${R.broche ? Math.round(R.S * R.sov / 100) : 0} tr/min   T${R.tool ? R.tool.n : 0}</p><p>Temps de cycle ${Math.floor(R.temps / 60)} min ${String(Math.floor(R.temps % 60)).padStart(2, '0')} s   Pièces ${D.pieces}</p>`;
+  if (s === 'TOUT') { const bl = (t, v) => `<div><div class="tit">${t}</div><pre>${[0, 1, 2].map(k => AX[k] + pad(v[k])).join('\n')}</pre></div>`, e = R.ev && R.ev[R.i], rs = [0, 1, 2].map(k => e && e.t === 'mv' ? e.b[k] - R.pos[k] : 0); return `<div class="bloc4">${bl('RELATIF', relAff())}${bl('ABSOLU', absAff())}${bl('MACHINE', machAff())}${bl('RESTE À PARCOURIR', rs)}</div>` + pied; }
+  return (s === 'REL' ? g('RELATIF', relAff()) : g('ABSOLU', absAff())) + pied + (s === 'REL' ? '<p class="tit">Tapez X, Y ou Z puis ORIGINE (remise à zéro), ou X12.5 puis PRESET.</p>' : '');
+}
+function listing(E, exe) {
+  const n = 12, a = Math.max(0, Math.min(E.L.length - n, (exe >= 0 ? exe : E.l) - 4));
+  return E.L.slice(a, a + n).map((ln, i) => { const l = a + i, W = VMC.mots(ln); return `<div class="lig${l === exe ? ' exe' : ''}">${W.map((w, k) => `<span data-l="${l}" data-w="${k}" class="${l === E.l && k === E.w && exe < 0 ? 'cur' : ''}">${esc(w)}</span>`).join(' ')}<span data-l="${l}" data-w="${W.length}" class="${l === E.l && E.w === W.length && exe < 0 ? 'cur' : ''}">;</span></div>`; }).join('');
+}
+const modaux = () => { const m = R.modal, g = x => 'G' + String(x).padStart(2, '0'); return `${g(m.mot)} ${g(m.plane)} ${m.inch ? 'G20' : 'G21'} ${m.abs ? 'G90' : 'G91'} ${g(m.wcs)} ${m.len ? 'G43 H' + m.h : 'G49'} G${m.comp}`; };
+function pagePROG() {
+  if (R.sous.PROG === 'DIR') { const ks = Object.keys(D.progs).sort(); return `<div class="tit">RÉPERTOIRE DES PROGRAMMES  ${ks.length} / 63</div><table><tr><th>N° O</th><th style="text-align:left">Nom</th><th>Lignes</th></tr>${ks.map(k => `<tr data-o="${k}" style="cursor:pointer" class="${k === D.cur ? 'cur' : ''}"><td>O${k}</td><td style="text-align:left">${esc(VMC.nomProg(D.progs[k]).slice(0, 22))}</td><td>${D.progs[k].split('\n').length}</td></tr>`).join('')}</table><p class="tit" style="margin-top:6px">Ouvrir : tapez O0102 puis ↓ (ou touchez la ligne).</p>`; }
+  if (R.mode === 'MDI') { const exe = R.mdi && enMarche() ? R.ligne : -1; return `<div class="tit">MDI   O0000</div>${listing(mdiEd, exe)}<p style="margin-top:6px">${modaux()}</p><pre>${[0, 1, 2].map(k => AX[k] + pad(absAff()[k])).join('   ')}</pre>`; }
+  if (!D.progs[D.cur]) return '<p>Aucun programme. En mode EDIT, tapez O0001 puis INSERT pour en créer un.</p>';
+  if (R.texte && R.mode === 'EDIT') return `<textarea id="txt" aria-label="Texte du programme" spellcheck="false" autocapitalize="characters" wrap="off">${esc(D.progs[D.cur])}</textarea>`;
+  const exe = !R.mdi && enMarche() ? R.ligne : -1;
+  return listing(ed, exe) + (R.mode === 'EDIT' ? '' : `<p style="margin-top:6px">${modaux()}</p><pre>${[0, 1, 2].map(k => AX[k] + pad(absAff()[k])).join('   ')}</pre>`);
+}
+function pageOFS() {
+  const s = R.sous.OFS, m = machAff(), rel = `<pre style="margin-top:6px">MACH ${[0, 1, 2].map(k => AX[k] + pad(m[k], 9)).join(' ')}</pre>`;
+  if (s === 'CORRECT') { const [r0, c0] = R.ofsCur, a = Math.floor((r0 - 1) / 10) * 10 + 1, T = ['h', 'hw', 'd', 'dw']; return `<div class="tit">CORRECTEURS D’OUTILS</div><table><tr><th>N°</th><th>H géom.</th><th>H usure</th><th>D géom.</th><th>D usure</th></tr>${[...Array(10)].map((_, i) => { const n = a + i; return `<tr><td>${String(n).padStart(3, '0')}</td>${T.map((t, c) => `<td data-r="${n}" data-c="${c}" class="${n === r0 && c === c0 ? 'cur' : ''}">${f3(reg(t, n))}</td>`).join('')}</tr>`; }).join('')}</table>${rel}`; }
+  if (s === 'DECAL') { const [r0, c0] = R.wcsCur, nom = ['00 EXT', ...WCS.map(g => g - 53 + ' G' + g)], cles = [0, ...WCS]; const bl = i => `<div><div class="tit">${String(nom[i]).padStart(2, '0')}</div><table>${[0, 1, 2].map(k => `<tr><td>${AX[k]}</td><td data-r="${i}" data-c="${k}" class="${i === r0 && k === c0 ? 'cur' : ''}">${f3(D.wcs[cles[i]][k])}</td></tr>`).join('')}</table></div>`; const p0 = Math.max(0, Math.min(3, r0 - (r0 % 2))); return `<div class="tit">DÉCALAGES D’ORIGINE PIÈCE</div><div class="bloc4">${[p0, p0 + 1, p0 + 2, p0 + 3].filter(i => i < 7).map(bl).join('')}</div>${rel}`; }
+  return `<div class="tit">RÉGLAGES</div><table><tr><td data-r="0" class="${R.setCur === 0 ? 'cur' : ''}">POINT DÉCIMAL OBLIGATOIRE (0 : non, 1 : X1000 = 1 mm)</td><td>${D.micron ? 1 : 0}</td></tr></table><p style="margin-top:8px">0 : X100 vaut 100 mm (calculatrice). 1 : X100 vaut 0,1 mm, comme beaucoup de vraies machines. Tapez 0 ou 1 puis INPUT.</p>`;
+}
+function pageMSG() {
+  const s = R.sous.MSG, ln = a => `<p class="al">${esc(a.no)} ${esc(a.msg)}${a.ligne >= 0 && !R.mdi ? `<br>Ligne ${a.ligne + 1} : ${esc((D.progs[D.cur] || '').split('\n')[a.ligne] || '')}` : ''}</p>`;
+  if (s === 'HISTO') return `<div class="tit">HISTORIQUE DES ALARMES</div>${R.histo.map(a => `<p>${a.h}  ${esc(a.no)} ${esc(a.msg)}</p>`).join('') || '<p>Vide.</p>'}`;
+  if (s === 'AVERT') return `<div class="tit">AVERTISSEMENTS DU DERNIER CYCLE</div>${R.warn.map(w => `<p>Ligne ${w.line + 1} : ${esc(w.msg)}</p>`).join('') || '<p>Aucun.</p>'}`;
+  return `<div class="tit">ALARMES</div>${R.alarmes.map(ln).join('') || '<p>Aucune alarme.</p>'}${R.alarmes.length ? '<p>Supprimez la cause (déverrouiller l’arrêt d’urgence, dégager l’axe…) puis appuyez sur RESET.</p>' : ''}`;
+}
+function pageGRAPH() {
+  const b = D.brut, xz = R.sous.GRAPH === 'XZ', W = 300, H = 290, c = VMC.coin(b), pts = []; let L = 0;
+  for (const e of traj) { if (e.t === 'tool') L = (MAG.find(q => q.n === e.n) || { L: 0 }).L; if (e.t === 'mv' && L) pts.push([loc(e.a, L), loc(e.b, L), e.k]); }
+  const xs = [0, b.x], ys = xz ? [-b.z, 10] : [0, b.y]; for (const [a, q] of pts) { xs.push(a[0], q[0]); ys.push(xz ? a[2] : a[1], xz ? q[2] : q[1]); }
+  const x0 = Math.max(-200, Math.min(...xs)) - 5, x1 = Math.min(300, Math.max(...xs)) + 5, y0 = Math.max(-100, Math.min(...ys)) - 5, y1 = Math.min(200, Math.max(...ys)) + 5, k = Math.min(W / (x1 - x0), H / (y1 - y0)), X = x => ((x - x0) * k).toFixed(1), Y = y => (H - (y - y0) * k).toFixed(1);
+  const lp = loc(R.pos); return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:100%"><rect x="${X(0)}" y="${Y(xz ? 0 : b.y)}" width="${(b.x * k).toFixed(1)}" height="${((xz ? b.z : b.y) * k).toFixed(1)}" fill="#1d3527" stroke="#8fd9a6"/>${pts.map(([a, q, t]) => `<line x1="${X(a[0])}" y1="${Y(xz ? a[2] : a[1])}" x2="${X(q[0])}" y2="${Y(xz ? q[2] : q[1])}" stroke="${t === 'G0' ? '#f0b35a' : '#7fe0ff'}" stroke-width="1" ${t === 'G0' ? 'stroke-dasharray="3 2"' : ''}/>`).join('')}<circle cx="${X(lp[0])}" cy="${Y(xz ? lp[2] : lp[1])}" r="4" fill="#ff6b5b"/></svg>`;
+}
+function pageSYS() { return `<div class="tit">SYSTÈME (lecture seule)</div><pre>Commande     : type FANUC 0i-MD (simulée)
+Machine      : centre d’usinage vertical 3 axes
+Courses      : X ${C.min[0]} à 0  Y ${C.min[1]} à 0
+               Z ${C.min[2]} à 0 (ligne de jauge)
+Rapide       : ${C.rapide} mm/min
+Dessus table : Z machine ${C.table.z} (pointe)
+Magasin      : ${MAG.length} outils, voir l’atelier
+Origine      : X0 Y0 Z0 = point de référence</pre>`; }
+function ecran() {
+  const el = $('page'), on = R.on; $('ecran').className = on ? '' : 'eteint'; if (!on) return;
+  $('eTitre').textContent = NOM_PAGE[R.page] + (R.page === 'POS' || R.page === 'OFS' || R.page === 'MSG' ? ' · ' + R.sous[R.page] : ''); $('eProg').textContent = (R.mode === 'MDI' ? 'O0000' : 'O' + (D.cur || '----')) + ' N' + String(R.modal.n || 0).padStart(5, '0');
+  const keep = R.texte && $('txt') && R.page === 'PROG'; if (!keep) el.innerHTML = { POS: pagePOS, PROG: pagePROG, OFS: pageOFS, MSG: pageMSG, GRAPH: pageGRAPH, SYS: pageSYS }[R.page]();
+  $('soft').innerHTML = `<button data-s="<" aria-label="Retour">◀</button>${softs().map(([k, t]) => `<button data-s="${k}" ${k ? '' : 'disabled'} aria-pressed="${!!k && (R.sous[R.page] === k || k === 'TEXTE' && R.texte)}">${t}</button>`).join('')}<button data-s=">" aria-label="Suite" disabled>▶</button>`;
+  const etat = { repos: '****', marche: 'STRT', pause: 'HOLD', arret: 'STOP' }[R.etat], al = R.alarmes.length ? (R.urg ? 'EMG' : 'ALM') : '   ';
+  $('bMode').textContent = R.mode.padEnd(4) + ' ' + etat + ' ' + (R.etat === 'marche' || R.jog || R.retour >= 0 ? 'MTN' : '***'); $('bEtat').innerHTML = `<span class="${al.trim() ? 'clig' : ''}">${al}</span>  ${new Date().toTimeString().slice(0, 5)}`;
+}
+function affiche() {
+  const a = absAff(), m = machAff();
+  $('dro').textContent = `       ABS       MACH\n${[0, 1, 2].map(k => AX[k] + f3(a[k]).padStart(10) + f3(m[k]).padStart(11)).join('\n')}\nT${R.tool ? R.tool.n : 0}  S${R.broche ? Math.round(R.S * R.sov / 100) : 0}${R.broche < 0 ? ' M04' : R.broche ? ' M03' : ''}  ${R.mode}`;
+  $('voyants').innerHTML = `<span class="${R.ref.every(Boolean) ? 'on' : ''}">REF ${R.ref.map((r, k) => r ? AX[k] : '·').join('')}</span>` + (R.contact ? '<span class="ct">CONTACT</span>' : '') + (R.alarmes.length ? `<span class="al">${R.urg ? 'EMG' : 'ALARME'}</span>` : '') + (R.broche ? '<span class="on">BROCHE</span>' : '') + (R.arros ? '<span class="on">ARROSAGE</span>' : '');
+  if (R.page === 'POS' || R.page === 'OFS' && !R.texte || R.page === 'PROG' && R.mode !== 'EDIT' || R.page === 'GRAPH') ecran(); else if (R.on) $('bMode').textContent = R.mode.padEnd(4) + ' ' + { repos: '****', marche: 'STRT', pause: 'HOLD', arret: 'STOP' }[R.etat] + ' ' + (R.etat === 'marche' || R.jog || R.retour >= 0 ? 'MTN' : '***');
+}
+const press = (sel, f) => document.querySelectorAll(sel).forEach(b => b.setAttribute('aria-pressed', f(b)));
+function tout() {
+  const on = R.on; press('#modes button', b => b.dataset.v === R.mode); press('#mult button', b => +b.dataset.m === R.inc); press('#hAxe button', b => +b.dataset.h === R.hAxe); press('#hMul button', b => +b.dataset.h === R.hMul);
+  document.querySelectorAll('#axes .sel').forEach(b => b.style.outline = +b.dataset.a === R.axe ? '3px solid var(--jaune)' : ''); ['sbk', 'bdt', 'ops'].forEach(k => $(k).setAttribute('aria-pressed', R[k])); $('arros').setAttribute('aria-pressed', R.arros); $('urg').setAttribute('aria-pressed', R.urg);
+  $('start').classList.toggle('on', R.etat === 'marche'); $('hold').classList.toggle('on', R.etat === 'pause'); $('cw').classList.toggle('on', R.broche > 0); $('ccw').classList.toggle('on', R.broche < 0);
+  $('ovrT').textContent = `${VMC.OVR[R.ovr]} %  (JOG ${VMC.JOG[R.ovr]} mm/min)`; $('rovT').textContent = ['F0', '25 %', '50 %', '100 %'][R.rov]; $('sovT').textContent = R.sov + ' %';
+  document.querySelectorAll('#op button:not(#on):not(#urg), #clav button, #soft button').forEach(b => { if (!b.dataset.keep) b.disabled = !on; });
+  $('vVit').textContent = R.vit ? '×' + R.vit : 'Max'; $('vTraj').setAttribute('aria-pressed', voirTraj); press('#vues [data-c]', b => b.dataset.c === cam.m);
+  ecran(); affiche(); guide();
+}
+
+/* ---------- Touches de l'écran ---------- */
+const lit = () => $('buf').value.toUpperCase().trim(), vide = () => { $('buf').value = ''; };
+const progOuvert = k => { D.cur = k; ed.charge(D.progs[k]); R.texte = false; prevoir(); garde(); };
+function prevoir() { const t = D.progs[D.cur]; if (!t) { traj = []; meshTraj(); return; } const r = CNC.interpret(VMC.aLancer(D.progs, D.cur), opts({ pos: [0, 0, 0], outil: 0, etat: modalVide() })); traj = r.ev; meshTraj(); }
+const sauveProg = () => { D.progs[D.cur] = ed.texte; garde(); clearTimeout(sauveProg.t); sauveProg.t = setTimeout(prevoir, 400); };
+function touche(k) {
+  if (!R.on) return;
+  if (k.length === 1 || k === 'EOB') { const b = $('buf'); if (b.value.length < 48) b.value += k === 'EOB' ? ';' : k; return; }
+  const v = lit(), E = R.mode === 'MDI' ? mdiEd : ed;
+  switch (k) {
+    case 'CAN': $('buf').value = $('buf').value.slice(0, -1); return;
+    case 'RESET': return reset();
+    case 'POS': case 'PROG': case 'OFS': case 'SYS': case 'MSG': case 'GRAPH': R.page = k; R.texte = R.texte && k === 'PROG'; if (k === 'PROG' && R.sous.PROG !== 'DIR') R.sous.PROG = 'PROG'; return tout();
+  }
+  if (R.page === 'PROG' && R.sous.PROG !== 'DIR' && !R.texte) return toucheProg(k, v, E);
+  if (R.page === 'PROG' && R.sous.PROG === 'DIR') { if (k === 'BAS' && /^O\d+$/.test(v)) return ouvre(v); }
+  if (R.page === 'OFS') return toucheOfs(k, v);
+  if (R.page === 'POS' && k === 'INPUT') return msg('En POS : tapez X puis ORIGINE, ou X12.5 puis PRESET (écran REL).');
+  if (['INSERT', 'ALTER', 'DELETE'].includes(k)) msg('Pour éditer, affichez l’écran programme : touche PROG.');
+}
+function ouvre(v) { const n = String(+v.slice(1)).padStart(4, '0'); if (!D.progs[n]) return msg(`Programme O${n} introuvable.`); if (enMarche()) return msg('Impossible pendant un cycle.'); progOuvert(n); R.sous.PROG = 'PROG'; vide(); msg(`O${n} ouvert.`); tout(); }
+function toucheProg(k, v, E) {
+  const edit = R.mode === 'EDIT' || R.mode === 'MDI' && E === mdiEd, bouge = { BAS: () => E.bas(), HAUT: () => E.haut(), DROITE: () => E.droite(), GAUCHE: () => E.gauche(), PGBAS: () => E.bas(10), PGHAUT: () => E.haut(10) };
+  if (enMarche() && k !== 'BAS' && k !== 'HAUT') return msg('Programme en cours : RESET pour modifier.');
+  if (bouge[k]) {
+    if ((k === 'BAS' || k === 'HAUT') && v) { if (/^O\d+$/.test(v) && E === ed) return ouvre(v); if (!E.cherche(v, k === 'BAS' ? 1 : -1)) msg(`${v} introuvable.`); else msg(''); vide(); return tout(); }
+    if (enMarche()) return; bouge[k](); return ecran();
+  }
+  if (!edit) return msg(R.mode === 'MEM' ? 'Modification impossible en MEM : passez en mode EDIT.' : 'Passez en mode EDIT pour modifier un programme.');
+  if (k === 'INSERT' || k === 'INPUT') {
+    if (!v) return msg('Zone de saisie vide.');
+    if (/^O\d+$/.test(v) && E === ed) { const n = String(+v.slice(1)).padStart(4, '0'); if (D.progs[n]) return msg(`O${n} existe déjà : tapez O${n} puis ↓ pour l’ouvrir.`); D.progs[n] = 'O' + n; progOuvert(n); ed.w = ed.W().length; vide(); msg(`Programme O${n} créé.`); return tout(); }
+    E.insere(v); vide();
+  } else if (k === 'ALTER') { if (!v) return msg('Tapez le nouveau mot puis ALTER.'); E.remplace(v); vide(); }
+  else if (k === 'DELETE') {
+    if (/^O\d+$/.test(v) && E === ed) { const n = String(+v.slice(1)).padStart(4, '0'); if (!D.progs[n]) return msg(`O${n} introuvable.`); delete D.progs[n]; vide(); msg(`O${n} supprimé.`); if (n === D.cur) { const r = Object.keys(D.progs).sort()[0]; if (r) progOuvert(r); else { D.cur = ''; ed.charge(''); } } garde(); return tout(); }
+    if (v) return msg('Pour effacer un mot : zone de saisie vide, curseur sur le mot, DELETE.'); E.efface();
+  } else return;
+  if (E === ed) sauveProg(); ecran();
+}
+function toucheOfs(k, v) {
+  const s = R.sous.OFS, T = ['h', 'hw', 'd', 'dw'];
+  if (s === 'REGLAGE') { if (k === 'INPUT') { if (v !== '0' && v !== '1') return msg('Tapez 0 ou 1 puis INPUT.'); D.micron = v === '1'; vide(); garde(); prevoir(); return ecran(); } return; }
+  const cur = s === 'CORRECT' ? R.ofsCur : R.wcsCur, max = s === 'CORRECT' ? [1, 99, 3] : [0, 6, 2];
+  const mv = { BAS: [1, 0], HAUT: [-1, 0], DROITE: [0, 1], GAUCHE: [0, -1], PGBAS: [10, 0], PGHAUT: [-10, 0] }[k];
+  if (mv) { cur[0] = Math.max(max[0], Math.min(max[1], cur[0] + (s === 'DECAL' && Math.abs(mv[0]) === 10 ? mv[0] / 5 : mv[0]))); cur[1] = Math.max(0, Math.min(max[2], cur[1] + mv[1])); return ecran(); }
+  if (k !== 'INPUT' && k !== '+ENTREE' && k !== 'MESURE') return;
+  if (enMarche()) return msg('Terminez le cycle ou RESET avant de modifier les correcteurs.');
+  if (s === 'CORRECT') {
+    const [n, c] = cur, t = T[c];
+    if (k === 'MESURE') { if (c !== 0) return msg('MESURE : placez le curseur dans la colonne H géom.'); const z = v ? nb(v.replace(/^Z/, '')) : 0; if (!isFinite(z)) return msg('Tapez Z0 (ou la hauteur de la cale, ex. Z50.) puis MESURE.'); if (!R.ref[2]) msg('Attention : origine Z non faite, la position machine est fausse.'); const w = decal()[54]; D.ofs.h[n] = +(machAff()[2] - w[2] - z).toFixed(3); vide(); garde(); prevoir(); return ecran(); }
+    const x = nb(v); if (!isFinite(x)) return msg('Tapez une valeur numérique.'); if (Math.abs(x) > 999) return msg('Valeur hors limites.');
+    D.ofs[t][n] = +((k === '+ENTREE' ? reg(t, n) : 0) + x).toFixed(3); vide(); garde(); prevoir(); return ecran();
+  }
+  const [r, c0] = cur, g = [0, ...WCS][r], m = /^([XYZ])(.*)$/.exec(v), c = m ? 'XYZ'.indexOf(m[1]) : c0, x = nb(m ? m[2] : v);
+  if (k === 'MESURE') { const val = m && m[2] === '' ? 0 : x; if (!isFinite(val)) return msg('Tapez par exemple X-5. puis MESURE (palpeur Ø10 contre la face gauche).'); if (!R.ref[c]) msg(`Attention : origine ${AX[c]} non faite, la position machine est fausse.`); D.wcs[g][c] = +(machAff()[c] - (g ? D.wcs[0][c] : 0) - val).toFixed(3); }
+  else { if (!isFinite(x)) return msg('Tapez une valeur numérique.'); D.wcs[g][c] = +((k === '+ENTREE' ? D.wcs[g][c] : 0) + x).toFixed(3); }
+  if (m) R.wcsCur[1] = c; vide(); garde(); prevoir(); ecran();
+}
+function soft(k) {
+  if (!R.on || !k) return; const p = R.page;
+  if (k === '<') { R.texte = false; R.sous[p] = softs()[0][0]; return tout(); }
+  if (p === 'POS') { if (k === 'ORIGINE' || k === 'PRESET') { const v = lit(), m = /^([XYZ]?)(.*)$/.exec(v), ax = m[1] ? ['XYZ'.indexOf(m[1])] : [0, 1, 2], x = k === 'PRESET' ? nb(m[2]) : 0; if (k === 'PRESET' && !isFinite(x)) return msg('Tapez par exemple X12.5 puis PRESET.'); const a = machAff(); ax.forEach(i => R.rel[i] = a[i] - x); vide(); R.sous.POS = 'REL'; return tout(); } R.sous.POS = k; return tout(); }
+  if (p === 'PROG') { if (k === 'TEXTE') { if (R.texte) { R.texte = false; ed.charge(D.progs[D.cur]); } else if (D.progs[D.cur]) R.texte = true; R.sous.PROG = 'PROG'; return tout(); }
+    if (k === 'NOUVEAU') { let n = 1; while (D.progs[String(n).padStart(4, '0')]) n++; const s = String(n).padStart(4, '0'); D.progs[s] = `O${s} (NOUVEAU)\nG21 G17 G40 G49 G80 G90\nG91 G28 Z0.\nG90 G54\nT1 M06\nS2000 M03\nG00 X0. Y0.\nG43 H1 Z10.\nM08\n\nG00 Z50. M09\nG91 G28 Z0.\nM05\nM30`; progOuvert(s); R.sous.PROG = 'PROG'; msg(`O${s} créé à partir d’un modèle.`); return tout(); }
+    if (k === 'EXEMPLES') { for (const [, t] of EXEMPLES.fraise) D.progs[VMC.numero(t)] = t; garde(); R.sous.PROG = 'DIR'; msg('Exemples remis en mémoire.'); return tout(); }
+    R.texte = false; R.sous.PROG = k; return tout(); }
+  if (p === 'OFS' && (k === 'MESURE' || k === '+ENTREE')) return toucheOfs(k, lit());
+  R.sous[p] = k; tout();
+}
+
+/* ---------- Pupitre ---------- */
+const MODES = [['EDIT', 'EDIT'], ['MEM', 'MEM'], ['MDI', 'MDI'], ['REF', 'REF'], ['JOG', 'JOG'], ['INC', 'INC'], ['HND', 'HND']];
+$('modes').innerHTML = MODES.map(([v, t]) => `<button data-v="${v}">${t}</button>`).join('');
+const KEYS = [['O', 'N', 'G', '7', '8', '9'], ['X', 'Y', 'Z', '4', '5', '6'], ['F', 'H', 'D', '1', '2', '3'], ['M', 'S', 'T', '-', '0', '.'], ['I', 'J', 'K', 'R', 'P', 'Q'], ['L', '#', '[', ']', '=', '/'],
+  [['EOB', 'EOB ;', 'ed'], ['CAN', 'CAN', 'ed'], ['INPUT', 'INPUT', 'ed'], ['ALTER', 'ALTER', 'ed'], ['INSERT', 'INSERT', 'ed'], ['DELETE', 'DELETE', 'ed']],
+  [['POS', 'POS', 'fn'], ['PROG', 'PROG', 'fn'], ['OFS', 'OFS/SET', 'fn'], ['SYS', 'SYSTEM', 'fn'], ['MSG', 'MESSAGE', 'fn'], ['GRAPH', 'GRAPH', 'fn']],
+  [['PGHAUT', 'PAGE ↑', 'cu'], ['HAUT', '↑', 'cu'], ['PGBAS', 'PAGE ↓', 'cu'], ['GAUCHE', '←', 'cu'], ['BAS', '↓', 'cu'], ['DROITE', '→', 'cu']], [['RESET', 'RESET', 'rs']]];
+$('clav').innerHTML = KEYS.flat().map(k => Array.isArray(k) ? `<button data-k="${k[0]}" class="${k[2]}">${k[1]}</button>` : `<button data-k="${k}">${k}</button>`).join('');
+const clic = (id, f) => $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled) f(b); });
+clic('clav', b => touche(b.dataset.k)); clic('soft', b => soft(b.dataset.s));
+$('buf').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); touche(R.page === 'OFS' || R.page === 'POS' ? 'INPUT' : 'INSERT'); } });
+$('page').addEventListener('click', e => { const s = e.target.closest('[data-l],[data-r],[data-o]'); if (!s || !R.on) return;
+  if (s.dataset.o) return ouvre('O' + s.dataset.o);
+  if (s.dataset.l !== undefined && !enMarche()) { const E = R.mode === 'MDI' ? mdiEd : ed; E.l = +s.dataset.l; E.w = +s.dataset.w; return ecran(); }
+  if (s.dataset.r !== undefined) { if (R.sous.OFS === 'CORRECT') R.ofsCur = [+s.dataset.r, +s.dataset.c]; else if (R.sous.OFS === 'DECAL') R.wcsCur = [+s.dataset.r, +s.dataset.c]; else R.setCur = 0; ecran(); } });
+$('page').addEventListener('input', e => { if (e.target.id !== 'txt') return; const t = e.target.value.replace(/\r/g, ''); const n = VMC.numero(t); if (n && n !== D.cur && !D.progs[n]) { delete D.progs[D.cur]; D.cur = n; } D.progs[D.cur] = t; ed.charge(t); garde(); clearTimeout(sauveProg.t); sauveProg.t = setTimeout(prevoir, 600); $('eProg').textContent = 'O' + D.cur; });
+
+clic('modes', b => { const v = b.dataset.v; if (v !== R.mode) { if (R.etat === 'marche') { R.etat = 'pause'; msg('Changement de mode pendant le cycle : arrêt d’avance.'); } R.mode = v; R.jog = 0; R.retour = -1; R.texte = false; } if (v === 'MDI') { R.page = 'PROG'; R.sous.PROG = 'PROG'; if (!mdiEd.L[0]) mdiEd.charge('O0000'); } if (v === 'EDIT' || v === 'MEM') { R.page = 'PROG'; R.sous.PROG = 'PROG'; } if (['REF', 'JOG', 'INC', 'HND'].includes(v)) R.page = 'POS'; tout(); });
+$('start').onclick = depart; $('hold').onclick = () => { if (R.etat === 'marche') { R.etat = 'pause'; msg('Arrêt d’avance : Départ cycle pour reprendre, RESET pour abandonner.'); tout(); } };
+for (const k of ['sbk', 'bdt', 'ops']) $(k).onclick = () => { R[k] = !R[k]; tout(); };
+$('arros').onclick = () => { if (pret()) return msg(pret()); R.arros = !R.arros; tout(); };
+clic('axes', b => { if (b.dataset.a !== undefined) { R.axe = +b.dataset.a; return tout(); } });
+const manuelOK = () => { const e = pret(); if (e) { msg(e); return false; } if (enMarche()) { msg('Programme interrompu : RESET avant de déplacer les axes.'); return false; } return true; };
+function dirDown(s) {
+  if (!manuelOK()) return;
+  if (R.mode === 'REF') { if (s < 0) return msg('Prise d’origine : appuyez sur +.'); if (R.axe !== 2 && !R.ref[2]) msg('Conseil : faites d’abord l’origine Z pour dégager l’outil.'); R.retour = R.axe; return tout(); }
+  if (R.mode === 'JOG') { R.jog = s; return; }
+  if (R.mode === 'INC') return manuel(R.axe, s * R.inc, R.rapide);
+  msg(R.mode === 'HND' ? 'En HND, utilisez la manivelle.' : `Les touches d’axe servent en REF, JOG ou INC (mode actuel : ${R.mode}).`);
+}
+document.querySelectorAll('#axes .dir').forEach(b => { b.addEventListener('pointerdown', e => { if (b.disabled) return; e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch {} dirDown(+b.dataset.s); }); for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(t, () => { if (R.jog) { R.jog = 0; garde(); affiche(); } }); b.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { dirDown(+b.dataset.s); } }); b.addEventListener('keyup', () => { R.jog = 0; }); });
+$('rap').addEventListener('pointerdown', () => { R.rapide = true; $('rap').setAttribute('aria-pressed', true); }); for (const t of ['pointerup', 'pointercancel', 'pointerleave']) $('rap').addEventListener(t, () => { R.rapide = false; $('rap').setAttribute('aria-pressed', false); });
+clic('mult', b => { R.inc = +b.dataset.m; tout(); }); clic('hAxe', b => { R.hAxe = +b.dataset.h; tout(); }); clic('hMul', b => { R.hMul = +b.dataset.h; tout(); });
+const broche = d => { if (!manuelOK()) return; if (!['JOG', 'INC', 'HND', 'REF'].includes(R.mode)) return msg('Boutons broche : seulement en mode manuel (JOG, INC, HND). En MDI : S1000 M03.'); if (d && !R.S) return msg('Aucune vitesse S en mémoire : en MDI, tapez S1000 M03 ; puis INSERT et Départ cycle.'); if (d && R.tool && R.tool.type === 'palpeur') msg('Attention : un palpeur électronique ne doit pas tourner.'); R.broche = d; tout(); };
+$('cw').onclick = () => broche(1); $('ccw').onclick = () => broche(-1); $('stp').onclick = () => broche(0);
+$('ovr').oninput = e => { R.ovr = +e.target.value; tout(); }; $('rov').oninput = e => { R.rov = +e.target.value; tout(); }; $('sov').oninput = e => { R.sov = +e.target.value; tout(); };
+$('on').onclick = () => { if (R.on) return; R.on = true; R.ref = [false, false, false]; R.zeroOn = R.pos.slice(); R.rel = [0, 0, 0]; R.broche = 0; R.arros = false; R.modal = modalVide(); R.mode = 'EDIT'; R.page = 'POS'; R.sous.POS = 'ABS'; reset(); msg('Commande sous tension. Déverrouillez l’arrêt d’urgence puis RESET.'); tout(); };
+$('off').onclick = () => { R.on = false; R.ev = null; R.etat = 'repos'; R.broche = 0; R.arros = false; R.jog = 0; R.retour = -1; R.alarmes = []; garde(); msg(''); tout(); };
+$('urg').onclick = () => { R.urg = !R.urg; if (R.urg) { R.ev = null; R.etat = 'repos'; R.broche = 0; R.arros = false; R.jog = 0; R.retour = -1; if (R.on) { R.alarmes = [{ no: 'EMG', msg: 'Arrêt d’urgence enfoncé : tournez le bouton pour le déverrouiller', ligne: -1 }]; } } else if (R.on) msg('Arrêt d’urgence déverrouillé : appuyez sur RESET.'); tout(); };
+$('urg').dataset.keep = 1; $('on').dataset.keep = 1;
+// Manivelle : 100 crans par tour
+{ const s = $('roue'); s.innerHTML = `<circle r="76" fill="#2c3339"/><circle r="62" fill="#d8d4c8"/>${[...Array(100)].map((_, i) => { const a = i * Math.PI / 50, l = i % 10 ? 66 : 61; return `<line x1="${(Math.sin(a) * l).toFixed(1)}" y1="${(-Math.cos(a) * l).toFixed(1)}" x2="${(Math.sin(a) * 74).toFixed(1)}" y2="${(-Math.cos(a) * 74).toFixed(1)}" stroke="#e8e4d8" stroke-width="${i % 10 ? 1 : 2}"/>`; }).join('')}<g id="rG"><circle cx="0" cy="-42" r="11" fill="#16202a"/><circle r="16" fill="#9aa3ab"/></g><text y="34" text-anchor="middle" font-size="11" fill="#333" font-family="sans-serif">− ↺   ↻ +</text>`;
+  let ang = null, acc = 0, tot = 0; const angle = e => { const r = s.getBoundingClientRect(); return Math.atan2(e.clientX - r.left - r.width / 2, -(e.clientY - r.top - r.height / 2)); };
+  const cran = n => { if (!n) return; if (R.mode !== 'HND') return msg('Manivelle : passez en mode HND.'); if (R.hAxe < 0) return msg('Manivelle : choisissez l’axe X, Y ou Z.'); tot += n; $('rG').setAttribute('transform', `rotate(${tot * 3.6})`); manuel(R.hAxe, n * R.hMul); };
+  s.addEventListener("pointerdown", e => { try { s.setPointerCapture(e.pointerId); } catch {} ang = angle(e); acc = 0; });
+  s.addEventListener('pointermove', e => { if (ang === null) return; const a = angle(e); let d = a - ang; if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; ang = a; acc += d * 50 / Math.PI; const n = Math.trunc(acc); acc -= n; cran(n); });
+  for (const t of ['pointerup', 'pointercancel']) s.addEventListener(t, () => { ang = null; garde(); });
+  s.addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { e.preventDefault(); cran(1); } if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { e.preventDefault(); cran(-1); } });
+  $('hPlus').onclick = () => cran(1); $('hMoins').onclick = () => cran(-1); }
+
+/* ---------- Vue ---------- */
+clic('vues', b => { if (b.dataset.c) { cam.m = b.dataset.c; cam.d = 1; if (b.dataset.c === 'dessus') { cam.p = 1.57; cam.y = 0; cam.m = 'piece'; } else { cam.p = .42; cam.y = -.55; } sale = true; return tout(); } if (b.id === 'vTraj') { voirTraj = !voirTraj; sale = true; tout(); } if (b.id === 'vVit') { const v = [1, 5, 20, 0]; R.vit = v[(v.indexOf(R.vit) + 1) % 4]; tout(); } });
+['vTraj', 'vVit'].forEach(i => $(i).dataset.keep = 1); document.querySelectorAll('#vues button').forEach(b => b.dataset.keep = 1);
+
+/* ---------- Atelier ---------- */
+function brutNeuf() { piece = new CNC.Bloc(D.brut); meshMatiere(); contact(); sale = true; }
+function pageBrut() {
+  const b = D.brut;
+  $('o-brut').innerHTML = `<h2>Brut</h2><div class="grille">${[['x', 'Longueur X', 20, 300], ['y', 'Largeur Y', 20, 200], ['z', 'Épaisseur Z', 5, 80]].map(([k, l, a, z]) => `<label>${l} (mm)<input id="b-${k}" data-a="${a}" data-z="${z}" inputmode="decimal" value="${b[k]}"></label>`).join('')}</div>
+  <p class="rang" style="margin-top:10px"><button id="neuf" data-keep="1">Remettre un brut neuf</button><button id="auto" data-keep="1">Faire les réglages à ma place</button><button id="usine" data-keep="1">Réinitialiser tout</button></p>
+  <p><small>Le brut est posé sur deux cales et tenu par deux brides, au centre de la table. Origine conseillée G54 : coin avant gauche du dessus. « Faire les réglages à ma place » remplit G54 et les correcteurs H et D de chaque outil.</small></p>
+  <h2>Magasin d’outils</h2><table id="tOut"><tr><th>T</th><th>Outil</th><th>Ø</th><th>Longueur L</th></tr>${MAG.map(t => `<tr><td>T${t.n}</td><td>${esc(t.nom)}</td><td>${t.d}</td><td>${t.L}</td></tr>`).join('')}</table>
+  <p><small>L est la longueur de jauge, du nez de broche à la pointe. Elle est différente pour chaque outil : c’est pourquoi on mesure un correcteur H par outil. Changement d’outil : en MDI, <code>T1 M06 ;</code>.</small></p>`;
+}
+function pageAide() {
+  $('o-aide').innerHTML = `<h2>Pupitre et écran</h2><dl style="display:grid;grid-template-columns:minmax(90px,auto) 1fr;gap:6px 12px">${[
+    ['EDIT', 'Créer et modifier les programmes. O0005 puis INSERT : nouveau programme. O0101 puis ↓ : ouvrir. Mot puis INSERT : insère après le curseur ; ALTER : remplace ; DELETE (saisie vide) : efface le mot. EOB ajoute « ; » (fin de bloc).'],
+    ['MEM', 'Exécuter le programme ouvert. Le cycle part de la ligne du curseur : RESET ramène le curseur au début.'],
+    ['MDI', 'Taper quelques blocs (ex. T1 M06 ; ou S800 M03 ;), INSERT, puis Départ cycle. Le programme MDI s’efface après exécution.'],
+    ['REF', 'Prise d’origine : choisir l’axe (Z d’abord), puis +. Le voyant REF s’allume. Obligatoire avant MEM et MDI.'],
+    ['JOG', 'Garder + ou − enfoncé ; vitesse réglée par le commutateur Avance, Rapide pour aller vite.'],
+    ['INC', 'Un appui = un pas (×1 = 0,001 mm … ×1000 = 1 mm).'],
+    ['HND', 'Manivelle : choisir l’axe et le multiplicateur, tourner (sens horaire = +). ×1 = 0,001 mm par cran.'],
+    ['POS', 'ABS : position dans le repère pièce. REL : position relative, remise à zéro par X puis ORIGINE. TOUT : relatif, absolu, machine et reste à parcourir.'],
+    ['OFS/SET', 'CORRECT : correcteurs H (longueur) et D (rayon), géométrie et usure. Valeur puis INPUT, ou +ENTRÉE pour ajouter. Curseur sur H géom., Z0 puis MESURE : enregistre la longueur de l’outil qui touche le dessus de la pièce. DÉCAL. : G54 à G59. Curseur sur G54, X-5. puis MESURE : l’origine X est placée 5 mm à droite du centre de broche (palpeur Ø10 contre la face gauche).'],
+    ['MESSAGE', 'Alarmes en cours, historique et avertissements du dernier cycle.'],
+    ['GRAPH', 'Trajet du programme ouvert, vu de dessus (XY) ou de face (XZ). Point rouge : la pointe d’outil.'],
+    ['RESET', 'Arrête le cycle, la broche et l’arrosage, efface les alarmes dont la cause a disparu.'],
+    ['Saisie', 'Le clavier du téléphone ou de l’ordinateur peut aussi écrire dans la ligne « > » ; Entrée vaut INSERT (INPUT dans OFS/SET).']].map(([a, b]) => `<dt><b>${a}</b></dt><dd style="margin:0">${b}</dd>`).join('')}</dl>
+    <h3>Alarmes simulées</h3><p><small>EMG arrêt d’urgence · PS0224 origine non faite · OT0500/OT0501 limite logicielle · OT0506/OT0507 fin de course · PS0010 code inconnu · PS0011 avance nulle · SIM collision ou contact (propre au simulateur). Les numéros suivent l’usage FANUC mais n’ont pas été vérifiés dans le manuel.</small></p>`;
+}
+const GUIDE = [
+  ['Mettre sous tension', 'Appuyez sur <b>Mise sous tension</b>, tournez l’<b>arrêt d’urgence</b> pour le déverrouiller, puis <b>RESET</b> sur le clavier : l’alarme EMG disparaît.', () => R.on && !R.urg && !R.alarmes.length],
+  ['Prise d’origine', 'Mode <b>REF</b>. Choisissez <b>Z</b> puis <b>+</b> (on dégage toujours Z en premier), puis X et Y. Les trois lettres s’affichent après REF dans la vue.', () => R.ref.every(Boolean)],
+  ['Monter le palpeur', 'Mode <b>MDI</b>, page PROG. Tapez <code>T10 M06</code> puis <b>EOB</b> puis <b>INSERT</b>, et <b>Départ cycle</b>.', () => R.tool && R.tool.n === 10],
+  ['Origine X au palpeur', 'Mode <b>HND</b>. Amenez le palpeur à gauche de la pièce, sous le dessus (Z environ −5 mm de matière), puis approchez en +X : ×100, puis ×10, puis ×1 jusqu’à ce que <b>CONTACT</b> s’allume. OFS/SET → <b>DÉCAL.</b>, curseur sur G54 X, tapez <code>X-5.</code> puis <b>MESURE</b> (le centre du palpeur Ø10 est à 5 mm de la face).', () => Math.abs(D.wcs[54][0] - VMC.reglageIdeal(D.brut, MAG).g54[0]) < 0.02],
+  ['Origine Y au palpeur', 'Même chose devant la pièce en +Y : <code>Y-5.</code> puis <b>MESURE</b>. Remontez en Z avant de vous déplacer au-dessus de la pièce !', () => Math.abs(D.wcs[54][1] - VMC.reglageIdeal(D.brut, MAG).g54[1]) < 0.02],
+  ['Longueur de l’outil 6', 'MDI : <code>T6 M06 ;</code> Départ cycle. Mode HND, au-dessus de la pièce, descendez en Z jusqu’à <b>CONTACT</b> (sur une vraie machine : cale ou papier, broche arrêtée). OFS/SET → <b>CORRECT</b>, curseur sur la ligne 006 colonne H géom., tapez <code>Z0</code> puis <b>MESURE</b>. Laissez G54 Z à 0.', () => Math.abs(reg('h', 6) - VMC.reglageIdeal(D.brut, MAG).h[6]) < 0.03],
+  ['Les autres outils', 'Faites de même pour T8, T1, T5 et T4, qu’utilise le programme O0101. Mettez aussi le rayon dans D géom. : 25 pour T6, 8 pour T8, 5 pour T1… (le bouton de l’atelier « Faire les réglages à ma place » remplit tout).', () => [8, 1, 5, 4].every(n => Math.abs(reg('h', n) - VMC.reglageIdeal(D.brut, MAG).h[n]) < 0.03 && Math.abs(reg('d', n) - MAG.find(t => t.n === n).d / 2) < 0.01)],
+  ['Essai bloc à bloc', 'Mode <b>EDIT</b> : tapez <code>O0101</code> puis <b>↓</b>. <b>RESET</b>, mode <b>MEM</b>, allumez <b>Bloc à bloc</b>, Avance à 50 %, Rapide à 25 %, et <b>Départ cycle</b> pour chaque bloc. Suivez la position ABS et le reste à parcourir.', () => GUIDE.vu],
+  ['Usinage', 'Éteignez Bloc à bloc, remettez 100 % et lancez le cycle. Une collision affiche une alarme SIM : relisez MESSAGE, corrigez, RESET.', () => D.pieces > 0]
+];
+function guide() { const el = $('guide'); if (!el) return; if (R.etat === 'marche' && R.sbk && R.mode === 'MEM') GUIDE.vu = true; const h = GUIDE.map(([t, d, f]) => `<li class="${f() ? 'ok' : ''}"><b>${t}</b><p>${d}</p></li>`).join(''); if (el.dataset.h !== h) { el.innerHTML = '<ol>' + h + '</ol>'; el.dataset.h = h; } }
+$('atelier').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.o) { document.querySelectorAll('.onglets button').forEach(x => x.setAttribute('aria-selected', x === b)); ['guide', 'brut', 'aide'].forEach(o => $('o-' + o).hidden = o !== b.dataset.o); return; }
+  if (b.id === 'neuf') { if (enMarche()) return; brutNeuf(); msg('Brut neuf en place.'); }
+  if (b.id === 'auto') { const r = VMC.reglageIdeal(D.brut, MAG); D.wcs[54] = r.g54; D.wcs[0] = [0, 0, 0]; for (const t of MAG) { D.ofs.h[t.n] = r.h[t.n]; D.ofs.hw[t.n] = 0; D.ofs.d[t.n] = t.d / 2; D.ofs.dw[t.n] = 0; } garde(); prevoir(); msg('G54, H et D réglés pour tous les outils.'); tout(); }
+  if (b.id === 'usine') { if (!confirm('Effacer vos programmes, correcteurs et origines ?')) return; localStorage.removeItem(CLE); D = defaut(); R.pos = D.pos.slice(); R.tool = null; R.on = false; R.ref = [false, false, false]; progOuvert(D.cur); scene(); brutNeuf(); pageBrut(); tout(); } });
+$('o-brut').addEventListener('change', e => { const i = e.target, v = nb(i.value); if (!i.id.startsWith('b-')) return; if (enMarche()) { pageBrut(); return; } if (!(v >= +i.dataset.a && v <= +i.dataset.z)) { pageBrut(); return msg(`Brut : entre ${i.dataset.a} et ${i.dataset.z} mm.`); } D.brut[i.id.slice(2)] = v; garde(); scene(); brutNeuf(); prevoir(); tout(); });
+
+/* ---------- Démarrage ---------- */
+const obs = new ResizeObserver(() => { sale = true; }); obs.observe(cv);
+cv.addEventListener('webglcontextlost', e => e.preventDefault()); cv.addEventListener('webglcontextrestored', () => { prepGL(); scene(); meshTraj(); });
+window.__vmc = { R, D: () => D, piece: () => piece, touche, soft, avance, va, ed: () => ed, mdiEd: () => mdiEd, VMC, tout };
+function demarre() {
+  try { const x = JSON.parse(localStorage.getItem(CLE)); if (x && x.progs && x.ofs && x.wcs) D = { ...D, ...x }; } catch {}
+  R.pos = (D.pos || C.allumage).slice(); R.tool = MAG.find(t => t.n === D.outil) || null; if (!D.progs[D.cur]) D.cur = Object.keys(D.progs).sort()[0] || '';
+  if (D.cur) progOuvert(D.cur); mdiEd.charge('O0000'); try { prepGL(); } catch (e) { G = null; $('dro').textContent = 'Vue 3D indisponible.'; console.warn(e); } brutNeuf(); scene(); prevoir(); pageBrut(); pageAide();
+  document.querySelector('.onglets [data-o=guide]').setAttribute('aria-selected', true); tout(); requestAnimationFrame(boucle);
+}
+demarre();
+}
+</script></body></html>

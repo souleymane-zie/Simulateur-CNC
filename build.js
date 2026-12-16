@@ -1,7 +1,10 @@
-// Assemble src/ en une seule page autonome : dist/index.html
+// Assemble src/ en pages autonomes : dist/index.html (tour, fraiseuse, découpe) et dist/vmc.html (centre d'usinage)
 const fs = require('fs'), path = require('path'), src = f => fs.readFileSync(path.join(__dirname, 'src', f), 'utf8');
-// Fonctions de remplacement : évite l'interprétation des $ dans le code
-const html = src('page.html').replace('/*ENGINE*/', () => src('engine.js')).replace('/*DATA*/', () => src('data.js'));
 fs.mkdirSync(path.join(__dirname, 'dist'), { recursive: true });
-fs.writeFileSync(path.join(__dirname, 'dist', 'index.html'), html);
-console.log('dist/index.html', Math.round(html.length / 1024) + ' ko');
+// Fonctions de remplacement : évite l'interprétation des $ dans le code
+const pages = { 'index.html': 'page.html', 'vmc.html': 'vmc.html' };
+for (const [sortie, modele] of Object.entries(pages)) {
+  const html = src(modele).replace('/*ENGINE*/', () => src('engine.js')).replace('/*DATA*/', () => src('data.js')).replace('/*VMC*/', () => src('vmc-core.js'));
+  fs.writeFileSync(path.join(__dirname, 'dist', sortie), html);
+  console.log('dist/' + sortie, Math.round(html.length / 1024) + ' ko');
+}
