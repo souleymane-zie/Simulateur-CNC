@@ -1,21 +1,12 @@
-# Systèmes d'exploitation
+node_modules/
+tests/captures/
+__pycache__/
+
+# Systèmes, éditeurs, environnement
 .DS_Store
 Thumbs.db
-
-# Éditeurs / IDE
 .vscode/
 .idea/
 *.swp
-
-# Dépendances et builds
-node_modules/
-dist/
-build/
-__pycache__/
-*.pyc
-.venv/
-venv/
-
-# Environnement et logs
 .env
 *.log
