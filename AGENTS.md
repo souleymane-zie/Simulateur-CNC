@@ -9,7 +9,15 @@ Pour l'agent ou le développeur qui reprend le projet.
 - Il écrit en français et utilise surtout un téléphone.
 
 Précision ultérieure : il veut d'abord **un VMC avec commande FANUC « 0i TD »**, en s'inspirant du logiciel SSCNC (Swansoft).
-0i-TD est une commande de tour ; pour un VMC, la bonne référence est 0i-MD. La page `vmc.html` suit la 0i-MD : à confirmer avec lui.
+0i-TD est une commande de tour. Ses photos ont tranché :
+
+- **Fraiseuse** : VMC-850 (Shandong The Dongs CNC), **FANUC Series 0i-MF**, pupitre opérateur ZF2-H8
+  (sélecteur rotatif DNC/MDI/MEM/EDIT/MPG/JOG/RAPID/ZRN, potentiomètres avance 0–150 %, rapide F0/25/50/100, broche 50–120 %,
+  touches d'axes en 3×3 avec OT REL au centre, SBK OPT DRN BDT MLK ZLK MST LK AUTO P.OFF AIR BLOW, groupe broche/magasin/arrosage,
+  afficheurs MAG.TOOL SPD.TOOL MESSAGE, clé PROGRAM PROTECT, manivelle séparée OFF/X/Y/Z/4 et X1/X10/X100).
+- **Tour** : commande **GSK 980TDc**, banc plat, tourelle électrique 4 postes **côté opérateur (avant)**.
+
+La page `vmc.html` reproduit la 0i-MF et ce pupitre, sans logo ni copie exacte. Les courses (800 × 500 × 550) sont des valeurs typiques d'un VMC-850 : à confirmer.
 
 Points restés sans réponse :
 
@@ -68,7 +76,8 @@ Conventions :
 - Sauvegarde : `localStorage`, clé `simu-vmc-v1` (programmes, correcteurs, origines, brut, position, outil en broche).
 - Non vérifié dans le manuel FANUC : sens exact de [MESURE] dans l'écran des correcteurs (ici H = Z machine − G54 Z − valeur tapée),
   numéros d'alarme, comportement de RESET (ici : arrêt broche et retour en début de programme), effacement du MDI après exécution.
-- Absents : DNC, verrouillage machine, essai à vide, cycles de palpage, collision du porte-outil, 4e axe, écran SETTING complet.
+- Présents depuis les photos : DRN (essai à vide, avance JOG), MLK (axes fixes, positions ABS/REL qui avancent), ZLK, MST LK, AUTO P.OFF, OT REL (fin de course matérielle OT0506/0507 à dégager), clé PROGRAM PROTECT, SHIFT du clavier 0i-F.
+- Absents : DNC (message seulement), 4e axe (message), cycles de palpage, collision du porte-outil, écran SETTING complet, AIR BLOW/FLUSH/convoyeur sans effet visible.
 
 ## Ajouter un code G
 
@@ -90,7 +99,8 @@ Conventions :
 
 ## Suites proposées
 
-0. VMC : confirmer 0i-MD avec l'utilisateur, puis vérifier écrans et procédures sur un manuel 0i-MD et des photos de sa machine.
+0. VMC : vérifier écrans et procédures sur un manuel 0i-MF ; confirmer les courses réelles et le magasin (24 postes supposés).
+0 bis. Tour GSK 980TDc : page dédiée, avec écrans et pupitre GSK et une **tourelle avant** (le mode tour actuel suppose une tourelle arrière : sens de G02/G03 et de X à inverser à l'affichage).
 
 1. Obtenir le modèle et le manuel, puis corriger alarmes, écrans et valeurs par défaut.
 2. Simuler le rayon de bec et G41/G42 au tour.

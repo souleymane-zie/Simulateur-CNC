@@ -2,14 +2,16 @@
 // Repère machine : X Y Z de la ligne de jauge de la broche, 0 au point de référence, courses négatives.
 const VMC = (() => {
 const CONF = {
-  min: [-600, -420, -450], max: [0, 0, 0],      // courses (mm)
-  rapide: 12000,                                // avance rapide (mm/min)
-  table: { z: -480, x: [-700, 100], y: [-400, 0] }, // dessus de table et étendue, repère machine
+  // Valeurs typiques d'un VMC-850 (courses 800 × 500 × 550, table 1000 × 500) : à corriger d'après la plaque de la machine
+  min: [-800, -500, -550], max: [0, 0, 0],      // courses (mm)
+  rapide: 24000,                                // avance rapide (mm/min)
+  table: { z: -655, x: [-900, 100], y: [-500, 0] }, // dessus de table et étendue, repère machine
   cales: 10,                                    // hauteur des cales sous le brut
-  centre: [-300, -200],                         // centre du brut sur la table
+  centre: [-400, -250],                         // centre du brut sur la table
   nez: 50,                                      // rayon du nez de broche
-  allumage: [-250, -160, -140],                 // position des axes à la mise sous tension
-  ref: 6000                                     // vitesse de retour à l'origine (mm/min)
+  allumage: [-400, -250, -200],                 // position des axes à la mise sous tension
+  ref: 6000,                                    // vitesse de retour à l'origine (mm/min)
+  poches: 24                                    // magasin d'outils
 };
 // Magasin : n° d'outil, désignation, type d'arête, Ø, longueur de jauge L (du nez de broche à la pointe)
 const MAGASIN = [

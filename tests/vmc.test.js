@@ -23,7 +23,7 @@ ok(t.split('\n')[1] === '' && t.includes('O0002'), 'départ au curseur et sous-p
 
 /* Brut, contacts, montage, courses */
 const b = { ...BRUTS.fraise }, piece = new CNC.Bloc(b), palp = { d: 10, type: 'palpeur' }, c = V.coin(b);
-ok(c[0] === -360 && c[1] === -240 && c[2] === -445, 'brut centré sur la table, posé sur les cales', c);
+ok(c[0] === -460 && c[1] === -290 && c[2] === -620, 'brut centré sur la table, posé sur les cales', c);
 near(V.jeu(piece, palp, [-5.003, 40, -5]), 0.003, 1e-3, 'jeu latéral face gauche');
 near(V.jeu(piece, palp, [60, 40, 0.5]), 0.5, 1e-6, 'jeu au-dessus de la pièce');
 ok(V.jeu(piece, palp, [-30, 40, -5]) === Infinity, 'loin de la pièce : pas de contact');
@@ -32,16 +32,16 @@ ok(/table/.test(V.montage(b, { d: 10 }, [60, -40, -36], 100)), 'collision avec l
 ok(/bride/.test(V.montage(b, { d: 10 }, [-8, 40, -20], 100)), 'collision avec une bride');
 ok(/nez/.test(V.montage(b, { d: 10 }, [60, 40, -30], 20)), 'collision du nez de broche (outil trop court)');
 ok(V.montage(b, { d: 10 }, [60, 40, -5], 100) === null, 'outil long : pas de collision du montage');
-ok(V.course([1, 0, 0], [true, true, true]).no === 'OT0500' && V.course([0, 0, -451], [false, false, false]).no === 'OT0507' && V.course([-10, -10, -10], [true, true, true]) === null, 'courses et limites logicielles');
+ok(V.course([1, 0, 0], [true, true, true]).no === 'OT0500' && V.course([0, 0, -551], [false, false, false]).no === 'OT0507' && V.course([-10, -10, -10], [true, true, true]) === null, 'courses et limites logicielles');
 
 /* Moteur en coordonnées machine */
 const reg = V.reglageIdeal(b, V.MAGASIN), outils = V.MAGASIN.map(q => ({ n: q.n, d: q.d, type: q.type }));
-ok(reg.h[1] === -345 && reg.g54[0] === -360, 'réglages exacts : H1 = Z dessus + L', reg);
+ok(reg.h[1] === -520 && reg.g54[0] === -460, 'réglages exacts : H1 = Z dessus + L', reg);
 const o = { machine: 'fraise', home: [0, 0, 0], pos: [-100, -100, -50], decal: { 54: reg.g54 }, hofs: h => reg.h[h] || 0, dofs: d => d === 1 ? 5 : 0, offInit: true, outils, outil: 1, mdi: true };
 let r = CNC.interpret('G90 G00 X0 Y0\nG43 H1 Z10.\nG91 G28 Z0\nG90 G53 X-5.', o), mv = r.ev.filter(q => q.t === 'mv').map(q => q.b);
-ok(!r.alarm && mv[0].join() === '-360,-240,-50' && mv[1][2] === -335 && mv[2][2] === 0 && mv[3][0] === -5, 'G54, G43 H, G28 et G53 en repère machine', mv);
-r = CNC.interpret('G41 D1 G01 X10. Y10. F100\nX50.\nG40 X60.', { ...o, pos: [-360, -240, -335] }); mv = r.ev.filter(q => q.t === 'mv');
-near(mv[1].b[1] - (-240 + 10), 5, 1e-6, 'G41 D1 lit le registre D (rayon 5)');
+ok(!r.alarm && mv[0].join() === '-460,-290,-50' && mv[1][2] === -510 && mv[2][2] === 0 && mv[3][0] === -5, 'G54, G43 H, G28 et G53 en repère machine', mv);
+r = CNC.interpret('G41 D1 G01 X10. Y10. F100\nX50.\nG40 X60.', { ...o, pos: [-460, -290, -510] }); mv = r.ev.filter(q => q.t === 'mv');
+near(mv[1].b[1] - (-290 + 10), 5, 1e-6, 'G41 D1 lit le registre D (rayon 5)');
 r = CNC.interpret('T6 M06', { ...o, outil: 1, pos: [-100, -100, -300] }); ok(r.ev[0].b[2] === 0 && r.ev[1].t === 'tool', 'M06 remonte en Z0 machine puis change l’outil', r.ev);
 
 /* Programme exemple complet : cotes de la plaque en repère machine */
