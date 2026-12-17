@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Simulateur de tour – commande type GSK 980TDc</title>
+<meta name="claude:search" content="Simulateur de tour CNC à banc plat en français, commande de style GSK 980TDc, tourelle électrique 4 postes côté opérateur : mise sous tension, retour machine zéro, mode manuel, manivelle MPG, MDI, édition plein écran, correcteurs d'outils par passe d'essai, mesure au pied à coulisse et cycle automatique en 3D.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=B612+Mono:wght@400;700&display=swap">
+<style>
+:root{color-scheme:light;--fond:#26303a;--encre:#15191d;--doux:#525a62;--rouge:#c3271b;--jaune:#f2b91d;--mono:"B612 Mono",ui-monospace,Menlo,monospace}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:var(--fond);color:var(--encre);font:500 16px/1.35 "Barlow Semi Condensed","Arial Narrow",system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border:0;border-radius:6px;background:#fff;box-shadow:0 2px 0 #0005;padding:4px 8px;font-weight:600;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+button:active{transform:translateY(2px);box-shadow:none}button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--jaune);outline-offset:2px}[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+header{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:8px 12px;color:#fff;max-width:1600px;margin:auto}
+h1{font-size:20px;line-height:1.1;margin:0;flex:1 1 auto}header a{color:#ffe7a3;font-size:16px}
+main{display:grid;grid-template-columns:minmax(0,1fr);max-width:1600px;margin:auto}
+#vue{position:sticky;top:0;z-index:5;height:36vh;min-height:220px;background:linear-gradient(#46525e,#171d23)}
+#vue canvas{width:100%;height:100%;display:block;touch-action:none}
+#dro{position:absolute;left:8px;top:6px;color:#fff;font:400 13px/1.35 var(--mono);pointer-events:none;white-space:pre;text-shadow:0 1px 2px #000}
+#voyants{position:absolute;right:8px;top:6px;display:grid;gap:3px;justify-items:end;font:700 12px var(--mono);pointer-events:none}
+#voyants span{padding:1px 6px;border-radius:3px;background:#0008;color:#9aa4ad}#voyants .on{background:#2fd06e;color:#06220f}#voyants .al{background:var(--rouge);color:#fff}#voyants .ct{background:var(--jaune);color:#211800}
+#mesure{position:absolute;left:8px;top:78px;background:#fffbe9;color:#222;border-radius:6px;padding:6px 10px;font:400 13px/1.4 var(--mono);box-shadow:0 2px 6px #0008;max-width:calc(100% - 16px)}
+#vues{position:absolute;left:6px;right:6px;bottom:6px;display:flex;gap:4px;flex-wrap:wrap}
+#vues button{background:#ffffffd8;min-height:36px;padding:2px 8px;font-size:14px}#vues button[aria-pressed=true]{background:var(--jaune)}
+@media(max-width:999px){#vues button{min-height:44px}}
+#cn{background:#bfc4c4;padding:10px;display:grid;gap:8px;align-content:start}
+#op{background:#d9dcd8;padding:10px 12px 16px;display:grid;gap:12px;align-content:start}
+#atelier{background:#f4f3ef;padding:12px 14px 30px}
+@media(min-width:1000px){main{grid-template-columns:minmax(0,1.15fr) minmax(400px,.85fr);grid-template-areas:"vue cn" "op cn" "at at"}#vue{grid-area:vue;position:relative;height:52vh;min-height:360px}#cn{grid-area:cn}#op{grid-area:op}#atelier{grid-area:at}}
+/* Écran (esprit GSK : fond sombre, texte clair) */
+#ecran{background:#0a1734;color:#e9f0ff;border:8px solid #33373a;border-radius:6px;font:400 13px/1.4 var(--mono);overflow:hidden;outline:none}
+#ecran:focus-visible{border-color:var(--jaune)}
+#ecran.eteint{background:#050608}#ecran.eteint>*{visibility:hidden}
+#eTete{display:flex;justify-content:space-between;gap:6px;background:#1f4e8c;color:#fff;padding:3px 8px;font-weight:700}
+#page{height:318px;padding:6px 8px;overflow:hidden;position:relative}
+#page table{border-collapse:collapse;width:100%}#page td,#page th{padding:1px 4px;text-align:right;white-space:nowrap}#page th{color:#7fd4ff;font-weight:700}#page td:first-child,#page th:first-child{text-align:left}
+#page .cur{background:#ffd34d;color:#000}#page .exe{background:#25507f}#page .tit{color:#7fd4ff;font-weight:700}#page .jau{color:#ffd34d}
+#page .grand{display:grid;grid-template-columns:auto 1fr;gap:0 12px;font:700 clamp(28px,8.5vw,40px)/1.2 var(--mono);font-variant-numeric:tabular-nums}#page .grand b:nth-child(even){text-align:right}
+#page .bloc4{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px}#page pre{margin:0;font:inherit;white-space:pre}
+#page .lig{white-space:pre;overflow:hidden;min-height:18px}#page .lig i{font-style:normal}#page .lig .cc{background:#ffd34d;color:#000}
+#page .al{color:#ff8a7e}#page p{margin:0 0 6px}#page [data-r],#page [data-l],#page [data-o]{cursor:pointer}
+#kin{display:flex;align-items:center;gap:6px;border-top:1px solid #3c5a8a;padding:3px 8px;background:#0f2148}#kin input{flex:1;background:transparent;border:0;color:#fff;font:700 15px var(--mono);min-height:30px;text-transform:uppercase;padding:0}
+#onglets{display:flex;gap:2px;background:#13284f;padding:2px 4px;font-size:12px;overflow:hidden}#onglets span{padding:1px 6px;border-radius:3px;color:#9fb4d6;white-space:nowrap}#onglets .act{background:#ffd34d;color:#000}
+#eBas{display:flex;justify-content:space-between;gap:6px;background:#1f4e8c;color:#fff;padding:2px 8px;font-size:12px;white-space:pre}#eBas .clig{animation:cl 1s steps(2) infinite;color:#ffb3aa;font-weight:700}@keyframes cl{50%{opacity:0}}
+#msgBox{padding:2px 8px;color:#ffe08a;background:#0f2148;min-height:20px;font-size:12px}
+/* Clavier */
+#clav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;background:#e9ebe8;padding:6px;border-radius:6px;border:1px solid #9aa0a0}
+#clav button{background:#fbfbf8;color:#1b1e21;font:700 18px/1 var(--mono);padding:0;min-height:44px;border-radius:5px;box-shadow:0 2px 0 #8b9090}
+#clav .fn{font-size:10px;line-height:1.1;background:#d6e1ef}#clav .pg{background:#2c5b96;color:#fff}#clav .rs{background:#c3271b;color:#fff}#clav [aria-pressed=true]{background:#ffd34d;color:#000}
+/* Pupitre (disposition inspirée des pupitres de tour GSK) */
+.titreP{font:700 12px var(--mono);color:#4a5158;margin:0 0 4px;text-transform:uppercase;letter-spacing:.03em}
+.rang{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#tete{justify-content:space-between;align-items:flex-end}
+.rond{width:62px;height:62px;border-radius:50%;background:#f3f3f0;color:#111;font:700 11px/1.1 var(--mono);padding:0;box-shadow:0 0 0 5px #8d9396,0 3px 0 6px #333}
+.rond.noir{background:#0e0f10;color:#fff}.rond.vert{background:#1d9a4b;color:#fff}.rond.jaun{background:#f0c419;color:#1a1500}
+#start.on{box-shadow:0 0 0 5px #7ef0a7,0 3px 0 6px #333}#hold.on{box-shadow:0 0 0 5px #ffd27a,0 3px 0 6px #333}
+#urg{width:88px;height:88px;border-radius:50%;background:radial-gradient(#e33 55%,#8c1010);color:#fff;font:700 11px/1.1 var(--mono);border:7px solid var(--jaune);box-shadow:0 4px 0 #000}
+#urg[aria-pressed=true]{transform:translateY(3px);box-shadow:0 1px 0 #000;background:radial-gradient(#b11 55%,#600)}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#blocs{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}@media(min-width:560px){#blocs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.k{position:relative;background:#f6f6f2;color:#16191c;border-radius:6px;min-height:52px;font:700 13px/1.05 var(--mono);box-shadow:0 3px 0 #7b8186,inset 0 0 0 1px #9ba1a6;padding:3px 2px}
+.k small{display:block;font:500 11px/1.1 "Barlow Semi Condensed",sans-serif;color:#555c63;margin-top:2px}
+.k::after{content:"";position:absolute;top:4px;right:5px;width:7px;height:7px;border-radius:50%;background:#b9bdbf}
+.k.sans::after{display:none}
+.k[aria-pressed=true]::after{background:#2fd06e;box-shadow:0 0 5px #2fd06e}.k[aria-pressed=true]{background:#fff8d6}
+.k.rouge{background:#c0271c;color:#fff}.k.rouge small{color:#ffd9d4}.k.vert{background:#1d8f47;color:#fff}.k.vert small{color:#d6f5e1}.k.vide{visibility:hidden}
+#axes .k{font-size:20px;min-height:56px}
+#lampes{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.led{display:inline-grid;place-items:center;min-width:34px;height:26px;border:2px solid #7d8489;border-radius:13px;font:700 12px var(--mono);color:#4a5158;padding:0 8px}.led.on{background:#2fd06e;border-color:#1c9c50;color:#06220f}.led.al{background:#ff4b3a;border-color:#c3271b;color:#fff}
+#ovr{font:700 13px var(--mono);color:#1f2a33;background:#eef0ec;border:1px solid #a8aeb2;border-radius:6px;padding:4px 8px}
+.mpg{background:#1c1e20;color:#eee;border-radius:18px;padding:10px;display:grid;gap:6px;justify-items:center;max-width:420px}
+.mpg .titreP{color:#c3c9cf}#mpgTxt{font:700 13px var(--mono);color:#ffe9a0}
+#roue{width:min(190px,60vw);height:auto;aspect-ratio:1;touch-action:none;cursor:grab;display:block}
+.mpg .rang{width:100%}.mpg .rang .k{flex:1}
+small{font-size:14px;color:var(--doux)}
+#atelier h2{font-size:20px;margin:4px 0 8px}#atelier h3{font-size:17px;margin:14px 0 4px}
+.onglets{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px}.onglets button{background:#dedbd2}.onglets button[aria-selected=true]{background:#16202a;color:#fff}
+#guide ol{padding-left:22px;margin:0}#guide li{margin:0 0 12px}#guide li.ok{color:#0d6b33}#guide li.ok::marker{content:"✓  ";font-weight:700}
+#guide li p{margin:2px 0}code{font-family:var(--mono);font-size:14px;background:#e4e1d8;padding:0 4px;border-radius:3px}
+.grille{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.grille label{display:grid;gap:2px}.grille input{width:100%;min-height:44px;border:1px solid #8b949c;border-radius:4px;padding:4px 8px}
+#tOut{border-collapse:collapse;width:100%}#tOut td,#tOut th{padding:4px 6px;text-align:left;border-bottom:1px solid #ddd}
+.avert{font-size:14px;color:var(--doux);margin-top:16px}
+</style></head><body>
+<header><h1>Simulateur de tour · commande type GSK 980TDc</h1><a href="vmc.html">Centre d’usinage VMC-850 →</a><a href="index.html">Autres machines →</a></header>
+<main>
+<section id="vue" aria-label="Vue du tour"><canvas id="gl" aria-label="Tour en 3D"></canvas><div id="dro"></div><div id="voyants"></div><div id="mesure" hidden></div>
+<div id="vues"><button data-c="machine">Machine</button><button data-c="piece">Pièce</button><button data-c="outil">Outil</button><button data-c="dessus">Dessus</button><button id="vTraj" aria-pressed="true">Trajet</button><button id="vMes" aria-pressed="false" aria-label="Pied à coulisse">Mesure</button><button id="vVit" title="Vitesse de simulation">×1</button></div></section>
+
+<section id="cn" aria-label="Commande numérique">
+<div id="ecran" class="eteint" tabindex="0" aria-label="Écran de la commande (le clavier de l’ordinateur peut écrire ici)"><div id="eTete"><span id="eTitre"></span><span id="eProg"></span></div><div id="page"></div>
+<div id="msgBox" role="status"></div>
+<div id="kin"><span>&gt;</span><input id="buf" aria-label="Zone de saisie" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40"></div>
+<div id="onglets"></div><div id="eBas"><span id="bMode"></span><span id="bEtat"></span></div></div>
+<div id="clav"></div>
+</section>
+
+<section id="op" aria-label="Pupitre opérateur">
+<div class="rang" id="tete">
+<div><p class="titreP">Power</p><div class="rang"><button class="rond vert" id="on" aria-label="Mise sous tension">ON<br>I</button><button class="rond rougeF noir" id="off" aria-label="Mise hors tension">OFF<br>O</button></div></div>
+<button id="urg" aria-pressed="true" aria-label="Arrêt d’urgence">EMERGENCY<br>STOP</button>
+<div><p class="titreP">Cycle</p><div class="rang"><button class="rond vert" id="start" aria-label="Départ cycle">CYCLE<br>START</button><button class="rond jaun" id="hold" aria-label="Arrêt d’avance">FEED<br>HOLD</button></div></div>
+</div>
+<div><p class="titreP">Modes</p><div class="g4" id="modes"></div></div>
+<div id="lampes"></div>
+<div id="blocs"><div><p class="titreP">Axes (tourelle avant)</p><div class="g3" id="axes"></div></div><div><p class="titreP">Fonctions</p><div class="g3" id="fonc"></div></div></div>
+<div><p class="titreP">Pas de manivelle / rapide</p><div class="g4" id="incr"></div></div>
+<div><p class="titreP">Corrections</p><div class="g4" id="corr"></div><p id="ovr" style="margin:6px 0 0"></p></div>
+<div><p class="titreP">Broche, arrosage, tourelle</p><div class="g3" id="aux"></div></div>
+<div class="mpg"><p class="titreP">Manivelle (MPG)</p><span id="mpgTxt"></span>
+<svg id="roue" viewBox="-80 -80 160 160" role="slider" aria-label="Manivelle : sens horaire = +" tabindex="0"></svg>
+<div class="rang"><button class="k sans" id="hMoins">− 1 cran</button><button class="k sans" id="hPlus">+ 1 cran</button></div></div>
+</section>
+
+<section id="atelier" aria-label="Atelier">
+<div class="onglets" role="tablist"><button data-o="guide">Guide pas à pas</button><button data-o="brut">Brut et tourelle</button><button data-o="aide">Aide du pupitre</button></div>
+<div id="o-guide"><h2>Mettre en route, régler les outils et tourner un axe</h2><div id="guide"></div></div>
+<div id="o-brut" hidden></div>
+<div id="o-aide" hidden></div>
+<p class="avert">Outil d’apprentissage indépendant, sans lien avec GSK. Écrans, alarmes et procédures sont simplifiés et écrits de mémoire : sur une vraie machine, suivez le manuel du constructeur et les consignes de l’atelier, gardez le carter fermé et faites toujours un essai à vide.</p>
+</section></main>
+<script>
+/*ENGINE*/
+/*DATA*/
+/*VMC*/
+/*TOUR*/
+</script>
+<script>
+{
+const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const C = TOUR.CONF, TUR = TOUR.TOURELLE, CLE = 'simu-tour-gsk-v1';
+const nb = s => parseFloat(String(s).replace(',', '.')), f3 = v => (Math.abs(v) < 5e-4 ? 0 : v).toFixed(3), pad = (v, n = 10) => f3(v).padStart(n);
+const EXT = () => EXEMPLES.tour.filter(([, t]) => !/T0?[5-9]\d\d/.test(t));
+
+/* ---------- Données conservées ---------- */
+function defaut() {
+  const progs = {}; for (const [, t] of EXT()) progs[VMC.numero(t)] = t.replace(/\r/g, '');
+  return { progs, cur: Object.keys(progs).sort()[0], ofs: { g: {}, w: {} }, brut: { ...BRUTS.tour }, micron: false, prot: false, pos: C.allumage.slice(), outil: 1, ofsNo: 0, pieces: 0 };
+}
+let D = defaut();
+const garde = () => { try { D.pos = R.pos.map(v => +v.toFixed(4)); D.outil = R.tool.n; D.ofsNo = R.modal.d; localStorage.setItem(CLE, JSON.stringify(D)); } catch {} };
+
+/* ---------- État de la machine ---------- */
+const modalVide = () => ({ mot: 0, f: 0, fpm: true, css: false, smax: 0, d: 0, n: 0, prg: 0, inch: false, shift: null, wcs: 54 });
+const MODES = [['EDIT', 'EDIT', 'édition'], ['AUTO', 'AUTO', 'automatique'], ['MDI', 'MDI', 'saisie directe'], ['REF', 'MACHINE ZERO', 'origine machine'], ['MPG', 'MPG', 'manivelle'], ['JOG', 'MANUAL', 'manuel'], ['PZR', 'PROGRAM ZERO', 'zéro programme']];
+const MANU = ['REF', 'MPG', 'JOG', 'PZR'], RAP = [.05, .25, .5, 1], AFF = { EDIT: 'EDIT', AUTO: 'AUTO', MDI: 'MDI', REF: 'REF', MPG: 'MPG', JOG: 'JOG', PZR: 'PZR' };
+const R = {
+  on: false, urg: true, mode: 'EDIT', page: 'POS', sous: { POS: 0, PRG: 'PROG', OFT: 'GEOM', ALM: 'AL', SET: 0, PAR: 0, DGN: 0, GRA: 0 },
+  etat: 'repos', pos: C.allumage.slice(), ref: [false, true, false], zeroOn: C.allumage.slice(), rel: [0, 0, 0],
+  tool: TUR[0], broche: 0, S: 0, arros: false, lub: false, F: 0, modal: modalVide(), alarmes: [], histo: [], warn: [], msg: '',
+  sbk: false, bdt: false, ops: false, drn: false, mlk: false, mst: false, ins: true, ovr: 10, rov: 1, sov: 100, hAxe: 0, hMul: 0.01,
+  ev: null, i: 0, l: 0, dw: 0, idx: 0, mdi: false, ligne: -1, temps: 0, jog: 0, axe: 0, rapide: false, retour: -1, vit: 1, virt: null,
+  ofsCur: 1, setCur: 0, dirCur: 0, tAng: 0, bAng: 0, copeau: 0
+};
+let piece = null, tx = new TOUR.Texte(''), mdiTx = new TOUR.Texte('');
+const ofs = (t, n) => (D.ofs[t][n] || [0, 0, 0, 0]);
+const tofs = n => n ? [ofs('g', n)[0] + ofs('w', n)[0], ofs('g', n)[1] + ofs('w', n)[1]] : [0, 0];
+const offActif = () => { const u = tofs(R.modal.d), s = R.modal.shift || [0, 0, 0]; return [u[0] + s[0], 0, u[1] + s[2]]; };
+const machAff = () => R.pos.map((p, k) => R.ref[k] ? p : p - R.zeroOn[k]);
+const base = () => R.virt || machAff();
+const absAff = () => { const o = offActif(), m = base(); return m.map((p, k) => p - o[k]); };
+const relAff = () => base().map((p, k) => p - R.rel[k]);
+const loc = (p, t = R.tool) => TOUR.pointe(p, t, D.brut);
+const enMarche = () => R.etat === 'marche' || R.etat === 'pause';
+const tcode = () => 'T' + String(R.tool.n).padStart(2, '0') + String(R.modal.d).padStart(2, '0');
+const tr = () => Math.round(Math.min(C.smax, CNC.rpm({ s: R.S, css: R.modal.css, smax: R.modal.smax }, Math.abs(loc(R.pos)[0]))) * R.sov / 100);
+
+/* ---------- 3D ---------- */
+const cv = $('gl'), gl = cv.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: false });
+let G = null, sale = true, cam = { y: 0, p: .38, d: 1, m: 'piece' }, voirTraj = true, traj = [];
+const VS = `#version 300 es
+precision highp float;precision highp int;in vec4 a;in vec3 c;uniform mat4 V;uniform vec3 T;out vec3 w;out vec3 C;
+void main(){vec3 p=a.xyz+T;w=p;C=c;gl_Position=V*vec4(p,1.);}`;
+const FS = `#version 300 es
+precision highp float;precision highp int;in vec3 w;in vec3 C;uniform int m;uniform vec3 eye;out vec4 o;
+void main(){if(m==4){o=vec4(C,1.);return;}
+vec3 n=normalize(cross(dFdx(w),dFdy(w)));vec3 e=normalize(eye-w);if(dot(n,e)<0.)n=-n;
+vec3 l=normalize(vec3(-.35,-.7,.75));float d=max(dot(n,l),0.)*.72+max(dot(n,normalize(vec3(.8,-.3,.2))),0.)*.22+.3;
+float s=pow(max(dot(n,normalize(l+e)),0.),40.)*.3;o=vec4(C*d+s,1.);}`;
+function prepGL() {
+  if (!gl) { $('dro').textContent = 'Vue 3D indisponible : WebGL 2 absent.'; return; }
+  const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) { const q = gl.createShader(t); gl.shaderSource(q, s); gl.compileShader(q); if (!gl.getShaderParameter(q, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(q)); gl.attachShader(p, q); }
+  gl.bindAttribLocation(p, 0, 'a'); gl.bindAttribLocation(p, 1, 'c'); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(p)); gl.useProgram(p); gl.enable(gl.DEPTH_TEST);
+  const u = {}; for (const n of ['V', 'T', 'm', 'eye']) u[n] = gl.getUniformLocation(p, n); G = { u };
+}
+const libere = o => { if (o) { gl.deleteVertexArray(o.vao); o.b.forEach(b => gl.deleteBuffer(b)); } };
+function maille(tri, lignes) {
+  const vao = gl.createVertexArray(); gl.bindVertexArray(vao); const n = tri.length / 6, a = new Float32Array(n * 4), c = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { for (let j = 0; j < 3; j++) { a[i * 4 + j] = tri[i * 6 + j]; c[i * 3 + j] = tri[i * 6 + 3 + j]; } a[i * 4 + 3] = 1; }
+  const mk = (loc, k, d) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, k, gl.FLOAT, false, 0, 0); return b; };
+  return { vao, b: [mk(0, 4, a), mk(1, 3, c)], n, lignes };
+}
+const quad = (t, a, b, c, d, k) => { for (const p of [a, b, c, a, c, d]) t.push(...p, ...k); };
+// Boîte ; rot : rotation autour de l'axe vertical (centre cx, cy)
+function boite(t, a, b, k, rot = 0, cx = 0, cy = 0) {
+  const R2 = (x, y) => [cx + (x - cx) * Math.cos(rot) - (y - cy) * Math.sin(rot), cy + (x - cx) * Math.sin(rot) + (y - cy) * Math.cos(rot)];
+  const P = [[a[0], a[1]], [b[0], a[1]], [b[0], b[1]], [a[0], b[1]]].map(p => R2(...p)), lo = P.map(p => [...p, a[2]]), hi = P.map(p => [...p, b[2]]);
+  for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; quad(t, lo[i], lo[j], hi[j], hi[i], k); } quad(t, lo[0], lo[1], lo[2], lo[3], k); quad(t, hi[0], hi[1], hi[2], hi[3], k);
+}
+// Surface de révolution autour de l'axe X du monde (axe de broche) ; prof : [x, rayon, couleur?]
+function tourneX(t, prof, k, N = 40, a0 = 0) { for (let j = 0; j < prof.length - 1; j++) { const p = prof[j], q = prof[j + 1]; if (p[1] < 1e-4 && q[1] < 1e-4) continue; for (let i = 0; i < N; i++) { const a = a0 + i / N * 2 * Math.PI, b = a0 + (i + 1) / N * 2 * Math.PI, f = (s, g) => [s[0], Math.cos(g) * s[1], Math.sin(g) * s[1]]; quad(t, f(p, a), f(p, b), f(q, b), f(q, a), q[2] || k); } } }
+const ACIER = [.62, .65, .7], NOIR = [.18, .2, .23], OR = [.92, .72, .25], CREME = [.84, .84, .79], BLEU = [.2, .4, .62], GRIS = [.4, .43, .46], BRUT = [.5, .5, .5], USINE = [.8, .82, .86];
+function scene() {
+  if (!G) return; libere(G.fixe); const f = [], b = D.brut;
+  boite(f, [-430, -320, -330], [1000, 170, -190], GRIS); boite(f, [-430, -300, -190], [1000, -250, -175], ACIER); boite(f, [-430, 60, -190], [1000, 110, -175], ACIER);
+  boite(f, [-430, -190, -190], [-130, 190, 190], CREME); boite(f, [880, -90, -190], [990, 90, 70], CREME); tourneX(f, [[870, 0], [870, 30], [760, 30], [760, 18], [730, 0]], ACIER, 24);
+  tourneX(f, [[-130, 0], [-130, 80], [-112, 80], [-112, C.mandrin], [-C.mors, C.mandrin], [-C.mors, 30], [-C.mors, 0]], NOIR);
+  tourneX(f, [[-60, 0], [-60, b.d / 2], [0, b.d / 2], [0, 0]], BRUT, 32);
+  G.fixe = maille(f); meshMors(); meshMatiere(); meshTourelle();
+}
+function meshMors() { if (!G) return; libere(G.mors); const t = [], r0 = D.brut.d / 2; for (let k = 0; k < 3; k++) { const a = R.bAng + k * 2 * Math.PI / 3, c = Math.cos(a), s = Math.sin(a), P = (x, r, u) => [x, c * r - s * u, s * r + c * u]; const x0 = -C.mors, x1 = 0, r1 = r0 + 30, u = 11, v = [P(x0, r0, -u), P(x1, r0, -u), P(x1, r1, -u), P(x0, r1, -u), P(x0, r0, u), P(x1, r0, u), P(x1, r1, u), P(x0, r1, u)]; for (const [i, j, m, n] of [[0, 1, 2, 3], [4, 5, 6, 7], [0, 1, 5, 4], [3, 2, 6, 7], [0, 3, 7, 4], [1, 2, 6, 5]]) quad(t, v[i], v[j], v[m], v[n], ACIER); } G.mors = maille(t); sale = true; }
+function meshMatiere() {
+  if (!G || !piece) return; libere(G.mat); const t = [], P = TOUR.profil(piece), l = D.brut.l, d = D.brut.d / 2;
+  const ext = P.map(([z, r]) => [z + l, r, Math.abs(r - d) < 1e-3 ? BRUT : USINE]), int = P.filter(p => p[2] > 0).map(([z, , ri]) => [z + l, ri, USINE]);
+  tourneX(t, ext, USINE); if (int.length > 1) tourneX(t, int, USINE);
+  const e = P[P.length - 1]; if (e[1] > e[2]) tourneX(t, [[e[0] + l, e[1]], [e[0] + l, e[2]]], BRUT);
+  G.mat = maille(t); G.matV = piece.v; G.matT = performance.now(); sale = true;
+}
+function meshTourelle() {
+  if (!G) return; libere(G.tour); const t = [], H = C.tourelle;
+  boite(t, [-130, -120, -175], [130, 130, -120], BLEU); boite(t, [-110, -90, -120], [110, 100, -45], BLEU); boite(t, [-H, -H, -45], [H, H, 30], NOIR, R.tAng); boite(t, [-30, -30, 30], [30, 30, 55], GRIS, R.tAng);
+  TUR.forEach((o, s) => {
+    const rot = R.tAng + s * Math.PI / 2, r = o.tx / 2, z = o.tz;
+    boite(t, [z, 40, -12], [z + 22, r - 12, 8], ACIER, rot);
+    if (o.type === 'gorge') boite(t, [z, r - 24, -6], [z + o.w, r, 4], OR, rot);
+    else if (o.type === 'filetage') boite(t, [z - 1.5, r - 9, -4], [z + 1.5, r, 3], OR, rot);
+    else boite(t, [z, r - 12, -4], [z + 12, r, 3], OR, rot);
+  });
+  G.tour = maille(t); sale = true;
+}
+function meshTraj() {
+  if (!G) return; libere(G.lig); G.lig = null; const t = []; let o = TUR[0];
+  for (const e of traj) { if (e.t === 'tool') o = TUR.find(q => q.n === e.n) || o; if (e.t !== 'mv') continue; const k = e.k === 'G0' ? [.95, .65, .2] : e.k === 'TH' ? [.9, .35, .9] : [.25, .85, .95], a = loc(e.a, o), b = loc(e.b, o), l = D.brut.l; t.push(a[2] + l, -a[0] / 2, 0, ...k, b[2] + l, -b[0] / 2, 0, ...k); }
+  if (t.length) G.lig = maille(t, true); sale = true;
+}
+function dessine() {
+  if (!G) return; const dpr = Math.min(devicePixelRatio || 1, 2), W = Math.round(cv.clientWidth * dpr), H = Math.round(cv.clientHeight * dpr); if (!W || !H) return; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  if (piece && G.matV !== piece.v && performance.now() - G.matT > 120) meshMatiere();
+  const b = D.brut, q = loc(R.pos), tip = [q[2] + b.l, -q[0] / 2, 0], tc = [R.pos[2] + C.ZR, -(R.pos[0] + C.XR) / 2, 0];
+  let ctr, r; if (cam.m === 'machine') { ctr = [250, -60, -40]; r = 640; } else if (cam.m === 'outil') { ctr = tip; r = 45; } else { ctr = [(b.l + b.sur) / 2, -20, 0]; r = Math.max(b.l + b.sur, b.d) * .62 + 30; }
+  const asp = W / H, f = 1 / Math.tan(.3), dist = r / Math.sin(.3) / Math.min(1, asp * .95) * cam.d;
+  const cp = Math.cos(cam.p), sp = Math.sin(cam.p), cy = Math.cos(cam.y), sy = Math.sin(cam.y), X = [cy, sy, 0], Z = [sy * cp, -cy * cp, sp], Y = [-sy * sp, cy * sp, cp], eye = ctr.map((v, i) => v + Z[i] * dist), dot = (a, c) => a[0] * c[0] + a[1] * c[1] + a[2] * c[2], n = dist * .03, F = dist * 8;
+  const A = f / asp, B = (F + n) / (n - F), K = 2 * F * n / (n - F), m = []; for (let i = 0; i < 3; i++) m.push(A * X[i], f * Y[i], B * Z[i], -Z[i]); m.push(-A * dot(X, eye), -f * dot(Y, eye), -B * dot(Z, eye) + K, dot(Z, eye));
+  const u = G.u; gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.uniformMatrix4fv(u.V, false, new Float32Array(m)); gl.uniform3fv(u.eye, eye);
+  const tr = (o, md, T) => { if (!o) return; gl.uniform3fv(u.T, T); gl.uniform1i(u.m, md); gl.bindVertexArray(o.vao); gl.drawArrays(o.lignes ? gl.LINES : gl.TRIANGLES, 0, o.n); };
+  tr(G.fixe, 0, [0, 0, 0]); tr(G.mors, 0, [0, 0, 0]); tr(G.mat, 0, [0, 0, 0]); tr(G.tour, 0, tc); if (voirTraj) tr(G.lig, 4, [0, 0, 0]);
+}
+{ const pts = new Map(); let ec = 0; cv.addEventListener('pointerdown', e => { try { cv.setPointerCapture(e.pointerId); } catch {} pts.set(e.pointerId, [e.clientX, e.clientY]); ec = 0; });
+  cv.addEventListener('pointermove', e => { const q = pts.get(e.pointerId); if (!q) return; if (pts.size === 1) { cam.y -= (e.clientX - q[0]) * .008; cam.p = Math.max(-.3, Math.min(1.57, cam.p + (e.clientY - q[1]) * .008)); } pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 2) { const [a, b] = [...pts.values()], n = Math.hypot(a[0] - b[0], a[1] - b[1]); if (ec) cam.d = Math.max(.15, Math.min(4, cam.d * ec / n)); ec = n; } sale = true; });
+  for (const t of ['pointerup', 'pointercancel']) cv.addEventListener(t, e => { pts.delete(e.pointerId); ec = 0; }); cv.addEventListener('wheel', e => { e.preventDefault(); cam.d = Math.max(.15, Math.min(4, cam.d * Math.exp(e.deltaY * .001))); sale = true; }, { passive: false }); }
+
+/* ---------- Alarmes et messages ---------- */
+const msg = s => { R.msg = s; $('msgBox').textContent = s; };
+const EMG = () => ({ no: 'ESP', msg: 'Arrêt d’urgence enfoncé : tournez le bouton pour le déverrouiller', ligne: -1 });
+function alarme(no, texte, ligne = -1, x = {}) { if (R.alarmes.some(a => a.no === no && a.msg === texte)) return; const a = { no, msg: texte, ligne, h: new Date().toLocaleTimeString('fr-FR'), ...x }; R.alarmes.push(a); R.histo.unshift(a); R.histo.length = Math.min(R.histo.length, 30); if (enMarche()) R.etat = 'arret'; R.jog = 0; R.retour = -1; if (no === 'SIM') R.broche = 0; R.page = 'ALM'; R.sous.ALM = 'AL'; tout(); }
+const bute = a => a.dur && Math.abs(R.pos[a.k] - (a.s > 0 ? C.max[a.k] : C.min[a.k])) < 0.005;
+function reset() {
+  if (!R.on) return; R.ev = null; R.jog = 0; R.retour = -1; R.ligne = -1; R.virt = null;
+  if (enMarche() || R.etat === 'arret') { R.broche = 0; R.arros = false; } R.etat = 'repos';
+  R.alarmes = R.urg ? [EMG()] : R.alarmes.filter(bute);
+  if (R.mode === 'AUTO' || R.mode === 'EDIT') tx.debut();
+  msg(R.urg ? '' : R.alarmes.length ? 'Fin de course : dégagez l’axe en sens inverse (en MANUAL), puis RESET.' : 'RESET'); tout();
+}
+const pret = () => { if (!R.on) return 'Machine hors tension.'; if (R.urg) return 'Arrêt d’urgence enfoncé.'; if (R.alarmes.length) return 'Alarme en cours : supprimez la cause puis RESET (voir ALARM).'; return ''; };
+function refus(k, s) {
+  if (!R.on || R.urg) return pret();
+  if (R.alarmes.length) { const o = R.alarmes.find(a => a.ot); if (!o || !R.alarmes.every(a => a.ot)) return pret(); if (R.alarmes.every(a => a.k === k && a.s === -s)) return ''; return `Dépassement ${'XYZ'[o.k]} : dégagez l’axe vers ${o.s > 0 ? '−' : '+'}, puis RESET.`; }
+  if (enMarche()) return 'Programme interrompu : RESET avant de déplacer les axes.';
+  return '';
+}
+
+/* ---------- Déplacements manuels ---------- */
+function va(b, rapide) {
+  const a = R.pos.slice(), d = Math.hypot((b[0] - a[0]) / 2, b[2] - a[2]); if (d < 1e-9) return true;
+  const o = TOUR.course(b, R.ref); if (o) { const q = b.slice(); q[o.k] = o.s > 0 ? C.max[o.k] : C.min[o.k]; if (Math.abs(q[o.k] - a[o.k]) > 1e-6) va(q, rapide); alarme(o.no, o.msg, -1, { k: o.k, s: o.s, ot: true, dur: !R.ref[o.k] }); return false; }
+  const n = Math.max(1, Math.ceil(d / 0.1)), v0 = piece.v; let prec = a;
+  for (let i = 1; i <= n; i++) {
+    const p = a.map((v, k) => v + (b[k] - v) * i / n), m = TOUR.montage(p, R.tool, D.brut);
+    if (m) { R.pos = prec; alarme('SIM', m); return false; }
+    const e = { t: 'mv', k: rapide ? 'G0' : 'G1', a: loc(prec), b: loc(p), st: { sdir: R.broche, s: R.S } }, L = CNC.dist(e, 'tour');
+    const c = CNC.usiner(piece, 'tour', R.tool, e, 0, L, L); if (c) { R.pos = prec; alarme('SIM', c); return false; }
+    prec = p;
+  }
+  if (piece.v !== v0) R.copeau = performance.now();
+  R.pos = b.slice(); sale = true; return true;
+}
+function manuel(k, d, rapide) { const e = refus(k, Math.sign(d)); if (e) return msg(e); const b = R.pos.slice(); b[k] += d; va(b, rapide); affiche(); }
+const vJog = () => R.rapide ? C.rapide * RAP[R.rov] : TOUR.JOG[R.ovr];
+
+/* ---------- Cycle automatique ---------- */
+const opts = x => ({ machine: 'tour', profil: 'gsk', home: [0, 0, 0], pos: R.pos.slice(), outils: TUR.map(t => ({ n: t.n, type: t.type, w: t.w })), outil: R.tool.n, tofs, offInit: true, micron: D.micron, saut: R.bdt, etat: { ...R.modal, tool: R.tool.n, sdir: R.broche, s: R.S, cool: R.arros }, ...x });
+function depart() {
+  if (R.etat === 'pause') { if (R.mode !== 'AUTO' && R.mode !== 'MDI') return msg('Remettez le mode AUTO (ou MDI) pour reprendre le cycle.'); R.etat = 'marche'; msg(''); return tout(); }
+  const e = pret(); if (e) return msg(e); if (R.etat === 'marche') return;
+  if (R.mode !== 'AUTO' && R.mode !== 'MDI') return msg('CYCLE START : mode AUTO (programme) ou MDI.');
+  if (!R.ref[0] || !R.ref[2]) return alarme('ZRN', 'Retour à l’origine machine non effectué : mode MACHINE ZERO, puis +X et +Z');
+  let r; R.mdi = R.mode === 'MDI';
+  if (R.mdi) { const t = mdiTx.texte; if (!t.trim()) return msg('Écran PRG en MDI : tapez par exemple M03 S600, puis CYCLE START.'); r = CNC.interpret(t, opts({ mdi: true })); }
+  else { if (!D.progs[D.cur]) return msg('Aucun programme sélectionné.'); r = CNC.interpret(VMC.aLancer(D.progs, D.cur, tx.l), opts()); }
+  Object.assign(R, { ev: r.ev, i: 0, l: 0, dw: 0, idx: 0, warn: r.warn, fin: r.alarm, finEtat: r.etat, etat: 'marche', virt: R.mlk ? R.pos.slice() : null, eteindre: false });
+  if (!R.mdi) R.temps = 0;
+  msg(R.mlk ? 'MACHINE LOCK : les axes restent immobiles, seules les positions affichées avancent.' : !R.mdi && r.warn.length ? r.warn.length + ' avertissement(s) : voir ALARM.' : ''); R.page = R.page === 'GRA' ? 'GRA' : R.mdi ? 'PRG' : R.page; tout();
+}
+function termine() {
+  if (R.fin) { const a = R.fin; R.fin = null; return alarme(a.no, a.msg, a.line); }
+  const q = R.finEtat; if (q) { R.modal = { mot: q.mot, f: q.f, fpm: q.fpm, css: q.css, smax: q.smax, d: q.d, n: q.n, prg: q.prg, inch: q.inch, shift: q.shift, wcs: q.wcs }; if (!R.mst) { R.broche = q.sdir; R.S = q.s; R.arros = q.cool; } }
+  if (R.mdi) mdiTx.charge(''); else tx.debut();
+  R.etat = 'repos'; R.ev = null; R.ligne = -1; R.virt = null; garde(); tout();
+}
+function indexe(n) { const o = TUR.find(t => t.n === n); if (!o) return 0; const k = ((n - R.tool.n) % 4 + 4) % 4; R.tool = o; return k; }
+function avance(dt) {
+  const t0 = performance.now(); let reste = dt;
+  while (reste > 0 && R.etat === 'marche') {
+    if (performance.now() - t0 > 14) break;
+    const e = R.ev[R.i]; if (!e) return termine();
+    R.ligne = e.line; if (e.st) { if (!R.mst) { R.broche = e.st.sdir; R.S = e.st.s; R.arros = e.st.cool; } R.F = e.st.f; R.modal.n = e.st.n; R.modal.d = e.st.d; R.modal.css = e.st.css; R.modal.smax = e.st.smax; R.modal.fpm = e.st.fpm; R.modal.shift = e.st.shift || R.modal.shift; }
+    const passe = () => { R.i++; R.l = 0; R.dw = 0; R.idx = 0; const n = R.ev[R.i]; if (R.sbk && R.etat === 'marche' && (!n || n.line !== e.line)) { R.etat = 'pause'; tout(); } };
+    if (e.t === 'mv') {
+      const L = CNC.dist(e, 'tour'); if (L < 1e-9) { passe(); continue; }
+      if (R.l === 0) { const o = TOUR.course(e.b, R.ref); if (o) return alarme(o.no, o.msg, e.line, { k: o.k, s: o.s, ot: true }); }
+      const x = Math.abs(loc(R.pos)[0]), vb = e.k === 'G0' ? C.rapide * RAP[R.rov] : R.drn ? TOUR.JOG[R.ovr] : e.k === 'TH' ? CNC.feed(e, x, 'tour') : CNC.feed(e, x, 'tour') * TOUR.OVR[R.ovr] / 100;
+      const v = Math.min(vb, e.k === 'G0' ? 1e9 : 20000) / 60; if (v <= 0) break;
+      const pas = Math.min(L - R.l, v * reste, 1); R.l += pas; reste -= pas / v; R.temps += pas / v;
+      const fin = L - R.l < 1e-7, p = fin ? e.b.slice() : e.a.map((q, k) => q + (e.b[k] - q) * R.l / L), a = R.pos.slice(), b = R.mlk ? a : p;
+      if (!R.mlk) {
+        const m = TOUR.montage(b, R.tool, D.brut); if (m) return alarme('SIM', m, e.line);
+        const le = { ...e, a: loc(a), b: loc(b), ph: e.ph === undefined ? undefined : e.ph + C.ZR + R.tool.tz - D.brut.l }, d = CNC.dist(le, 'tour');
+        if (d > 1e-9) { const st = R.mst ? { ...e.st, sdir: R.broche } : e.st, c = CNC.usiner(piece, 'tour', R.tool, { ...le, st }, 0, d, d); if (c) { R.pos = b; return alarme('SIM', c, e.line); } }
+      }
+      R.pos = b.slice(); if (R.virt) R.virt = p; if (fin) passe();
+    } else if (e.t === 'dw') { const p = Math.min(reste, e.s - R.dw); R.dw += p; reste -= p; R.temps += p; if (e.s - R.dw < 1e-6) passe(); }
+    else if (e.t === 'tool') {
+      if (R.mst) { passe(); continue; }
+      if (!R.idx) { R.idx = indexe(e.n) * 0.7 + 0.3; R.dw = 0; }
+      const p = Math.min(reste, R.idx - R.dw); R.dw += p; reste -= p; R.temps += p; if (R.idx - R.dw < 1e-6) { R.idx = 0; passe(); }
+    }
+    else if (e.t === 'stop') { passe(); if (e.m === 0 || R.ops) { R.etat = 'pause'; msg(e.m ? 'Arrêt optionnel M01 (OPTIONAL STOP) : CYCLE START pour continuer.' : 'Arrêt programmé M00 : CYCLE START pour continuer.'); tout(); } }
+    else if (e.t === 'end') { passe(); if (!R.mdi) D.pieces++; }
+    else passe();
+  }
+  sale = true;
+}
+
+/* ---------- Boucle ---------- */
+let av = performance.now(), tui = 0;
+function boucle(t) {
+  const dt = Math.min(.1, (t - av) / 1000); av = t;
+  if (R.etat === 'marche') { avance(R.vit ? dt * R.vit : 1e6); if (t - tui > 90) { tui = t; affiche(); } sale = true; }
+  if (R.jog && !refus(R.axe, R.jog)) { const b = R.pos.slice(); b[R.axe] += R.jog * vJog() / 60 * dt * Math.max(1, R.vit) * (R.axe === 0 ? 2 : 1); if (!va(b, R.rapide)) R.jog = 0; if (t - tui > 90) { tui = t; affiche(); } }
+  if (R.retour >= 0) { const k = R.retour, b = R.pos.slice(), v = C.ref * RAP[R.rov] / 60 * dt * Math.max(1, R.vit) * (k === 0 ? 2 : 1); b[k] = Math.min(0, b[k] + v); if (!va(b, true)) R.retour = -1; else if (b[k] >= 0) { R.ref[k] = true; R.retour = -1; msg(`Origine ${'XYZ'[k]} faite.`); garde(); tout(); } if (t - tui > 90) { tui = t; affiche(); } }
+  const cible = -(R.tool.n - 1) * Math.PI / 2; if (Math.abs(R.tAng - cible) > 1e-3) { const d = cible - R.tAng; R.tAng += Math.sign(d) * Math.min(Math.abs(d), dt * 3 * Math.max(1, R.vit)); meshTourelle(); }
+  if (R.on && R.broche) { R.bAng += R.broche * Math.min(tr(), 300) / 60 * 2 * Math.PI * dt * .15; meshMors(); }
+  if (R.copeau && t - R.copeau > 600) { R.copeau = 0; affiche(); }
+  if (sale) { sale = false; dessine(); } requestAnimationFrame(boucle);
+}
+
+/* ---------- Écran ---------- */
+const PAGES = { POS: ['POSITION', ['ABSOLUTE', 'RELATIVE', 'ALL']], PRG: ['PROGRAM', ['PROG', 'DIR']], OFT: ['OFFSET', ['GEOM', 'WEAR']], ALM: ['ALARM', ['AL', 'HIST', 'AVERT']], SET: ['SETTING', ['SETTING']], PAR: ['PARAMETER', ['PARAM']], DGN: ['DIAGNOSIS', ['I/O']], GRA: ['GRAPH', ['XZ']] };
+const XZ = (v, f = pad) => `X${f(v[0])}\nZ${f(v[2])}`;
+const pied = () => `<p style="margin-top:8px">F ${(+R.F || 0).toFixed(R.modal.fpm ? 0 : 3)} ${R.modal.fpm ? 'MM/MIN' : 'MM/R'}   S ${R.broche ? tr() : 0}   ${tcode()}</p><p>FEED ${TOUR.OVR[R.ovr]}%  RAPID ${['F0', '25%', '50%', '100%'][R.rov]}  SPINDLE ${R.sov}%</p><p>TIME ${Math.floor(R.temps / 60)}M${String(Math.floor(R.temps % 60)).padStart(2, '0')}S   PARTS ${D.pieces}</p>`;
+function pagePOS() {
+  const s = R.sous.POS, g = (t, v, a) => `<div class="tit">${t}</div><div class="grand"><b>${a[0]}</b><b>${f3(v[0])}</b><b>${a[1]}</b><b>${f3(v[2])}</b></div>`;
+  if (s === 2) { const bl = (t, v, a = 'XZ') => `<div><div class="tit">${t}</div><pre>${a[0]}${pad(v[0])}\n${a[1]}${pad(v[2])}</pre></div>`, e = R.ev && R.ev[R.i], rs = [0, 1, 2].map(k => e && e.t === 'mv' ? e.b[k] - base()[k] : 0); return `<div class="bloc4">${bl('RELATIVE', relAff(), 'UW')}${bl('ABSOLUTE', absAff())}${bl('MACHINE', machAff())}${bl('DIST TO GO', rs)}</div>` + pied(); }
+  return (s === 1 ? g('RELATIVE', relAff(), 'UW') : g('ABSOLUTE', absAff(), 'XZ')) + pied() + (s === 1 ? '<p class="tit">Tapez U (ou W) puis INPUT : remise à zéro. U12.5 puis INPUT : valeur imposée.</p>' : '');
+}
+function listing(E, exe, cur) {
+  const n = 13, a = Math.max(0, Math.min(E.L.length - n, (exe >= 0 ? exe : E.l) - 5));
+  return E.L.slice(a, a + n).map((ln, i) => { const l = a + i, s = ln + ';'; return `<div class="lig${l === exe ? ' exe' : ''}" data-l="${l}">${cur && l === E.l ? esc(s.slice(0, E.c)) + `<i class="cc">${esc(s[E.c] || ' ')}</i>` + esc(s.slice(E.c + 1)) : esc(s)}</div>`; }).join('');
+}
+const modaux = () => { const m = R.modal, g = x => 'G' + String(x).padStart(2, '0'); return `${g(m.mot)} ${m.fpm ? 'G98' : 'G99'} ${m.css ? 'G96' : 'G97'} ${m.inch ? 'G20' : 'G21'} ${tcode()}`; };
+function pagePRG() {
+  if (R.sous.PRG === 'DIR') { const ks = Object.keys(D.progs).sort(); return `<div class="tit">PROGRAM DIRECTORY   ${ks.length} / 384</div><table><tr><th>O NO.</th><th style="text-align:left">COMMENT</th><th>LINES</th></tr>${ks.map((k, i) => `<tr data-o="${k}" class="${i === R.dirCur ? 'cur' : ''}"><td>O${k}${k === D.cur ? ' *' : ''}</td><td style="text-align:left">${esc(VMC.nomProg(D.progs[k]).slice(0, 22))}</td><td>${D.progs[k].split('\n').length}</td></tr>`).join('')}</table><p class="jau" style="margin-top:6px">Ouvrir : ↑ ↓ puis INPUT, ou tapez O0005 puis INPUT (crée le programme s’il n’existe pas).</p>`; }
+  if (R.mode === 'MDI') { const exe = R.mdi && enMarche() ? R.ligne : -1; return `<div class="tit">MDI ${R.ins ? 'INS' : 'ALT'}</div>${listing(mdiTx, exe, exe < 0)}<p style="margin-top:6px">${modaux()}</p><pre>${XZ(absAff())}</pre>`; }
+  if (!D.progs[D.cur]) return '<p>Aucun programme. Écran PRG → DIR : tapez O0001 puis INPUT.</p>';
+  const exe = !R.mdi && enMarche() ? R.ligne : -1, ed = R.mode === 'EDIT';
+  return (ed ? `<div class="tit">EDIT ${R.ins ? 'INS' : 'ALT'}${D.prot ? '   PROTÉGÉ' : ''}</div>` : '') + listing(tx, exe, exe < 0) + (ed ? '' : `<p style="margin-top:6px">${modaux()}</p>`);
+}
+function pageOFT() {
+  const w = R.sous.OFT === 'WEAR', a = Math.floor((R.ofsCur - 1) / 8) * 8 + 1, m = machAff();
+  return `<div class="tit">TOOL OFFSET ${w ? '(WEAR)' : '(GEOMETRY)'}</div><table><tr><th>NO.</th><th>X</th><th>Z</th>${w ? '' : '<th>R</th><th>T</th>'}</tr>${[...Array(8)].map((_, i) => { const n = a + i, o = ofs(w ? 'w' : 'g', n); return `<tr data-r="${n}" class="${n === R.ofsCur ? 'cur' : ''}"><td>${String(n).padStart(3, '0')}</td><td>${f3(o[0])}</td><td>${f3(o[1])}</td>${w ? '' : `<td>${f3(o[2] || 0)}</td><td>${o[3] || 0}</td>`}</tr>`; }).join('')}</table>
+  <pre style="margin-top:6px">MACH X${pad(m[0], 9)}  Z${pad(m[2], 9)}   ${tcode()}</pre><p class="jau">${w ? 'X ou Z puis INPUT : valeur. U ou W puis INPUT : ajoute.' : 'Après une passe : Z0 puis INPUT (face), X + Ø mesuré puis INPUT (diamètre). U ou W : ajoute.'}</p>`;
+}
+function pageALM() {
+  const s = R.sous.ALM, ln = a => `<p class="al">${esc(a.no)} ${esc(a.msg)}${a.ligne >= 0 && !R.mdi ? `<br>Ligne ${a.ligne + 1} : ${esc((D.progs[D.cur] || '').split('\n')[a.ligne] || '')}` : ''}</p>`;
+  if (s === 'HIST') return `<div class="tit">ALARM HISTORY</div>${R.histo.map(a => `<p>${a.h}  ${esc(a.no)} ${esc(a.msg)}</p>`).join('') || '<p>Vide.</p>'}`;
+  if (s === 'AVERT') return `<div class="tit">AVERTISSEMENTS DU DERNIER CYCLE</div>${R.warn.map(w => `<p>Ligne ${w.line + 1} : ${esc(w.msg)}</p>`).join('') || '<p>Aucun.</p>'}`;
+  return `<div class="tit">ALARM</div>${R.alarmes.map(ln).join('') || '<p>Aucune alarme.</p>'}${R.alarmes.length ? '<p>Supprimez la cause puis appuyez sur RESET.</p>' : ''}`;
+}
+const REGL = [['PROGRAM SWITCH', () => D.prot ? 'OFF' : 'ON', 'écriture des programmes : 1 = permise, 0 = interdite'], ['POINT DÉCIMAL', () => D.micron ? 1 : 0, '1 : X1000 vaut 1 mm (sans point = micron) ; 0 : X100 vaut 100 mm']];
+function pageSET() { return `<div class="tit">SETTING</div><table>${REGL.map(([t, v], i) => `<tr data-r="${i}" class="${i === R.setCur ? 'cur' : ''}"><td>${t}</td><td>${v()}</td></tr>`).join('')}</table><p style="margin-top:8px">${REGL[R.setCur][2]}</p><p class="jau">↑ ↓ pour choisir, tapez 0 ou 1 puis INPUT.</p>`; }
+function pagePAR() { return `<div class="tit">PARAMETER (lecture seule)</div><pre>Courses X (Ø)   ${-C.min[0]} mm
+Courses Z       ${-C.min[2]} mm
+Rapide          ${C.rapide} mm/min
+Retour origine  ${C.ref} mm/min
+Broche maxi     ${C.smax} tr/min
+Tourelle        ${C.postes} postes, électrique
+Origine         X0 Z0 = point de référence
+Avance au démarrage  G98 (mm/min)</pre><p class="jau">Valeurs typiques, non relevées sur votre machine.</p>`; }
+function pageDGN() {
+  const bit = (n, v, t) => `<tr><td>${n}</td><td class="${v ? 'jau' : ''}">${v ? 1 : 0}</td><td style="text-align:left">${t}</td></tr>`;
+  return `<div class="tit">DIAGNOSIS · ENTRÉES / SORTIES</div><table>${bit('ESP', !R.urg, 'arrêt d’urgence déverrouillé')}${bit('DECX', R.pos[0] > -2, 'came de décélération X')}${bit('DECZ', R.pos[2] > -2, 'came de décélération Z')}${TUR.map(t => bit('T0' + t.n, R.tool.n === t.n && Math.abs(R.tAng + (t.n - 1) * Math.PI / 2) < 1e-3, 'capteur tourelle poste ' + t.n)).join('')}${bit('M03', R.broche > 0, 'broche sens horaire')}${bit('M04', R.broche < 0, 'broche sens anti-horaire')}${bit('M08', R.arros, 'arrosage')}${bit('LUB', R.lub, 'graissage')}${bit('CHUCK', 1, 'mandrin serré')}</table>`;
+}
+function pageGRA() {
+  const b = D.brut, W = 300, H = 290, pts = []; let o = TUR[0];
+  for (const e of traj) { if (e.t === 'tool') o = TUR.find(q => q.n === e.n) || o; if (e.t === 'mv') pts.push([loc(e.a, o), loc(e.b, o), e.k]); }
+  const zs = [-b.l, b.sur], xs = [0, b.d / 2]; for (const [a, q] of pts) { zs.push(a[2], q[2]); xs.push(a[0] / 2, q[0] / 2); }
+  const z0 = Math.max(-b.l - 10, Math.min(...zs)) - 5, z1 = Math.min(150, Math.max(...zs)) + 5, x0 = -5, x1 = Math.min(150, Math.max(...xs)) + 5, k = Math.min(W / (z1 - z0), H / (x1 - x0)), Z = z => ((z - z0) * k).toFixed(1), X = x => (H - (x - x0) * k).toFixed(1);
+  const lp = loc(R.pos), pr = TOUR.profil(piece).map(([z, r]) => `${Z(z)},${X(r)}`).join(' ');
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:100%"><line x1="0" x2="${W}" y1="${X(0)}" y2="${X(0)}" stroke="#7fd4ff" stroke-dasharray="6 3 1 3"/><polyline points="${Z(-b.l)},${X(0)} ${pr} ${Z(b.sur)},${X(0)}" fill="#3a5d8a" stroke="#9fc3ef"/>${pts.map(([a, q, t]) => `<line x1="${Z(a[2])}" y1="${X(a[0] / 2)}" x2="${Z(q[2])}" y2="${X(q[0] / 2)}" stroke="${t === 'G0' ? '#ffb347' : t === 'TH' ? '#f07af0' : '#7fe0ff'}" stroke-width="1" ${t === 'G0' ? 'stroke-dasharray="3 2"' : ''}/>`).join('')}<circle cx="${Z(lp[2])}" cy="${X(lp[0] / 2)}" r="4" fill="#ff4b3a"/><text x="4" y="12" fill="#9fb4d6" font-size="10">Z → , X (rayon) ↑ · pointe d’outil en rouge</text></svg>`;
+}
+function ecran() {
+  const el = $('page'), on = R.on; $('ecran').className = on ? '' : 'eteint'; if (!on) return;
+  const [nom, sp] = PAGES[R.page], sv = R.sous[R.page], si = typeof sv === 'number' ? sv : sp.indexOf(sv);
+  $('eTitre').textContent = nom + (sp.length > 1 ? ' · ' + sp[si] : ''); $('eProg').textContent = (R.mode === 'MDI' ? 'O0000' : 'O' + (D.cur || '----')) + ' N' + String(R.modal.n || 0).padStart(4, '0');
+  el.innerHTML = { POS: pagePOS, PRG: pagePRG, OFT: pageOFT, ALM: pageALM, SET: pageSET, PAR: pagePAR, DGN: pageDGN, GRA: pageGRA }[R.page]();
+  $('onglets').innerHTML = Object.keys(PAGES).map(p => `<span class="${p === R.page ? 'act' : ''}">${p}</span>`).join('') + (sp.length > 1 ? `<span style="margin-left:auto">${R.page} encore : ${sp[(si + 1) % sp.length]}</span>` : '');
+  barre();
+}
+function barre() {
+  const etat = { repos: 'STOP', marche: 'RUN ', pause: 'HOLD', arret: 'ALM ' }[R.etat], al = R.alarmes.length ? (R.urg ? 'ESP' : 'ALM') : '   ';
+  $('bMode').textContent = AFF[R.mode].padEnd(4) + ' ' + etat + (R.mlk ? ' MLK' : '') + (R.drn ? ' DRY' : '') + (R.sbk ? ' SBK' : ''); $('bEtat').innerHTML = `<span class="${al.trim() ? 'clig' : ''}">${al}</span>  ${new Date().toTimeString().slice(0, 5)}`;
+}
+function affiche() {
+  const a = absAff(), m = machAff();
+  $('dro').textContent = `       ABS       MACH\nX${f3(a[0]).padStart(10)}${f3(m[0]).padStart(11)}\nZ${f3(a[2]).padStart(10)}${f3(m[2]).padStart(11)}\n${tcode()}  S${R.broche ? tr() : 0}${R.broche < 0 ? ' M04' : R.broche ? ' M03' : ''}  ${AFF[R.mode]}`;
+  $('voyants').innerHTML = `<span class="${R.ref[0] && R.ref[2] ? 'on' : ''}">ZERO ${R.ref[0] ? 'X' : '·'}${R.ref[2] ? 'Z' : '·'}</span>` + (R.mlk ? '<span class="ct">MLK</span>' : '') + (R.drn ? '<span class="ct">DRY</span>' : '') + (R.copeau ? '<span class="ct">COPEAU</span>' : '') + (R.alarmes.length ? `<span class="al">${R.urg ? 'ESP' : 'ALARME'}</span>` : '') + (R.broche ? '<span class="on">BROCHE</span>' : '') + (R.arros ? '<span class="on">ARROSAGE</span>' : '');
+  if (['POS', 'GRA', 'DGN'].includes(R.page) || R.page === 'PRG' && enMarche() || R.page === 'OFT') ecran(); else if (R.on) barre();
+  mpgTxt(); if (!$('mesure').hidden && piece && piece.v !== mesure.v) mesure();
+}
+const press = (sel, f) => document.querySelectorAll(sel).forEach(b => b.setAttribute('aria-pressed', f(b)));
+const ETATS = { sbk: () => R.sbk, bdt: () => R.bdt, mlk: () => R.mlk, mst: () => R.mst, drn: () => R.drn, ops: () => R.ops, cw: () => R.broche > 0, ccw: () => R.broche < 0, stp: () => !R.broche, cool: () => R.arros, lub: () => R.lub, rapide: () => R.rapide };
+function tout() {
+  const on = R.on;
+  press('#modes [data-m]', b => on && b.dataset.m === R.mode); press('#fonc [data-f], #aux [data-f], #axes [data-f]', b => { const f = ETATS[b.dataset.f]; return on && !!f && f(); });
+  press('#incr [data-i]', b => on && (R.mode === 'MPG' ? [0.001, 0.01, 0.1, 1][+b.dataset.i] === R.hMul : +b.dataset.i === R.rov));
+  $('urg').setAttribute('aria-pressed', R.urg); $('start').classList.toggle('on', on && R.etat === 'marche'); $('hold').classList.toggle('on', on && R.etat === 'pause');
+  $('lampes').innerHTML = `<span class="titreP">Zéro</span><span class="led ${on && R.ref[0] ? 'on' : ''}">X</span><span class="led ${on && R.ref[2] ? 'on' : ''}">Z</span><span class="titreP">Alarme</span><span class="led ${on && R.alarmes.length ? 'al' : ''}">ALM</span><span class="titreP">Tourelle</span><span class="led ${on ? 'on' : ''}">T${String(R.tool.n).padStart(2, '0')}</span>`;
+  $('ovr').textContent = on ? `FEED ${TOUR.OVR[R.ovr]} % (manuel ${TOUR.JOG[R.ovr]} mm/min) · SPINDLE ${R.sov} % · RAPID ${['F0', '25 %', '50 %', '100 %'][R.rov]}` : '—';
+  press('#clav [data-k=INS]', () => on && !R.ins);
+  document.querySelectorAll('#op button:not(#on):not(#urg), #clav button').forEach(b => { if (!b.dataset.keep) b.disabled = !on; });
+  $('vVit').textContent = R.vit ? '×' + R.vit : 'Max'; $('vTraj').setAttribute('aria-pressed', voirTraj); press('#vues [data-c]', b => b.dataset.c === cam.m);
+  ecran(); affiche(); guide();
+}
+function mpgTxt() { $('mpgTxt').textContent = R.on ? `Axe ${'XYZ'[R.hAxe]} · ${String(R.hMul).replace('.', ',')} mm/cran${R.hAxe === 0 ? ' (Ø)' : ''}${R.mode === 'MPG' ? '' : ' · mode MPG requis'}` : ''; }
+
+/* ---------- Clavier ---------- */
+const lit = () => $('buf').value.toUpperCase().trim(), vide = () => { $('buf').value = ''; };
+const progOuvert = k => { D.cur = k; tx.charge(D.progs[k]); prevoir(); garde(); };
+function prevoir() { const t = D.progs[D.cur]; if (!t) { traj = []; meshTraj(); return; } const r = CNC.interpret(VMC.aLancer(D.progs, D.cur), opts({ pos: [0, 0, 0], outil: 1, etat: modalVide() })); traj = r.ev; meshTraj(); }
+const sauveProg = () => { D.progs[D.cur] = tx.texte; garde(); clearTimeout(sauveProg.t); sauveProg.t = setTimeout(prevoir, 400); };
+// L'éditeur reçoit les touches quand l'écran PRG est affiché en EDIT ou en MDI
+const editeur = () => R.page === 'PRG' && R.sous.PRG === 'PROG' && (R.mode === 'EDIT' && D.progs[D.cur] || R.mode === 'MDI') ? (R.mode === 'MDI' ? mdiTx : tx) : null;
+function garde_ed(E) { if (enMarche()) { msg('Programme en cours : RESET pour modifier.'); return false; } if (E === tx && D.prot) { msg('Programmes protégés : SETTING → PROGRAM SWITCH sur ON (tapez 1 puis INPUT).'); return false; } return true; }
+function apres(E) { if (E === tx) sauveProg(); ecran(); }
+function tape(c) {
+  if (!R.on) return; const E = editeur();
+  if (E) { if (!garde_ed(E)) return; E.tape(c, !R.ins); return apres(E); }
+  const b = $('buf'); if (b.value.length < 40) b.value += c;
+}
+function touche(k) {
+  if (!R.on) return; const E = editeur(), v = lit();
+  if (PAGES[k]) { if (R.page === k) { const sp = PAGES[k][1], s = R.sous[k]; R.sous[k] = typeof s === 'number' ? (s + 1) % sp.length : sp[(sp.indexOf(s) + 1) % sp.length]; } else R.page = k; return tout(); }
+  switch (k) {
+    case 'RESET': return reset();
+    case 'INS': R.ins = !R.ins; msg(R.ins ? 'Édition : INS (insertion).' : 'Édition : ALT (remplacement des caractères).'); return tout();
+    case 'CAN': if (E && !v) { if (!garde_ed(E)) return; E.retour(); return apres(E); } $('buf').value = $('buf').value.slice(0, -1); return;
+  }
+  const mv = { HAUT: -1, BAS: 1, PGHAUT: -8, PGBAS: 8 }[k];
+  if (E) {
+    if (k === 'EOB') { if (!garde_ed(E)) return; E.eob(); return apres(E); }
+    if (k === 'DELETE') { if (!garde_ed(E)) return; E.suppr(); return apres(E); }
+    if (k === 'GAUCHE' || k === 'DROITE') { k === 'GAUCHE' ? E.gauche() : E.droite(); return ecran(); }
+    if (mv) { if (enMarche()) return; mv > 0 ? E.bas(mv) : E.haut(-mv); return ecran(); }
+    if (k === 'INPUT') return msg(R.mode === 'MDI' ? 'MDI : CYCLE START pour exécuter.' : 'En EDIT, les caractères vont directement dans le programme. Changer de programme : PRG encore (DIR).');
+  }
+  if (R.page === 'PRG' && R.sous.PRG === 'PROG' && R.mode === 'AUTO' && mv && !enMarche()) { mv > 0 ? tx.bas(mv) : tx.haut(-mv); msg('Le cycle partira de la ligne surlignée (RESET : retour au début).'); return ecran(); }
+  if (R.page === 'PRG' && R.sous.PRG === 'DIR') return toucheDir(k, v, mv);
+  if (R.page === 'OFT') return toucheOft(k, v, mv);
+  if (R.page === 'SET') { if (mv) { R.setCur = Math.max(0, Math.min(REGL.length - 1, R.setCur + Math.sign(mv))); return ecran(); } if (k === 'INPUT') { if (v !== '0' && v !== '1') return msg('Tapez 0 ou 1 puis INPUT.'); if (R.setCur === 0) D.prot = v === '0'; else { D.micron = v === '1'; prevoir(); } vide(); garde(); return ecran(); } return; }
+  if (R.page === 'POS' && k === 'INPUT') { const m = /^([UW])(.*)$/.exec(v); if (!m) return msg('Écran RELATIVE : tapez U ou W (ou U12.5) puis INPUT.'); const i = m[1] === 'U' ? 0 : 2, x = m[2] ? nb(m[2]) : 0; if (!isFinite(x)) return msg('Valeur incorrecte.'); R.rel[i] = machAff()[i] - x; vide(); R.sous.POS = 1; return tout(); }
+  if (['EOB', 'DELETE', 'INPUT'].includes(k)) msg(R.page === 'PRG' && R.mode !== 'EDIT' && R.mode !== 'MDI' ? 'Pour modifier un programme : mode EDIT.' : 'Touche sans effet sur cet écran.');
+}
+function toucheDir(k, v, mv) {
+  const ks = Object.keys(D.progs).sort();
+  if (mv) { R.dirCur = Math.max(0, Math.min(ks.length - 1, R.dirCur + Math.sign(mv))); return ecran(); }
+  if (enMarche()) return msg('Impossible pendant un cycle.');
+  const n = /^O?\d+$/.test(v) ? String(+v.replace('O', '')).padStart(4, '0') : null;
+  if (k === 'INPUT') {
+    if (!n) { const s = ks[R.dirCur]; if (!s) return; progOuvert(s); R.sous.PRG = 'PROG'; msg(`O${s} ouvert.`); return tout(); }
+    if (!D.progs[n]) { if (D.prot) return msg('Programmes protégés : SETTING → PROGRAM SWITCH.'); if (R.mode !== 'EDIT') return msg('Créer un programme : mode EDIT.'); D.progs[n] = `O${n}\n`; progOuvert(n); tx.l = 1; R.sous.PRG = 'PROG'; vide(); msg(`O${n} créé : tapez les blocs, EOB en fin de bloc.`); return tout(); }
+    progOuvert(n); R.sous.PRG = 'PROG'; vide(); msg(`O${n} ouvert.`); return tout();
+  }
+  if (k === 'DELETE') {
+    if (!n) return msg('Tapez O0003 puis DELETE pour effacer un programme.'); if (!D.progs[n]) return msg(`O${n} introuvable.`); if (R.mode !== 'EDIT' || D.prot) return msg('Effacer un programme : mode EDIT, PROGRAM SWITCH sur ON.');
+    if (R.efface !== n) { R.efface = n; return msg(`DELETE encore une fois pour effacer O${n}.`); } R.efface = null;
+    delete D.progs[n]; vide(); msg(`O${n} effacé.`); if (n === D.cur) { const r = Object.keys(D.progs).sort()[0]; if (r) progOuvert(r); else { D.cur = ''; tx.charge(''); } } garde(); return tout();
+  }
+}
+function toucheOft(k, v, mv) {
+  const w = R.sous.OFT === 'WEAR' ? 'w' : 'g';
+  if (mv) { R.ofsCur = Math.max(1, Math.min(32, R.ofsCur + mv)); return ecran(); }
+  if (k !== 'INPUT') return;
+  if (enMarche()) return msg('Terminez le cycle ou RESET avant de modifier les correcteurs.');
+  const m = /^([XZUWRT])(.*)$/.exec(v); if (!m) return msg('Tapez X, Z, U, W (ou R, T) suivi d’une valeur, puis INPUT.');
+  const x = m[2] === '' ? 0 : nb(m[2]); if (!isFinite(x)) return msg('Valeur incorrecte.');
+  const n = R.ofsCur, o = ofs(w, n).slice(); while (o.length < 4) o.push(0); const a = m[1];
+  if (a === 'U' || a === 'W') o[a === 'U' ? 0 : 1] = +(o[a === 'U' ? 0 : 1] + x).toFixed(3);
+  else if (a === 'R' || a === 'T') { if (w === 'w') return msg('R et T se règlent dans GEOM.'); o[a === 'R' ? 2 : 3] = a === 'T' ? Math.round(x) : x; }
+  else if (w === 'w') o[a === 'X' ? 0 : 1] = x;
+  else {
+    const i = a === 'X' ? 0 : 2; if (!R.ref[i]) msg(`Attention : origine ${a} non faite, la position machine est fausse.`); else msg('');
+    if (R.tool.n !== n) msg(`Attention : correcteur ${String(n).padStart(3, '0')} mesuré avec l’outil T${String(R.tool.n).padStart(2, '0')} en place.`);
+    o[a === 'X' ? 0 : 1] = +(machAff()[i] - x).toFixed(3);
+  }
+  D.ofs[w][n] = o; vide(); garde(); prevoir(); tout();
+}
+const CAR = [['O', 'N', 'G', 'P', 'Q', 'R'], ['X', 'Z', 'U', 'W', 'I', 'K'], ['F', 'S', 'T', 'M', 'H', 'L'], ['7', '8', '9', '#', '[', ']'], ['4', '5', '6', '=', '+', '*'], ['1', '2', '3', '-', '0', '.']];
+const FN = [[['EOB', 'EOB ;'], ['INS', 'INS/ALT'], ['DELETE', 'DELETE'], ['CAN', 'CAN'], ['INPUT', 'INPUT'], ['RESET', 'RESET', 'rs']], [['POS', 'POS', 'pg'], ['PRG', 'PRG', 'pg'], ['OFT', 'OFT', 'pg'], ['ALM', 'ALM', 'pg'], ['SET', 'SET', 'pg'], ['GRA', 'GRA', 'pg']],
+  [['PAR', 'PAR', 'pg'], ['DGN', 'DGN', 'pg'], ['PGHAUT', 'PAGE ↑'], ['HAUT', '↑'], ['PGBAS', 'PAGE ↓'], null], [null, null, ['GAUCHE', '←'], ['BAS', '↓'], ['DROITE', '→'], null]];
+$('clav').innerHTML = CAR.flat().map(c => `<button data-c="${esc(c)}">${esc(c)}</button>`).join('') + FN.flat().map(k => k ? `<button data-k="${k[0]}" class="fn ${k[2] || ''}">${k[1]}</button>` : '<span></span>').join('');
+const clic = (id, f) => $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled) f(b); });
+clic('clav', b => b.dataset.c !== undefined ? tape(b.dataset.c) : touche(b.dataset.k));
+$('buf').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); touche('INPUT'); } });
+$('ecran').addEventListener('keydown', e => {
+  if (e.target !== $('ecran') || e.ctrlKey || e.metaKey || e.altKey) return; const k = e.key, K = { Enter: editeur() ? 'EOB' : 'INPUT', Backspace: 'CAN', Delete: 'DELETE', ArrowUp: 'HAUT', ArrowDown: 'BAS', ArrowLeft: 'GAUCHE', ArrowRight: 'DROITE', PageUp: 'PGHAUT', PageDown: 'PGBAS', Insert: 'INS' }[k];
+  if (K) { e.preventDefault(); return touche(K); } if (k.length === 1 && /[A-Za-z0-9.\-#\[\]=+*/ ;]/.test(k)) { e.preventDefault(); if (k === ';') return touche('EOB'); tape(k.toUpperCase()); } });
+$('page').addEventListener('click', e => { const s = e.target.closest('[data-l],[data-r],[data-o]'); if (!s || !R.on) return; $('ecran').focus({ preventScroll: true });
+  if (s.dataset.o) { R.dirCur = Object.keys(D.progs).sort().indexOf(s.dataset.o); return touche('INPUT'); }
+  if (s.dataset.l !== undefined && !enMarche()) { const E = R.mode === 'MDI' ? mdiTx : tx; E.l = +s.dataset.l; E.c = E.L[E.l].length; return ecran(); }
+  if (s.dataset.r !== undefined) { if (R.page === 'OFT') R.ofsCur = +s.dataset.r; if (R.page === 'SET') R.setCur = +s.dataset.r; ecran(); } });
+
+/* ---------- Pupitre ---------- */
+$('modes').innerHTML = MODES.map(([m, t, a]) => `<button class="k" data-m="${m}">${t}<small>${a}</small></button>`).join('');
+clic('modes', b => mode(b.dataset.m));
+function mode(v) {
+  if (v === R.mode) return; if (R.etat === 'marche') { R.etat = 'pause'; msg('Changement de mode pendant le cycle : arrêt d’avance.'); }
+  R.mode = v; R.jog = 0; R.retour = -1;
+  if (R.on) { if (v === 'MDI' || v === 'EDIT' || v === 'AUTO') { R.page = 'PRG'; R.sous.PRG = 'PROG'; } if (MANU.includes(v)) R.page = 'POS'; if (v === 'PZR') msg('PROGRAM ZERO : retour au point fixé par G50. Ce simulateur enseigne la méthode des correcteurs (T0101) : non simulé.'); if (v === 'MPG') msg('MPG : choisissez l’axe avec une touche d’axe (X ou Z), le pas avec X1, X10, X100, puis tournez la manivelle.'); }
+  tout();
+}
+// Croix des axes, vue de l'opérateur : −X éloigne l'outil (vers l'axe de broche), +X le rapproche de l'opérateur
+const AXES = [null, ['−X', 0, -1, 'vers l’axe'], null, ['−Z', 2, -1, 'vers le mandrin'], 'R', ['+Z', 2, 1, 'vers la contre-pointe'], null, ['+X', 0, 1, 'vers vous'], null];
+$('axes').innerHTML = AXES.map(a => !a ? '<span></span>' : a === 'R' ? '<button class="k" data-f="rapide" aria-label="Rapide en manuel">RAPID<small>en manuel</small></button>' : `<button class="k sans" data-a="${a[1]}" data-s="${a[2]}" aria-label="Axe ${a[0]}">${a[0]}<small>${a[3]}</small></button>`).join('');
+function axeDown(a, s) {
+  if (R.mode === 'MPG') { R.hAxe = a; msg(`Manivelle sur l’axe ${'XYZ'[a]}.`); return tout(); }
+  if (!['JOG', 'REF'].includes(R.mode)) return msg(R.mode === 'PZR' ? 'PROGRAM ZERO non simulé : utilisez MACHINE ZERO.' : `Touches d’axe : mode MANUAL, MPG ou MACHINE ZERO (actuellement ${MODES.find(m => m[0] === R.mode)[1]}).`);
+  const e = refus(a, s); if (e) return msg(e);
+  if (R.mode === 'REF') { if (s < 0) return msg('Retour à l’origine : touches +X et +Z.'); if (a === 2 && !R.ref[0]) msg('Conseil : faites d’abord +X pour éloigner la tourelle de la pièce.'); R.retour = a; return tout(); }
+  R.axe = a; R.jog = s;
+}
+document.querySelectorAll('#axes [data-a]').forEach(b => { b.addEventListener('pointerdown', e => { if (b.disabled) return; e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch {} axeDown(+b.dataset.a, +b.dataset.s); }); for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(t, () => { if (R.jog) { R.jog = 0; garde(); affiche(); } }); b.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) axeDown(+b.dataset.a, +b.dataset.s); }); b.addEventListener('keyup', () => { R.jog = 0; }); });
+const FONC = [['sbk', 'SINGLE', 'bloc à bloc'], ['bdt', 'SKIP', 'saut de bloc /'], ['ops', 'OPT STOP', 'arrêt M01'], ['mlk', 'MACHINE LOCK', 'axes bloqués'], ['mst', 'M.S.T LOCK', 'M S T ignorés'], ['drn', 'DRY RUN', 'essai à vide']];
+const AUX = [['cw', 'SPINDLE CW', 'broche M03', 'vert'], ['stp', 'SPINDLE STOP', 'arrêt broche', 'rouge'], ['ccw', 'SPINDLE CCW', 'broche M04'], ['cool', 'COOLANT', 'arrosage'], ['lub', 'LUBRICATE', 'graissage'], ['tool', 'TOOL CHANGE', 'poste suivant']];
+const tk = L => L.map(([f, t, a, c]) => `<button class="k ${c || ''}${f === 'tool' ? ' sans' : ''}" data-f="${f}">${t}<small>${a}</small></button>`).join('');
+$('fonc').innerHTML = tk(FONC); $('aux').innerHTML = tk(AUX);
+$('incr').innerHTML = ['X1 · F0', 'X10 · 25%', 'X100 · 50%', 'X1000 · 100%'].map((t, i) => `<button class="k" data-i="${i}">${t.split(' · ')[0]}<small>${t.split(' · ')[1]}</small></button>`).join('');
+$('corr').innerHTML = [['f-', 'FEED −'], ['f+', 'FEED +'], ['s-', 'SPINDLE −'], ['s+', 'SPINDLE +']].map(([c, t]) => `<button class="k sans" data-o="${c}">${t}</button>`).join('');
+clic('incr', b => { const i = +b.dataset.i; if (R.mode === 'MPG') { if (i === 3) return msg('X1000 : seulement en avance pas à pas ; à la manivelle, X100 au maximum.'); R.hMul = [0.001, 0.01, 0.1][i]; } else R.rov = i; tout(); });
+clic('corr', b => { const c = b.dataset.o; if (c === 'f-') R.ovr = Math.max(0, R.ovr - 1); if (c === 'f+') R.ovr = Math.min(15, R.ovr + 1); if (c === 's-') R.sov = Math.max(50, R.sov - 10); if (c === 's+') R.sov = Math.min(120, R.sov + 10); tout(); });
+const manuOK = () => { if (pret()) { msg(pret()); return false; } if (!MANU.includes(R.mode)) { msg('Fonction manuelle : mode MANUAL, MPG ou MACHINE ZERO.'); return false; } if (enMarche()) { msg('Programme interrompu : RESET d’abord.'); return false; } return true; };
+function fonction(f) {
+  if (!R.on) return;
+  if (['mlk', 'mst'].includes(f) && enMarche()) return msg('MACHINE LOCK et M.S.T LOCK se changent hors cycle (RESET d’abord).');
+  switch (f) {
+    case 'cw': case 'ccw': if (!manuOK()) return; if (!R.S) return msg('Aucune vitesse S en mémoire : en MDI, tapez M03 S600 puis CYCLE START.'); R.broche = f === 'cw' ? 1 : -1; return tout();
+    case 'stp': if (!R.on) return; R.broche = 0; return tout();
+    case 'cool': if (pret()) return msg(pret()); R.arros = !R.arros; return tout();
+    case 'lub': R.lub = !R.lub; return tout();
+    case 'rapide': R.rapide = !R.rapide; msg(R.rapide ? 'Rapide en manuel : les touches d’axe vont en rapide (réglé par F0 / 25 / 50 / 100 %).' : 'Rapide coupé : avance manuelle (FEED).'); return tout();
+    case 'tool': if (!manuOK()) return; if (R.broche) return msg('Arrêtez la broche avant de tourner la tourelle.'); { const n = R.tool.n % 4 + 1; indexe(n); R.modal.d = n; msg(`Tourelle : poste ${n}, correcteur ${String(n).padStart(2, '0')} (${tcode()}).`); garde(); return tout(); }
+    case 'mlk': R.mlk = !R.mlk; msg(R.mlk ? 'MACHINE LOCK : en cycle, les axes ne bougent plus. Sur une vraie machine, refaites ensuite le retour à l’origine.' : ''); return tout();
+    default: R[f] = !R[f]; tout();
+  }
+}
+clic('fonc', b => fonction(b.dataset.f)); clic('aux', b => fonction(b.dataset.f)); clic('axes', b => { if (b.dataset.f) fonction(b.dataset.f); });
+$('start').onclick = depart; $('hold').onclick = () => { if (R.etat === 'marche') { R.etat = 'pause'; msg('FEED HOLD : arrêt d’avance. CYCLE START pour reprendre, RESET pour abandonner.'); tout(); } };
+function eteint() { R.on = false; R.ev = null; R.etat = 'repos'; R.broche = 0; R.arros = false; R.jog = 0; R.retour = -1; R.alarmes = []; R.virt = null; garde(); msg(''); tout(); }
+$('on').onclick = () => { if (R.on) return; R.on = true; R.ref = [false, true, false]; R.zeroOn = R.pos.slice(); R.rel = [0, 0, 0]; R.broche = 0; R.arros = false; R.S = 0; R.modal = { ...modalVide(), d: D.ofsNo || 0 }; R.page = 'POS'; R.sous.POS = 0; reset(); msg('Commande sous tension. Déverrouillez l’arrêt d’urgence puis RESET.'); tout(); };
+$('off').onclick = eteint;
+$('urg').onclick = () => { R.urg = !R.urg; if (R.urg) { R.ev = null; R.etat = 'repos'; R.broche = 0; R.arros = false; R.jog = 0; R.retour = -1; R.virt = null; if (R.on) R.alarmes = [EMG()]; } else if (R.on) msg('Arrêt d’urgence déverrouillé : appuyez sur RESET.'); tout(); };
+$('urg').dataset.keep = 1; $('on').dataset.keep = 1;
+{ const s = $('roue'); s.innerHTML = `<circle r="78" fill="#0d0e0f"/><circle r="64" fill="#1c1e20" stroke="#555"/>${[...Array(100)].map((_, i) => { const a = i * Math.PI / 50, l = i % 10 ? 67 : 62; return `<line x1="${(Math.sin(a) * l).toFixed(1)}" y1="${(-Math.cos(a) * l).toFixed(1)}" x2="${(Math.sin(a) * 75).toFixed(1)}" y2="${(-Math.cos(a) * 75).toFixed(1)}" stroke="#e8e4d8" stroke-width="${i % 10 ? 1 : 2}"/>`; }).join('')}<g id="rG"><circle r="42" fill="#111" stroke="#333"/><circle cx="0" cy="-30" r="9" fill="#2b2e31" stroke="#666"/></g><text x="-58" y="-60" font-size="14" fill="#eee" font-family="sans-serif">−</text><text x="52" y="-60" font-size="14" fill="#eee" font-family="sans-serif">+</text>`;
+  let ang = null, acc = 0, tot = 0; const angle = e => { const r = s.getBoundingClientRect(); return Math.atan2(e.clientX - r.left - r.width / 2, -(e.clientY - r.top - r.height / 2)); };
+  const cran = n => { if (!n || !R.on) return; if (R.mode !== 'MPG') return msg('Manivelle : mode MPG.'); tot += n; $('rG').setAttribute('transform', `rotate(${tot * 3.6})`); manuel(R.hAxe, n * R.hMul, false); };
+  s.addEventListener('pointerdown', e => { try { s.setPointerCapture(e.pointerId); } catch {} ang = angle(e); acc = 0; });
+  s.addEventListener('pointermove', e => { if (ang === null) return; const a = angle(e); let d = a - ang; if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; ang = a; acc += d * 50 / Math.PI; const n = Math.trunc(acc); acc -= n; cran(n); });
+  for (const t of ['pointerup', 'pointercancel']) s.addEventListener(t, () => { ang = null; garde(); });
+  s.addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { e.preventDefault(); cran(1); } if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { e.preventDefault(); cran(-1); } });
+  $('hPlus').onclick = () => cran(1); $('hMoins').onclick = () => cran(-1); }
+
+/* ---------- Vue ---------- */
+function mesure() { mesure.v = piece.v; const L = TOUR.mesure(piece), b = D.brut, bout = L.length ? L[0].z1 : 0; $('mesure').innerHTML = '<b>Pied à coulisse</b> (au 0,01)<br>' + (L.length ? L.map(m => `Ø${m.d.toFixed(2)} sur ${(m.z1 - m.z0).toFixed(1)} mm, à ${(bout - m.z1).toFixed(1)} mm du bout`).join('<br>') : 'Rien à mesurer.') + `<br><small>Longueur hors mors : ${(bout + b.l).toFixed(1)} mm</small>`; }
+clic('vues', b => { if (b.dataset.c) { cam.m = b.dataset.c; cam.d = 1; if (b.dataset.c === 'dessus') { cam.p = 1.57; cam.y = 0; cam.m = 'piece'; } else { cam.p = .38; cam.y = 0; } sale = true; return tout(); } if (b.id === 'vTraj') { voirTraj = !voirTraj; sale = true; tout(); } if (b.id === 'vMes') { const h = !$('mesure').hidden; $('mesure').hidden = h; b.setAttribute('aria-pressed', !h); if (!h) mesure(); } if (b.id === 'vVit') { const v = [1, 5, 20, 0]; R.vit = v[(v.indexOf(R.vit) + 1) % 4]; tout(); } });
+document.querySelectorAll('#vues button').forEach(b => b.dataset.keep = 1);
+
+/* ---------- Atelier ---------- */
+function brutNeuf() { piece = new CNC.Barre(D.brut); if (G) { scene(); } sale = true; }
+// Dernière case de matière en bout (la face réelle est au plus 0,1 mm au-delà)
+const faceZ = () => { for (let i = piece.n - 1; i >= 0; i--) if (piece.r[i] > piece.ri[i] + 1e-3) return piece.z0 + i * piece.res; return 0; };
+function pageBrut() {
+  const b = D.brut;
+  $('o-brut').innerHTML = `<h2>Brut (barre ronde)</h2><div class="grille">${[['d', 'Diamètre', 10, 120], ['l', 'Longueur hors mors', 20, 200], ['sur', 'Surépaisseur en bout', 0, 5]].map(([k, l, a, z]) => `<label>${l} (mm)<input id="b-${k}" data-a="${a}" data-z="${z}" inputmode="decimal" value="${b[k]}"></label>`).join('')}</div>
+  <p class="rang" style="margin-top:10px"><button id="neuf" data-keep="1">Remettre une barre neuve</button><button id="auto" data-keep="1">Faire les réglages à ma place</button><button id="usine" data-keep="1">Réinitialiser tout</button></p>
+  <p><small>La barre est serrée dans un mandrin 3 mors Ø200. Z0 des programmes : face finie, la barre dépasse de la surépaisseur. « Faire les réglages à ma place » remplit les correcteurs 001 à 004 comme si chaque outil avait été réglé sur cette face finie et sur l’axe.</small></p>
+  <h2>Tourelle électrique 4 postes (côté opérateur)</h2><table id="tOut"><tr><th>Poste</th><th>Outil</th><th>Appel</th></tr>${TUR.map(t => `<tr><td>T${String(t.n).padStart(2, '0')}</td><td>${esc(t.nom)}</td><td><code>T${String(t.n).padStart(2, '0')}${String(t.n).padStart(2, '0')}</code></td></tr>`).join('')}</table>
+  <p><small>T0101 : poste 1 avec le correcteur 01. Chaque outil dépasse différemment de la tourelle : on mesure un correcteur X et Z par outil (écran OFT). Avec la tourelle devant l’axe, +X va vers l’opérateur ; les programmes s’écrivent comme sur un tour à tourelle arrière.</small></p>`;
+}
+function pageAide() {
+  $('o-aide').innerHTML = `<h2>Pupitre et écran</h2><dl style="display:grid;grid-template-columns:minmax(90px,auto) 1fr;gap:6px 12px">${[
+    ['EDIT', 'Édition plein écran : les caractères tapés vont directement dans le programme, à la place du curseur jaune. EOB termine le bloc (nouvelle ligne). INS/ALT : insertion ou remplacement. DELETE efface le caractère du curseur, CAN celui d’avant. Changer de programme : PRG encore (DIR).'],
+    ['AUTO', 'Exécute le programme ouvert, à partir de la ligne du curseur (RESET : retour au début).'],
+    ['MDI', 'Écran PRG : tapez quelques blocs (M03 S600, T0202…), puis CYCLE START. Le MDI s’efface après exécution.'],
+    ['MACHINE ZERO', 'Retour à l’origine : +X d’abord (on éloigne la tourelle), puis +Z. Les voyants Zéro X et Z s’allument. Obligatoire avant AUTO et MDI dans ce simulateur.'],
+    ['MPG', 'Manivelle : choisir l’axe avec une touche d’axe, le pas avec X1 (0,001), X10 (0,01) ou X100 (0,1 mm par cran). En X, le pas compte en diamètre.'],
+    ['MANUAL', 'Garder une touche d’axe enfoncée. Vitesse : FEED − / +. RAPID au centre de la croix : déplacement rapide (F0, 25, 50, 100 %).'],
+    ['PROGRAM ZERO', 'Retour au point fixé par G50 : non simulé (la méthode enseignée est celle des correcteurs).'],
+    ['Axes', 'Tourelle avant : −X va vers l’axe de la pièce, +X vers vous ; −Z vers le mandrin, +Z vers la contre-pointe.'],
+    ['SINGLE, SKIP, OPT STOP', 'Bloc à bloc ; saut des blocs commençant par « / » ; arrêt sur M01.'],
+    ['MACHINE LOCK, DRY RUN', 'Axes bloqués (seules les positions affichées avancent) ; essai à vide (avance remplacée par la vitesse manuelle).'],
+    ['M.S.T LOCK', 'Ignore M, S et T : broche, arrosage et tourelle ne bougent pas.'],
+    ['Broche', 'SPINDLE CW (M03), CCW (M04), STOP, en mode manuel, avec la dernière vitesse S. SPINDLE − / + : 50 à 120 %.'],
+    ['TOOL CHANGE', 'Tourne la tourelle au poste suivant et prend le correcteur du même numéro (broche arrêtée).'],
+    ['POS', 'Appuyer plusieurs fois : ABSOLUTE (X Z), RELATIVE (U W, remise à zéro par U puis INPUT), ALL.'],
+    ['OFT', 'Correcteurs : GEOM puis WEAR (OFT encore). Passe d’essai : dressez la face, sans bouger Z tapez Z0 puis INPUT ; chariotez un diamètre, sans bouger X mesurez-le (bouton « Mesure » sous la vue) et tapez X49.32 puis INPUT. U et W ajoutent une valeur (usure).'],
+    ['ALM, SET', 'ALM : alarmes, historique et avertissements. SET : PROGRAM SWITCH (protection des programmes) et point décimal.'],
+    ['PAR, DGN, GRA', 'Paramètres principaux (lecture), entrées et sorties (capteurs de tourelle, arrêt d’urgence…), et dessin du trajet en ZX.'],
+    ['RESET', 'Arrête le cycle, la broche et l’arrosage, efface les alarmes dont la cause a disparu.'],
+    ['Clavier', 'Sur ordinateur, touchez l’écran puis tapez directement : Entrée = EOB dans l’éditeur, INPUT ailleurs. La ligne « > » accepte aussi le clavier du téléphone.']].map(([a, b]) => `<dt><b>${a}</b></dt><dd style="margin:0">${b}</dd>`).join('')}</dl>
+    <h3>Alarmes simulées</h3><p><small>ESP arrêt d’urgence · ZRN origine non faite · SL± limite logicielle · HL± fin de course · PS… erreur de programme (numérotation de style FANUC du moteur) · SIM collision ou contact (propre au simulateur). Les vrais numéros GSK n’ont pas été vérifiés.</small></p>`;
+}
+const okOutil = n => { const t = TUR[n - 1], o = ofs('g', n), w = ofs('w', n), zi = D.brut.l - C.ZR - t.tz, zf = zi + faceZ(); return Math.abs(o[0] + w[0] - (t.tx - C.XR)) < 0.03 && (Math.abs(o[1] + w[1] - zi) < 0.05 || Math.abs(o[1] + w[1] - zf) < 0.12); };
+const GUIDE = [
+  ['Mettre sous tension', 'Appuyez sur <b>ON</b>, tournez l’<b>EMERGENCY STOP</b> pour le déverrouiller, puis <b>RESET</b> sur le clavier.', () => R.on && !R.urg && !R.alarmes.length],
+  ['Retour à l’origine', 'Mode <b>MACHINE ZERO</b>. Appuyez sur <b>+X</b> (on éloigne d’abord la tourelle de la pièce), puis <b>+Z</b>. Les voyants Zéro X et Z s’allument.', () => R.ref[0] && R.ref[2]],
+  ['Faire tourner la broche', 'Mode <b>MDI</b>, écran PRG : tapez <code>M03 S600</code> puis <b>CYCLE START</b>. Ensuite SPINDLE STOP / CW fonctionnent en manuel avec cette vitesse.', () => R.S > 0 && R.broche !== 0],
+  ['Outil 1 en place', 'Mode <b>MANUAL</b> : <b>TOOL CHANGE</b> jusqu’au poste 1 (voyant T01), ou en MDI <code>T0101</code>. Broche arrêtée pour tourner la tourelle.', () => R.tool.n === 1],
+  ['Régler Z de l’outil 1', 'Broche en marche, mode <b>MPG</b> : approchez la face en bout (X100 puis X10), entrez de 0,2 mm en Z, puis dressez en <b>−X</b> jusqu’au centre. Dégagez en <b>+X</b> sans toucher Z. Écran <b>OFT</b>, curseur sur 001, tapez <code>Z0</code> puis <b>INPUT</b>.', () => { const t = TUR[0], z = ofs('g', 1)[1] + ofs('w', 1)[1]; return Math.abs(z - (D.brut.l - C.ZR - t.tz)) < 0.05 || Math.abs(z - (D.brut.l - C.ZR - t.tz + faceZ())) < 0.12; }],
+  ['Régler X de l’outil 1', 'Prenez 0,5 mm au diamètre et chariotez en <b>−Z</b> sur 10 mm. Dégagez en <b>+Z</b> sans toucher X, arrêtez la broche et mesurez avec le bouton <b>Mesure</b> sous la vue (pied à coulisse). Écran OFT, curseur 001 : tapez <code>X</code> puis le diamètre mesuré, puis <b>INPUT</b>.', () => Math.abs(ofs('g', 1)[0] + ofs('w', 1)[0] - (TUR[0].tx - C.XR)) < 0.03],
+  ['Outils 2, 3 et 4', 'Même méthode pour chaque poste (TOOL CHANGE, correcteurs 002 à 004) : effleurez la face et le diamètre déjà usinés jusqu’à voir COPEAU, puis Z0 et X… INPUT. Le bouton de l’atelier « Faire les réglages à ma place » remplit tout.', () => [2, 3, 4].every(okOutil)],
+  ['Essai bloc à bloc', 'Mode <b>EDIT</b>, écran PRG → DIR : choisissez O0001 et INPUT. Mode <b>AUTO</b>, allumez <b>SINGLE</b>, FEED à 50 %, rapide à 25 %, puis <b>CYCLE START</b> pour chaque bloc. Suivez POS → ALL.', () => GUIDE.vu],
+  ['Usinage', 'Éteignez SINGLE, remettez 100 % et lancez le cycle. Mesurez ensuite la pièce au pied à coulisse et corrigez l’usure (OFT → WEAR, U−0.02 INPUT) si un diamètre est trop gros.', () => D.pieces > 0]
+];
+function guide() { const el = $('guide'); if (!el) return; if (R.etat !== 'repos' && R.sbk && R.mode === 'AUTO') GUIDE.vu = true; const h = GUIDE.map(([t, d, f]) => `<li class="${f() ? 'ok' : ''}"><b>${t}</b><p>${d}</p></li>`).join(''); if (el.dataset.h !== h) { el.innerHTML = '<ol>' + h + '</ol>'; el.dataset.h = h; } }
+$('atelier').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.o) { document.querySelectorAll('.onglets button').forEach(x => x.setAttribute('aria-selected', x === b)); ['guide', 'brut', 'aide'].forEach(o => $('o-' + o).hidden = o !== b.dataset.o); return; }
+  if (b.id === 'neuf') { if (enMarche()) return; brutNeuf(); msg('Barre neuve en place.'); }
+  if (b.id === 'auto') { const r = TOUR.reglageIdeal(D.brut, TUR); for (const t of TUR) { D.ofs.g[t.n] = [r[t.n][0], r[t.n][1], 0.4, 3]; D.ofs.w[t.n] = [0, 0]; } garde(); prevoir(); msg('Correcteurs 001 à 004 réglés.'); tout(); }
+  if (b.id === 'usine') { if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = 'Confirmer : tout effacer ?'; setTimeout(() => { if (b.isConnected) { delete b.dataset.ok; b.textContent = 'Réinitialiser tout'; } }, 4000); return; } localStorage.removeItem(CLE); D = defaut(); R.pos = D.pos.slice(); R.tool = TUR[0]; R.tAng = 0; R.on = false; R.ref = [false, true, false]; progOuvert(D.cur); brutNeuf(); pageBrut(); tout(); } });
+$('o-brut').addEventListener('change', e => { const i = e.target, v = nb(i.value); if (!i.id.startsWith('b-')) return; if (enMarche()) { pageBrut(); return; } if (!(v >= +i.dataset.a && v <= +i.dataset.z)) { pageBrut(); return msg(`Brut : entre ${i.dataset.a} et ${i.dataset.z} mm.`); } D.brut[i.id.slice(2)] = v; garde(); brutNeuf(); prevoir(); tout(); });
+
+/* ---------- Démarrage ---------- */
+const obs = new ResizeObserver(() => { sale = true; }); obs.observe(cv);
+cv.addEventListener('webglcontextlost', e => e.preventDefault()); cv.addEventListener('webglcontextrestored', () => { prepGL(); scene(); meshTraj(); });
+window.__tour = { R, D: () => D, piece: () => piece, touche, tape, avance, va, mode: v => mode(v), fonction: f => fonction(f), tx: () => tx, mdiTx: () => mdiTx, TOUR, tout };
+function demarre() {
+  try { const x = JSON.parse(localStorage.getItem(CLE)); if (x && x.progs && x.ofs) D = { ...D, ...x }; } catch {}
+  R.pos = (D.pos || C.allumage).slice(); R.tool = TUR.find(t => t.n === D.outil) || TUR[0]; R.tAng = -(R.tool.n - 1) * Math.PI / 2; if (!D.progs[D.cur]) D.cur = Object.keys(D.progs).sort()[0] || '';
+  if (D.cur) progOuvert(D.cur); try { prepGL(); } catch (e) { G = null; $('dro').textContent = 'Vue 3D indisponible.'; console.warn(e); } brutNeuf(); prevoir(); pageBrut(); pageAide();
+  document.querySelector('.onglets [data-o=guide]').setAttribute('aria-selected', true); tout(); requestAnimationFrame(boucle);
+}
+demarre();
+}
+</script></body></html>

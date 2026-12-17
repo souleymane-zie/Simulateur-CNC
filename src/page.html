@@ -33,7 +33,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr);max-width:1500px;margin:au
 #bandeau{position:absolute;left:12px;right:12px;bottom:62px;background:var(--rouge);color:#fff;padding:8px 12px;border-radius:6px;font-weight:600}
 @media(min-width:1000px){main{grid-template-columns:minmax(0,1.25fr) minmax(420px,1fr);height:calc(100% - 66px)}#vue{height:100%;min-height:540px}#pup{overflow:auto}}
 </style>
-<header><h1>Simulateur CNC</h1><a href="vmc.html" style="color:#ffe7a3">Centre d’usinage VMC-850 (FANUC 0i-MF) →</a>
+<header><h1>Simulateur CNC</h1><a href="vmc.html" style="color:#ffe7a3">Centre d’usinage VMC-850 (FANUC 0i-MF) →</a> <a href="tour.html" style="color:#ffe7a3">Tour GSK 980TDc →</a>
 <div class="seg" id="mach" role="group" aria-label="Machine"><button data-m="tour">Tour</button><button data-m="fraise">Fraiseuse</button><button data-m="coupe">Découpe</button></div>
 <div class="seg" id="prof" role="group" aria-label="Style de commande"><button data-p="fanuc">Style FANUC</button><button data-p="gsk">Style GSK</button></div></header>
 <main><section id="vue" aria-label="Vue de la machine"><canvas id="gl" aria-label="Pièce et outil en 3D"></canvas><div id="dro"></div><div id="etat" role="status">Prêt</div><div id="bandeau" role="alert" hidden></div>

@@ -77,6 +77,7 @@ function arc(u0, v0, u1, v1, cw, c, line) {
 /* ---------- Interpréteur ---------- */
 // o : {machine, profil, outils, decal, pos, outil, broche, micron, saut}
 // Options du centre d'usinage : home (origine machine), hofs(n) / dofs(n) (registres H et D), offInit (décalage actif dès le départ)
+// Option du tour à correcteurs : tofs(n) renvoie [X, Z] du correcteur n (géométrie + usure), en coordonnées machine
 function interpret(text, o) {
   const HM = o.home || HOME[o.machine], M = o.machine, lathe = M === 'tour', ev = [], warn = [], warned = new Set();
   const raw = text.split(/\r?\n/);
@@ -116,7 +117,7 @@ function interpret(text, o) {
   function calcOff() {
     const w = (o.decal && o.decal[S.wcs]) || [0, 0, 0], t = (o.outils || []).find(t => t.n === (lathe ? S.d : S.h)) || {};
     const c = S.shift || [0, 0, 0];
-    if (lathe) return [w[0] + (S.d ? t.ux || 0 : 0) + c[0], 0, w[2] + (S.d ? t.uz || 0 : 0) + c[2]];
+    if (lathe) { const u = o.tofs ? (S.d ? o.tofs(S.d) : [0, 0]) : [S.d ? t.ux || 0 : 0, S.d ? t.uz || 0 : 0]; return [w[0] + u[0] + c[0], 0, w[2] + u[1] + c[2]]; }
     return [w[0] + c[0], w[1] + c[1], w[2] + (S.len ? (o.hofs ? o.hofs(S.h) : t.uz || 0) : 0) + c[2]];
   }
   if (o.offInit) setOff(calcOff());
@@ -506,9 +507,12 @@ function usiner(piece, M, outil, e, l0, l1, L) {
     if (outil.type !== 'filetage') return 'Cycle de filetage avec un outil non prévu pour fileter';
     if (!e.st.sdir) return 'Filetage avec la broche arrêtée'; piece.filet(outil, e, P(l0 / L)[2], P(l1 / L)[2]); return null;
   }
-  const step = M === 'tour' ? 0.1 : piece.res * 0.75, n = Math.max(1, Math.ceil((l1 - l0) / step)), rapid = e.k === 'G0' && M !== 'coupe';
-  for (let i = 1; i <= n; i++) {
-    const p = P((l0 + (l1 - l0) * i / n) / L);
+  const step = M === 'tour' ? 0.1 : piece.res * 0.75, n = Math.max(1, Math.ceil((l1 - l0) / step)), rapid = e.k === 'G0' && M !== 'coupe', us = [];
+  for (let i = 1; i <= n; i++) us.push((l0 + (l1 - l0) * i / n) / L);
+  // Au tour, un échantillon sur chaque case de 0,1 mm traversée en Z : la cote ne dépend pas du découpage du mouvement
+  if (M === 'tour') { const za = P(l0 / L)[2], zb = P(l1 / L)[2], r = piece.res; if (Math.abs(zb - za) > 1e-9) { for (let k = Math.ceil((Math.min(za, zb) - piece.z0) / r - 1e-9); k <= Math.floor((Math.max(za, zb) - piece.z0) / r + 1e-9); k++) us.push((l0 + (l1 - l0) * (piece.z0 + k * r - za) / (zb - za)) / L); us.sort((a, b) => a - b); } }
+  for (const u of us) {
+    const p = P(u);
     if (M === 'tour') {
       if (p[2] < piece.z0 + 1 && p[0] / 2 < piece.d / 2 + 25) return 'Collision avec le mandrin';
       const q = piece.coupe(outil, p[0], p[2], rapid); if (q >= 99) return outil.type === 'foret' ? 'Le foret n’est pas centré (X0) et touche la pièce' : 'Collision de la barre d’alésage';

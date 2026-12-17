@@ -5,7 +5,7 @@
   "description": "Simulateur CNC pédagogique en français : tour, fraiseuse, découpe 2D",
   "scripts": {
     "build": "node build.js",
-    "test": "node tests/moteur.test.js && node tests/vmc.test.js",
+    "test": "node tests/moteur.test.js && node tests/vmc.test.js && node tests/tour.test.js",
     "test:interface": "node build.js && python3 tests/interface.py"
   },
   "engines": { "node": ">=18" }

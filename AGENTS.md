@@ -27,8 +27,10 @@ Points restés sans réponse :
 
 ## État
 
-Version 0.1, fonctionnelle. `npm test` passe. Page publiée (privée, compte de l'utilisateur) :
-https://claude.ai/artifact/TqULpJoRke7TVmtJj6NNn3
+Version 0.1, fonctionnelle. `npm test` passe. Pages publiées (privées, compte de l'utilisateur) :
+https://claude.ai/artifact/TqULpJoRke7TVmtJj6NNn3 (index), https://claude.ai/artifact/PauYZeXkHR8MGc1qQbpFpg (VMC).
+GitHub Pages : `.github/workflows/pages.yml` construit et publie `dist/` à chaque push sur `main`.
+Il faut activer Pages dans les réglages du dépôt (source « GitHub Actions ») ; sur un dépôt privé, Pages exige une offre payante.
 
 ## Fichiers
 
@@ -39,9 +41,12 @@ https://claude.ai/artifact/TqULpJoRke7TVmtJj6NNn3
 | `src/page.html` | Interface, styles, rendu WebGL 2, marche du cycle |
 | `src/vmc-core.js` | VMC sans DOM : courses, montage, contacts, éditeur mot à mot, programmes |
 | `src/vmc.html` | VMC : rendu 3D (la table bouge en X Y), écran, clavier MDI, pupitre, manivelle, guide |
-| `build.js` | Insère moteur, données et module VMC dans les deux pages |
+| `src/tour-core.js` | Tour GSK sans DOM : repère machine, tourelle, courses, mandrin, pied à coulisse, éditeur plein écran |
+| `src/tour.html` | Tour GSK 980TDc : rendu 3D (tourelle avant), écran, clavier, pupitre, manivelle, guide |
+| `build.js` | Insère moteur, données, modules VMC et tour dans les trois pages |
 | `tests/moteur.test.js` | Exemples, cotes, alarmes, cycles |
 | `tests/vmc.test.js` | Éditeur, contacts, courses, montage, repère machine, O0101 complet |
+| `tests/tour.test.js` | Tour GSK : repère, correcteurs, mandrin, éditeur, O0001 complet (aussi par pas de 0,3 mm) |
 | `tests/interface.py` | Essais et captures avec Playwright |
 
 ## Fonctionnement
@@ -79,6 +84,20 @@ Conventions :
 - Présents depuis les photos : DRN (essai à vide, avance JOG), MLK (axes fixes, positions ABS/REL qui avancent), ZLK, MST LK, AUTO P.OFF, OT REL (fin de course matérielle OT0506/0507 à dégager), clé PROGRAM PROTECT, SHIFT du clavier 0i-F.
 - Absents : DNC (message seulement), 4e axe (message), cycles de palpage, collision du porte-outil, écran SETTING complet, AIR BLOW/FLUSH/convoyeur sans effet visible.
 
+## Tour GSK (tour.html)
+
+- Repère machine : X (diamètre) et Z du **centre de la tourelle**, 0 au point de référence, courses négatives (`TOUR.CONF`).
+  Repère réel : Z depuis la face avant des mors, X en diamètre depuis l'axe.
+- Pointe = centre de tourelle − `tx` en X (diamètre) et + `tz` en Z (`TOUR.TOURELLE`) ; `TOUR.pointe()` ramène dans le repère du brut (moteur : Z0 face finie, mors à −l).
+- Le moteur reçoit `home: [0,0,0]`, `tofs(n)` (correcteur n = géométrie + usure) et `offInit` : événements en coordonnées machine.
+  `e.ph` (phase de filetage G76) doit être décalé comme Z.
+- Correcteur par passe d'essai : X = X machine − Ø mesuré ; Z = Z machine − valeur tapée (Z0 sur la face).
+- `CNC.usiner` au tour échantillonne chaque case de 0,1 mm traversée : la cote ne dépend pas du découpage du mouvement.
+- Éditeur caractère par caractère (`TOUR.Texte`), INS/ALT, EOB = nouvelle ligne. Sauvegarde : `localStorage`, clé `simu-tour-gsk-v1`.
+- Non vérifié dans le manuel GSK : numéros d'alarme (ici ESP, ZRN, SL±, HL±, PS… du moteur, SIM), disposition exacte des touches,
+  obligation du retour machine zéro (paramètre), effet de TOOL CHANGE sur le correcteur, contenu des écrans SET, PAR et DGN.
+- Absents : PROGRAM ZERO (G50), avance pas à pas, contre-pointe et lunette, collision des outils non actifs, rayon de bec.
+
 ## Ajouter un code G
 
 1. L'ajouter à la liste `known` dans `block()`, sinon alarme PS0010.
@@ -100,7 +119,7 @@ Conventions :
 ## Suites proposées
 
 0. VMC : vérifier écrans et procédures sur un manuel 0i-MF ; confirmer les courses réelles et le magasin (24 postes supposés).
-0 bis. Tour GSK 980TDc : page dédiée, avec écrans et pupitre GSK et une **tourelle avant** (le mode tour actuel suppose une tourelle arrière : sens de G02/G03 et de X à inverser à l'affichage).
+0 bis. Tour GSK 980TDc (`tour.html`, faite) : vérifier sur un manuel 980TDc et des photos de près du pupitre (touches, écrans, alarmes) ; relever courses et cotes de tourelle.
 
 1. Obtenir le modèle et le manuel, puis corriger alarmes, écrans et valeurs par défaut.
 2. Simuler le rayon de bec et G41/G42 au tour.

@@ -1,0 +1,87 @@
+// Tour à banc plat, commande de style GSK 980TDc, tourelle électrique 4 postes côté opérateur : modèle sans navigateur.
+// Repère machine : X (en diamètre) et Z du centre de la tourelle, 0 au point de référence, courses négatives.
+// Repère réel : Z depuis la face avant des mors (positif vers la contre-pointe), X en diamètre depuis l'axe de broche.
+const TOUR = (() => {
+const CONF = {
+  // Valeurs typiques d'un tour à banc plat de Ø400 : à corriger d'après la machine
+  min: [-300, 0, -600], max: [0, 0, 0],   // courses (mm, X en diamètre)
+  XR: 440, ZR: 520,                       // centre de tourelle au point de référence : Ø 440 (rayon 220), Z 520 devant les mors
+  rapide: 6000, ref: 3000, smax: 2000,    // rapide (mm/min), retour à l'origine (mm/min), vitesse broche maxi (tr/min)
+  mandrin: 100, mors: 25,                 // rayon du mandrin (Ø200), longueur des mors
+  tourelle: 65,                           // demi-côté de la tourelle carrée
+  allumage: [-120, 0, -200],              // position à la mise sous tension
+  postes: 4
+};
+// Tourelle : poste, désignation, type d'arête (moteur), position de la pointe par rapport au centre de tourelle :
+// tx = 2 × distance radiale (en diamètre), tz = décalage en Z (négatif : côté mandrin ; la pointe dépasse la tourelle de 15 à 20 mm)
+const TOURELLE = [
+  { n: 1, nom: 'Ébauche extérieure 80° (CNMG)', type: 'ebauche', tx: 190, tz: -80 },
+  { n: 2, nom: 'Finition extérieure 35° (VNMG)', type: 'finition', tx: 186.4, tz: -83.2 },
+  { n: 3, nom: 'Gorge / tronçonnage 3 mm', type: 'gorge', w: 3, tx: 196.8, tz: -78.5 },
+  { n: 4, nom: 'Filetage extérieur 60°', type: 'filetage', tx: 192.2, tz: -86 }
+];
+const JOG = [0, 2, 3.2, 5, 7.9, 12.6, 20, 32, 50, 79, 126, 200, 320, 500, 790, 1260];
+const OVR = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150];
+
+// Pointe de l'outil dans le repère de la pièce (moteur : X diamètre, Z0 sur la face finie, mors à Z = −l)
+const pointe = (p, t, b) => [p[0] + CONF.XR - t.tx, 0, p[2] + CONF.ZR + t.tz - b.l];
+// Position machine qui met la pointe au point q du repère pièce
+const machine = (q, t, b) => [q[0] - CONF.XR + t.tx, 0, q[2] - CONF.ZR - t.tz + b.l];
+// Correcteurs exacts : X = X machine quand la pointe est sur l'axe, Z = Z machine quand la pointe est sur la face Z0
+const reglageIdeal = (b, outils) => Object.fromEntries(outils.map(t => [t.n, [+(t.tx - CONF.XR).toFixed(3), +(b.l - CONF.ZR - t.tz).toFixed(3)]]));
+
+// Hors course : renvoie { no, msg, k, s } ou null. ref : axes dont l'origine est faite (limites logicielles actives).
+function course(p, ref) {
+  for (const k of [0, 2]) {
+    const ax = 'XYZ'[k];
+    if (p[k] > CONF.max[k] + 1e-6) return ref[k] ? { no: 'SL+' + ax, msg: `Limite logicielle + ${ax} dépassée`, k, s: 1 } : { no: 'HL+' + ax, msg: `Fin de course + ${ax} (contact de sécurité)`, k, s: 1 };
+    if (p[k] < CONF.min[k] - 1e-6) return ref[k] ? { no: 'SL-' + ax, msg: `Limite logicielle − ${ax} dépassée`, k, s: -1 } : { no: 'HL-' + ax, msg: `Fin de course − ${ax} (contact de sécurité)`, k, s: -1 };
+  }
+  return null;
+}
+// Collisions avec le mandrin. p : position machine ; t : outil actif ; b : brut. Renvoie un message ou null.
+function montage(p, t, b) {
+  const q = pointe(p, t, b), z = q[2] + b.l, r = Math.abs(q[0]) / 2;
+  if (z < -1e-6 && r < CONF.mandrin) return z > -CONF.mors && r > b.d / 2 ? 'Collision de l’outil avec un mors du mandrin' : 'Collision de l’outil avec le mandrin';
+  const zt = p[2] + CONF.ZR - CONF.tourelle, rt = (p[0] + CONF.XR) / 2 - CONF.tourelle;
+  if (zt < 0 && rt < CONF.mandrin) return 'Collision de la tourelle avec le mandrin';
+  return null;
+}
+// Mesure au pied à coulisse : diamètres extérieurs successifs depuis le bout de la pièce, arrondis au centième
+function mesure(piece) {
+  const out = []; let i = piece.n - 1; while (i >= 0 && piece.r[i] <= piece.ri[i] + 1e-3) i--;
+  while (i >= 0 && out.length < 8) {
+    const d = piece.r[i] * 2; let j = i; while (j > 0 && Math.abs(piece.r[j - 1] * 2 - d) < 0.006) j--;
+    const z1 = piece.z0 + i * piece.res, z0 = piece.z0 + j * piece.res;
+    if (z1 - z0 >= 0.5) out.push({ d: Math.round(d * 100) / 100, z0: +z0.toFixed(1), z1: +z1.toFixed(1) });
+    i = j - 1;
+  }
+  return out;
+}
+// Profil de la pièce pour le rendu : [z, rayon extérieur, rayon intérieur], en ne gardant que les changements
+function profil(piece) {
+  const P = [], { r, ri, n, z0, res } = piece;
+  for (let i = 0; i < n; i++) if (i === 0 || i === n - 1 || r[i] !== r[i - 1] || r[i] !== r[i + 1] || ri[i] !== ri[i - 1] || ri[i] !== ri[i + 1]) P.push([z0 + i * res, r[i], ri[i]]);
+  return P;
+}
+
+/* ---------- Éditeur caractère par caractère (édition plein écran) ---------- */
+class Texte {
+  constructor(t) { this.charge(t); }
+  charge(t) { this.L = String(t).replace(/\r/g, '').split('\n').map(s => s.replace(/;\s*$/, '').trimEnd()); while (this.L.length > 1 && this.L[this.L.length - 1] === '') this.L.pop(); this.l = 0; this.c = 0; }
+  get texte() { return this.L.join('\n'); }
+  fixe() { this.l = Math.max(0, Math.min(this.L.length - 1, this.l)); this.c = Math.max(0, Math.min(this.L[this.l].length, this.c)); }
+  tape(s, ecrase) { const x = this.L[this.l]; this.L[this.l] = x.slice(0, this.c) + s + x.slice(this.c + (ecrase ? s.length : 0)); this.c += s.length; }
+  eob() { const x = this.L[this.l]; this.L.splice(this.l, 1, x.slice(0, this.c), x.slice(this.c)); this.l++; this.c = 0; }
+  suppr() { const x = this.L[this.l]; if (this.c < x.length) this.L[this.l] = x.slice(0, this.c) + x.slice(this.c + 1); else if (this.l < this.L.length - 1) this.L.splice(this.l, 2, x + this.L[this.l + 1]); }
+  retour() { if (this.c > 0) { this.c--; this.suppr(); } else if (this.l > 0) { this.l--; this.c = this.L[this.l].length; this.suppr(); } }
+  droite() { if (this.c < this.L[this.l].length) this.c++; else if (this.l < this.L.length - 1) { this.l++; this.c = 0; } }
+  gauche() { if (this.c > 0) this.c--; else if (this.l > 0) { this.l--; this.c = this.L[this.l].length; } }
+  bas(n = 1) { this.l += n; this.fixe(); }
+  haut(n = 1) { this.l -= n; this.fixe(); }
+  debut() { this.l = 0; this.c = 0; }
+}
+
+return { CONF, TOURELLE, JOG, OVR, pointe, machine, reglageIdeal, course, montage, mesure, profil, Texte };
+})();
+if (typeof module !== 'undefined') module.exports = TOUR;
