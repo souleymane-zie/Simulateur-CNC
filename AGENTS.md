@@ -29,8 +29,7 @@ Points restés sans réponse :
 
 Version 0.1, fonctionnelle. `npm test` passe. Pages publiées (privées, compte de l'utilisateur) :
 https://claude.ai/artifact/TqULpJoRke7TVmtJj6NNn3 (index), https://claude.ai/artifact/PauYZeXkHR8MGc1qQbpFpg (VMC).
-GitHub Pages : `.github/workflows/pages.yml` construit et publie `dist/` à chaque push sur `main`.
-Il faut activer Pages dans les réglages du dépôt (source « GitHub Actions ») ; sur un dépôt privé, Pages exige une offre payante.
+Site public : Vercel, relié au dépôt, déploie `main` (`vercel.json` : tests, build, dossier `dist/`, adresses sans `.html`).
 
 ## Fichiers
 

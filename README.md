@@ -17,8 +17,8 @@ Trois pages, à ouvrir dans un navigateur récent (WebGL 2 requis). Aucune insta
   MACHINE LOCK, M.S.T LOCK ; écrans POS, PRG, OFT, ALM, SET, PAR, DGN, GRA. Un guide pas à pas vérifie chaque étape.
 - `dist/index.html` : tour, fraiseuse simple et découpe 2D, pour écrire et tester des programmes.
 
-En ligne : le workflow `.github/workflows/pages.yml` publie `dist/` sur GitHub Pages à chaque push sur `main`
-(Pages doit être activé dans les réglages du dépôt, source « GitHub Actions »).
+En ligne : Vercel construit et publie `dist/` à chaque push sur `main` (réglages dans `vercel.json`) :
+`/`, `/vmc` et `/tour`.
 Seules les polices viennent d'internet ; sans connexion, des polices de secours les remplacent.
 
 ## Modifier
