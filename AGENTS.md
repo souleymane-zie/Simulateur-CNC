@@ -47,6 +47,7 @@ Site public : Vercel, relié au dépôt, déploie `main` (`vercel.json` : tests,
 | `tests/vmc.test.js` | Éditeur, contacts, courses, montage, repère machine, O0101 complet |
 | `tests/tour.test.js` | Tour GSK : repère, correcteurs, mandrin, éditeur, O0001 complet (aussi par pas de 0,3 mm) |
 | `tests/interface.py` | Essais et captures avec Playwright |
+| `docs/photos/` | Photos des machines de l'utilisateur et relevé des touches (`README.md`) |
 
 ## Fonctionnement
 
@@ -129,6 +130,6 @@ Conventions :
 ## Règles à garder
 
 - Interface en français, utilisable à 360 px de large.
-- Ni logo ni copie exacte d'un pupitre de marque.
+- Pupitres et claviers identiques aux photos de `docs/photos/` (disposition, inscriptions, couleurs), mais sans aucun logo de marque.
 - Garder l'avertissement de sécurité visible.
 - Toute cote ou tout cycle modifié doit avoir un test.
