@@ -163,6 +163,7 @@ small{font-size:14px;color:var(--doux)}
 /*DATA*/
 /*VMC*/
 /*SON*/
+/*RENDU*/
 </script>
 <script>
 {
@@ -207,51 +208,82 @@ const enMarche = () => R.etat === 'marche' || R.etat === 'pause';
 
 /* ---------- 3D ---------- */
 const cv = $('gl'), gl = cv.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: false });
-let G = null, sale = true, cam = { y: -.55, p: .42, d: 1, m: 'piece' }, voirTraj = true, traj = [];
-const VS = `#version 300 es
-precision highp float;precision highp int;in vec4 a;in float h;in vec3 c;uniform mat4 V;uniform vec3 T;uniform int m;out vec3 w;out float H;out float K;out vec3 C;
-void main(){vec3 p=a.xyz;if(m==2)p=vec3(a.xy,h);p+=T;w=p;H=h;K=a.w;C=c;gl_Position=V*vec4(p,1.);}`;
-const FS = `#version 300 es
-precision highp float;precision highp int;in vec3 w;in float H;in float K;in vec3 C;uniform int m;uniform float fond;uniform vec3 eye;out vec4 o;
-void main(){if(m==4){o=vec4(C,1.);return;}
-if(m==2&&K<.5&&H<=fond+.02)discard;
-vec3 n=normalize(cross(dFdx(w),dFdy(w)));vec3 e=normalize(eye-w);if(dot(n,e)<0.)n=-n;
-vec3 b=C;float sp=.25;
-if(m==2){b=K>.5?vec3(.46,.47,.49):H<-.01?vec3(.78,.84,.89):vec3(.55,.56,.57);sp=.45;}
-vec3 l=normalize(vec3(-.45,-.6,.9));float d=max(dot(n,l),0.)*.72+max(dot(n,normalize(vec3(.8,-.3,.2))),0.)*.22+.3;
-float s=pow(max(dot(n,normalize(l+e)),0.),40.)*sp;o=vec4(b*d+s,1.);}`;
+let G = null, sale = true, cam = { y: -.55, p: .42, d: 1, m: 'piece' }, voirTraj = true, traj = [], rotB = 0;
+const { M: MT, F: Fi } = RENDU;
 function prepGL() {
   if (!gl) { $('dro').textContent = 'Vue 3D indisponible : WebGL 2 absent.'; return; }
-  const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) { const q = gl.createShader(t); gl.shaderSource(q, s); gl.compileShader(q); if (!gl.getShaderParameter(q, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(q)); gl.attachShader(p, q); }
-  ['a', 'h', 'c'].forEach((n, i) => gl.bindAttribLocation(p, i, n)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(p)); gl.useProgram(p); gl.enable(gl.DEPTH_TEST);
-  const u = {}; for (const n of ['V', 'T', 'm', 'fond', 'eye']) u[n] = gl.getUniformLocation(p, n); G = { u };
+  G = { ctx: RENDU.init(gl) };
 }
 const buf = (loc, n, data, dyn) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, dyn ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, n, gl.FLOAT, false, 0, 0); return b; };
-const libere = o => { if (o) { gl.deleteVertexArray(o.vao); o.b.forEach(b => gl.deleteBuffer(b)); } };
-function maille(tri, lignes) { const vao = gl.createVertexArray(); gl.bindVertexArray(vao); const n = tri.length / 6, a = new Float32Array(n * 4), c = new Float32Array(n * 3); for (let i = 0; i < n; i++) { for (let j = 0; j < 3; j++) { a[i * 4 + j] = tri[i * 6 + j]; c[i * 3 + j] = tri[i * 6 + 3 + j]; } } gl.vertexAttrib1f(1, 0); return { vao, b: [buf(0, 4, a), buf(2, 3, c)], n, lignes }; }
-const quad = (t, a, b, c, d, k) => { for (const p of [a, b, c, a, c, d]) t.push(...p, ...k); };
-function prisme(t, pts, f, k) { const n = pts.length, lo = pts.map(p => f(p, 0)), hi = pts.map(p => f(p, 1)); for (let i = 0; i < n; i++) { const j = (i + 1) % n; quad(t, lo[i], lo[j], hi[j], hi[i], k); if (i > 0 && i < n - 1) for (const q of [lo, hi]) for (const p of [q[0], q[i], q[i + 1]]) t.push(...p, ...k); } }
-const boite = (t, a, b, k) => prisme(t, [[a[0], a[1]], [b[0], a[1]], [b[0], b[1]], [a[0], b[1]]], (p, s) => [p[0], p[1], s ? b[2] : a[2]], k);
-function tourne(t, prof, k, o = [0, 0, 0], N = 32) { for (let j = 0; j < prof.length - 1; j++) for (let i = 0; i < N; i++) { const f = (q, a) => [o[0] + Math.cos(a) * q[1], o[1] + Math.sin(a) * q[1], o[2] + q[0]], a = i / N * 2 * Math.PI, b = (i + 1) / N * 2 * Math.PI; quad(t, f(prof[j], a), f(prof[j], b), f(prof[j + 1], b), f(prof[j + 1], a), prof[j][2] || k); } }
-const ACIER = [.58, .62, .67], NOIR = [.2, .23, .27], OR = [.92, .72, .25], CREME = [.86, .85, .8], VERT = [.2, .45, .32], GRIS = [.42, .46, .5];
+const libere = o => RENDU.libere(gl, o), envoie = (m, l) => RENDU.envoie(gl, m, l);
+// Finitions : peinture de la machine (vert d'après la photo), crème de la tête, acier rectifié, fonte brunie…
+const VERT = Fi([.17, .4, .29]), CREME = Fi([.85, .84, .78]), GRIS = Fi([.36, .39, .41]), SOMBRE = Fi([.13, .14, .15]),
+  RECT = Fi([.62, .64, .66], MT.ACIER), TOLE = Fi([.58, .6, .62], MT.ACIER), BRUNI = Fi([.16, .17, .19], MT.FONTE), CHROME = Fi([.7, .7, .72], MT.CHROME),
+  NOIR = Fi([.07, .07, .08], MT.CAOUTCHOUC), SOL = Fi([.33, .36, .36], MT.SOL), ORANGE = Fi([.85, .42, .1], MT.CAOUTCHOUC);
+const Z0 = () => C.table.z;                 // dessus de table
+const COTE = { base: [-560, 560, -720, 940], selle: [-340, 340], col: [-320, 320, 600, 1040], tete: 560 };
 function scene() {
-  if (!G) return; ['table', 'fixe', 'tete', 'mat'].forEach(k => libere(G[k]));
-  const t = [], tz = C.table.z, b = D.brut, c = VMC.coin(b);
-  boite(t, [C.table.x[0], C.table.y[0], tz - 50], [C.table.x[1], C.table.y[1], tz], GRIS);
-  for (let y = C.table.y[0] + 50; y < C.table.y[1] - 20; y += 75) boite(t, [C.table.x[0], y, tz - .5], [C.table.x[1], y + 14, tz + .3], NOIR);
-  boite(t, [c[0], c[1], tz], [c[0] + b.x, c[1] + 6, tz + C.cales], NOIR); boite(t, [c[0], c[1] + b.y - 6, tz], [c[0] + b.x, c[1] + b.y, tz + C.cales], NOIR);
-  for (const q of VMC.brides(b)) { boite(t, [c[0] + q[0], c[1] + q[1], c[2] + q[2]], [c[0] + q[3], c[1] + q[4], c[2] + q[5]], [.16, .38, .6]); tourne(t, [[0, 0], [0, 5], [30, 5], [30, 0]], NOIR, [c[0] + (q[0] + q[3]) / 2, c[1] + (q[1] + q[4]) / 2, c[2] + q[5]], 10); }
-  G.table = maille(t);
-  const f = []; boite(f, [-420, -520, tz - 260], [420, 260, tz - 50], VERT); boite(f, [-230, 260, tz - 260], [230, 560, 260], VERT); boite(f, [-160, 240, -120], [160, 262, 240], [.32, .35, .38]); G.fixe = maille(f);
-  const h = []; boite(h, [-95, -70, 40], [95, 250, 330], CREME); boite(h, [-70, -70, 330], [70, 120, 400], CREME); tourne(h, [[0, 0], [0, C.nez], [40, C.nez], [40, 0]], ACIER); G.tete = maille(h);
+  if (!G) return; ['table', 'fixe', 'selle', 'tete', 'cache', 'mat'].forEach(k => { libere(G[k]); G[k] = null; });
+  const tz = Z0(), b = D.brut, c = VMC.coin(b), T = C.table, B = COTE.base, K = COTE.col;
+  // Table : corps peint, dessus rectifié coupé par les rainures en T
+  const t = new RENDU.Maille(); t.boite([T.x[0], T.y[0], tz - 75], [T.x[1], T.y[1], tz - 20], GRIS, 4);
+  const rain = []; for (let y = T.y[0] + 50; y < T.y[1] - 20; y += 75) rain.push(y);
+  let y0 = T.y[0]; for (const y of rain.concat([T.y[1]])) { t.boite([T.x[0], y0, tz - 20], [T.x[1], y, tz], RECT, 1.2); if (y < T.y[1]) t.boite([T.x[0] + 2, y, tz - 20.5], [T.x[1] - 2, y + 14, tz - 19.5], BRUNI); y0 = y + 14; }
+  // Cales rectifiées et brides (fer, goujon, écrou, rondelle)
+  t.boite([c[0], c[1], tz], [c[0] + b.x, c[1] + 6, tz + C.cales], RECT, .5).boite([c[0], c[1] + b.y - 6, tz], [c[0] + b.x, c[1] + b.y, tz + C.cales], RECT, .5);
+  for (const q of VMC.brides(b)) {
+    const x0 = c[0] + q[0], x1 = c[0] + q[3], y0b = c[1] + q[1], y1b = c[1] + q[4], z0 = c[2] + q[2], z1 = c[2] + q[5], g = q[0] < 0, xo = g ? x0 - 40 : x1 + 40, cx = g ? x0 - 18 : x1 + 18, cy = (y0b + y1b) / 2;
+    t.boite([Math.min(x0, xo), y0b, z0], [Math.max(x1, xo), y1b, z1], BRUNI, 1.5);
+    t.boite([Math.min(xo, xo + (g ? 25 : -25)), y0b + 3, tz], [Math.max(xo, xo + (g ? 25 : -25)), y1b - 3, z0], BRUNI, 1);
+    t.tourne([[tz - 10, 0], [tz - 10, 6], [z1 + 22, 6], [z1 + 22, 0]], RECT, { o: [cx, cy, 0], N: 14 });
+    t.tourne([[z1, 0], [z1, 11], [z1 + 2.5, 11], [z1 + 2.5, 0]], RECT, { o: [cx, cy, 0], N: 18 });
+    t.prisme([...Array(6)].map((_, i) => [cx + 9.5 * Math.cos(i * Math.PI / 3), cy + 9.5 * Math.sin(i * Math.PI / 3)]), z1 + 2.5, z1 + 12, BRUNI);
+  }
+  G.table = envoie(t);
+  // Socle, glissières Y, colonne, glissières Z, sol
+  const f = new RENDU.Maille();
+  f.boite([B[0], B[2], tz - 480], [B[1], B[3], tz - 190], VERT, 10);
+  f.boite([B[0] + 20, B[2] + 20, tz - 505], [B[1] - 20, B[3] - 20, tz - 480], SOMBRE, 2);
+  for (const x of [-250, 250]) f.boite([x - 18, B[2] + 40, tz - 190], [x + 18, K[2], tz - 168], RECT, 2);
+  f.boite([K[0], K[2], tz - 190], [K[1], K[3], 560], VERT, 12); f.boite([K[0] + 30, K[2] + 40, 560], [K[1] - 30, K[3] - 40, 580], VERT, 6);
+  for (const x of [-235, 235]) f.boite([x - 20, K[2] - 22, tz - 100], [x + 20, K[2], 540], RECT, 2);
+  f.tourne([[580, 0], [580, 70], [720, 70], [740, 55], [740, 0]], SOMBRE, { o: [0, 820, 0], N: 28 }); // moteur Z
+  for (const x of [B[0] + 60, B[1] - 60]) for (const y of [B[2] + 60, B[3] - 60]) f.tourne([[tz - 540, 0], [tz - 540, 45], [tz - 520, 45], [tz - 505, 22], [tz - 505, 0]], NOIR, { o: [x, y, 0], N: 16 });
+  f.quad([-3500, -3500, tz - 540], [3500, -3500, tz - 540], [3500, 3500, tz - 540], [-3500, 3500, tz - 540], SOL);
+  G.fixe = envoie(f);
+  // Selle (axe Y) avec ses glissières X
+  const s = new RENDU.Maille(), sy = [T.y[0] + 20, T.y[1] - 20];
+  s.boite([COTE.selle[0], sy[0], tz - 168], [COTE.selle[1], sy[1], tz - 95], VERT, 8);
+  for (const y of [sy[0] + 90, sy[1] - 90]) s.boite([COTE.selle[0] - 60, y - 16, tz - 95], [COTE.selle[1] + 60, y + 16, tz - 75], RECT, 2);
+  G.selle = envoie(s);
+  // Capot télescopique : boîte unité étirée en Y par Sc
+  G.cache = envoie(new RENDU.Maille().boite([-300, 0, 0], [300, 1, 1], TOLE));
+  // Tête de broche (monte et descend avec Z) : coulisseau, corps, moteur, nez, deux flexibles d'arrosage
+  const h = new RENDU.Maille(), Y = COTE.tete;
+  h.boite([-270, Y - 70, 60], [270, Y - 22, 520], CREME, 8);
+  h.boite([-120, -120, 70], [120, Y - 60, 390], CREME, 14);
+  h.tourne([[30, 0], [30, 92], [36, 100], [300, 100], [300, 0]], CREME, { N: 40 });
+  h.boite([-95, 40, 390], [95, 240, 410], CREME, 4);
+  h.tourne([[410, 0], [410, 88], [600, 88], [615, 70], [615, 0]], SOMBRE, { o: [0, 140, 0], N: 32 });
+  h.tourne([[0, 0], [0, 27], [5, 27], [5, C.nez], [28, C.nez], [30, 64], [30, 0]], RECT, { N: 40 });
+  for (const x of [-38, 38]) h.boite([x - 7, -8, -6], [x + 7, 8, 0.5], RECT, 1);
+  for (const sx of [-1, 1]) { let p = [sx * 105, -95, 80]; for (let i = 0; i < 18; i++) { const u = i / 17, q = [sx * (105 - 45 * u), -95 + 30 * u, 80 - 110 * u * u - 15 * u]; h.tourne([[0, 0], [0, 6.5], [7, 6.5], [9, 4], [9, 0]], ORANGE, { o: q, N: 10 }); p = q; } }
+  G.tete = envoie(h);
   meshMatiere(); meshOutil();
 }
+// Outil et porte-outil BT40 ; profil depuis la pointe (0) jusqu'au nez de broche (L)
 function meshOutil() {
   if (!G) return; libere(G.outil); G.outil = null; const t = R.tool; if (!t) { sale = true; return; }
-  const f = [], r = t.d / 2, L = t.L, lc = Math.min(L * .45, Math.max(t.d * 2.5, 18)), q = Math.min(r, 8), k = t.type === 'palpeur' ? (R.contact ? [.95, .2, .15] : [.2, .8, .4]) : OR;
-  let p = t.type === 'boule' ? [...Array(7)].map((_, i) => [r - r * Math.cos(i * Math.PI / 12), r * Math.sin(i * Math.PI / 12)]) : t.type === 'foret' ? [[0, 0], [r * .6, r]] : t.type === 'pointe' ? [[0, 0], [r, r]] : t.type === 'palpeur' ? [...Array(9)].map((_, i) => [r - r * Math.cos(i * Math.PI / 8), r * Math.sin(i * Math.PI / 8)]) : [[0, 0], [0, r]];
-  if (t.type === 'palpeur') p = p.concat([[r * 2.2, 2.5, ACIER], [L - 60, 2.5, ACIER], [L - 60, 18, NOIR]]); else p.push([lc, r, NOIR], [lc, Math.max(q, 4), NOIR]);
-  p.push([L - 45, Math.max(q + 6, 14), NOIR], [L - 45, 24, ACIER], [L - 25, 32, ACIER], [L - 15, 32, ACIER], [L, 22, ACIER], [L, 0]); tourne(f, p, k); G.outil = maille(f); sale = true;
+  const m = new RENDU.Maille(), r = t.d / 2, L = t.L, lc = Math.min(L * .45, Math.max(t.d * 2.5, 18));
+  const COUPE = t.type === 'foret' || t.type === 'pointe' ? Fi([.86, .68, .3], MT.CARBURE) : Fi([.36, .34, .4], MT.CARBURE), QUEUE = Fi([.6, .61, .63], MT.ACIER), CORPS = Fi([.5, .52, .55], MT.ACIER);
+  let p, rs = Math.max(3, Math.min(r, 10)), ln = Math.max(lc + 8, L - 78);
+  if (t.type === 'palpeur') { const k = Fi(R.contact ? [.95, .2, .15] : [.2, .8, .4], MT.CHROME); p = [...Array(9)].map((_, i) => [r - r * Math.cos(i * Math.PI / 8), r * Math.sin(i * Math.PI / 8), k]); p.push([r * 2.2, 2.5, QUEUE], [L - 62, 2.5, QUEUE], [L - 62, 19, Fi([.75, .76, .78], MT.ACIER)], [L - 40, 19]); rs = 19; ln = L - 40; }
+  else if (t.d >= 30) { p = [[0, 0, COUPE], [0, r, COUPE], [7, r, BRUNI], [7, r - 2, BRUNI], [36, r * .75, BRUNI], [36, 20, CORPS]]; rs = 20; ln = Math.max(40, L - 60); }
+  else { p = t.type === 'boule' ? [...Array(7)].map((_, i) => [r - r * Math.cos(i * Math.PI / 12), r * Math.sin(i * Math.PI / 12), COUPE]) : t.type === 'foret' ? [[0, 0, COUPE], [r * .6, r, COUPE]] : t.type === 'pointe' ? [[0, 0, COUPE], [r, r, COUPE]] : [[0, 0, COUPE], [0, r, COUPE]];
+    p.push([lc, r, QUEUE], [lc + 1.5, rs, QUEUE]); }
+  const rn = Math.max(rs + 9, 17);
+  p.push([ln, rs, CORPS], [ln, rn - 2, CORPS], [ln + 2, rn, CORPS], [ln + 17, rn, CORPS], [ln + 19, rn - 2, CORPS], [ln + 19, Math.min(rn - 2, 22), CORPS], [L - 24, 25, CORPS], [L - 24, 31.75, CORPS], [L - 18, 31.75, CORPS], [L - 15, 27, CORPS], [L - 12, 31.75, CORPS], [L - 4, 31.75, CORPS], [L - 4, 22, CORPS], [L, 22], [L, 0]);
+  m.tourne(p, CORPS, { N: 36 }); G.outil = envoie(m); sale = true;
 }
 function meshMatiere() {
   if (!G || !piece) return; libere(G.mat); const vao = gl.createVertexArray(); gl.bindVertexArray(vao); const P = [], S = [], I = [];
@@ -260,20 +292,23 @@ function meshMatiere() {
   const mur = (n, f) => { const b0 = P.length / 4; for (let k = 0; k < n; k++) { const q = f(k), x = q % nx * rx, y = Math.floor(q / nx) * ry; P.push(x, y, 0, 1, x, y, 0, 1); S.push(q, -1); } for (let k = 0; k < n - 1; k++) { const q = b0 + 2 * k; I.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); } };
   mur(nx, k => k); mur(nx, k => (ny - 1) * nx + k); mur(ny, k => k * nx); mur(ny, k => k * nx + nx - 1);
   const h = new Float32Array(S.length), b = [buf(0, 4, new Float32Array(P)), buf(1, 1, h, true)], ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(I), gl.STATIC_DRAW); b.push(ib);
-  G.mat = { vao, b, n: I.length, S: new Int32Array(S), h, v: -1, idx: true }; sale = true;
+  gl.bindVertexArray(null); G.mat = { vao, b, n: I.length, S: new Int32Array(S), h, v: -1, idx: true }; sale = true;
 }
 function majMatiere() { const m = G.mat; if (!m || m.v === piece.v) return; m.v = piece.v; const { S, h } = m, H = piece.h, z = -piece.z; for (let i = 0; i < S.length; i++) h[i] = S[i] < 0 ? z : H[S[i]]; gl.bindBuffer(gl.ARRAY_BUFFER, m.b[1]); gl.bufferSubData(gl.ARRAY_BUFFER, 0, h); }
-function meshTraj() { if (!G) return; libere(G.lig); G.lig = null; const t = []; let L = Lout(); for (const e of traj) { if (e.t === 'tool') L = (MAG.find(q => q.n === e.n) || { L: 0 }).L; if (e.t !== 'mv') continue; const k = e.k === 'G0' ? [.95, .65, .2] : [.25, .85, .95]; t.push(e.a[0], e.a[1], e.a[2] - L, ...k, e.b[0], e.b[1], e.b[2] - L, ...k); } if (t.length) G.lig = maille(t, true); sale = true; }
+function meshTraj() { if (!G) return; libere(G.lig); G.lig = null; const t = new RENDU.Maille(); let L = Lout(); for (const e of traj) { if (e.t === 'tool') L = (MAG.find(q => q.n === e.n) || { L: 0 }).L; if (e.t !== 'mv') continue; const k = e.k === 'G0' ? [.95, .65, .2] : [.25, .85, .95]; t.ligne([e.a[0], e.a[1], e.a[2] - L], [e.b[0], e.b[1], e.b[2] - L], k); } if (t.p.length) G.lig = envoie(t, true); sale = true; }
 function dessine() {
   if (!G) return; const dpr = Math.min(devicePixelRatio || 1, 2), W = Math.round(cv.clientWidth * dpr), H = Math.round(cv.clientHeight * dpr); if (!W || !H) return; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
-  const b = D.brut, c = VMC.coin(b), dep = [-R.pos[0], -R.pos[1], 0], tip = [0, 0, R.pos[2] - Lout()];
-  let ctr, r; if (cam.m === 'machine') { ctr = [0, -60, C.table.z + 120]; r = 520; } else if (cam.m === 'outil') { ctr = tip; r = Math.max(45, (R.tool ? R.tool.d : 20) * 2.2); } else { ctr = [c[0] + b.x / 2 + dep[0], c[1] + b.y / 2 + dep[1], c[2] - b.z / 2 + 10]; r = Math.hypot(b.x, b.y) * .62 + 30; }
-  const asp = W / H, f = 1 / Math.tan(.3), dist = r / Math.sin(.3) / Math.min(1, asp * .95) * cam.d;
-  const cp = Math.cos(cam.p), sp = Math.sin(cam.p), cy = Math.cos(cam.y), sy = Math.sin(cam.y), X = [cy, sy, 0], Z = [sy * cp, -cy * cp, sp], Y = [-sy * sp, cy * sp, cp], eye = ctr.map((q, i) => q + Z[i] * dist), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], n = dist * .03, F = dist * 8;
-  const A = f / asp, B = (F + n) / (n - F), K = 2 * F * n / (n - F), m = []; for (let i = 0; i < 3; i++) m.push(A * X[i], f * Y[i], B * Z[i], -Z[i]); m.push(-A * dot(X, eye), -f * dot(Y, eye), -B * dot(Z, eye) + K, dot(Z, eye));
-  majMatiere(); const u = G.u; gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.uniformMatrix4fv(u.V, false, new Float32Array(m)); gl.uniform3fv(u.eye, eye); gl.uniform1f(u.fond, -b.z);
-  const tr = (o, md, T) => { if (!o) return; gl.uniform3fv(u.T, T); gl.uniform1i(u.m, md); gl.bindVertexArray(o.vao); if (o.idx) gl.drawElements(gl.TRIANGLES, o.n, gl.UNSIGNED_INT, 0); else gl.drawArrays(o.lignes ? gl.LINES : gl.TRIANGLES, 0, o.n); };
-  gl.vertexAttrib1f(1, 0); tr(G.fixe, 0, [0, 0, 0]); tr(G.table, 0, dep); tr(G.mat, 2, [c[0] + dep[0], c[1] + dep[1], c[2]]); if (voirTraj) tr(G.lig, 4, dep); tr(G.tete, 0, [0, 0, R.pos[2]]); tr(G.outil, 0, tip);
+  const b = D.brut, c = VMC.coin(b), dep = [-R.pos[0], -R.pos[1], 0], tip = [0, 0, R.pos[2] - Lout()], tz = Z0();
+  let ctr, r; if (cam.m === 'machine') { ctr = [0, 120, tz + 420]; r = 980; } else if (cam.m === 'outil') { ctr = tip; r = Math.max(45, (R.tool ? R.tool.d : 20) * 2.2); } else { ctr = [c[0] + b.x / 2 + dep[0], c[1] + b.y / 2 + dep[1], c[2] - b.z / 2 + 10]; r = Math.hypot(b.x, b.y) * .62 + 30; }
+  const { V, eye } = RENDU.camera(cam, ctr, r, W, H); majMatiere();
+  // Capots télescopiques devant et derrière la selle : trois tôles qui coulissent l'une dans l'autre
+  const sy = [C.table.y[0] + 20 + dep[1], C.table.y[1] - 20 + dep[1]], caches = [];
+  const tele = (a, z, s) => { const l = Math.abs(z - a), e = l / 3 + 40; for (let k = 0; k < 3; k++) { const y = a + s * k * (l - e) / 2; caches.push({ o: G.cache, T: [k * 0, Math.min(y, y + s * e), tz - 190 + 3 * k], Sc: [1 - k * .015, e, 24 + 4 * k] }); } };
+  tele(COTE.base[2] + 30, sy[0], 1); tele(COTE.col[2] - 25, sy[1], -1);
+  const vit = R.on && R.broche ? R.S * R.sov / 100 : 0;
+  RENDU.image(G.ctx, { W, H, V, eye, ctr, r, ld: [-.5, -.75, 1.1], fond: -b.z, axe: 0, sol: [0, 150, 2600], expo: 1.05, objs: [
+    { o: G.fixe }, ...caches, { o: G.selle, T: [0, dep[1], 0] }, { o: G.table, T: dep }, { o: G.mat, m: 2, T: [c[0] + dep[0], c[1] + dep[1], c[2]] },
+    { o: G.tete, T: [0, 0, R.pos[2]] }, { o: G.outil, T: tip, rz: rotB, P: vit ? .5 : 1 }, voirTraj && G.lig ? { o: G.lig, m: 4, T: dep } : {}] });
 }
 { const pts = new Map(); let ec = 0; cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); ec = 0; });
   cv.addEventListener('pointermove', e => { const q = pts.get(e.pointerId); if (!q) return; if (pts.size === 1) { cam.y -= (e.clientX - q[0]) * .008; cam.p = Math.max(-.1, Math.min(1.57, cam.p + (e.clientY - q[1]) * .008)); } pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 2) { const [a, b] = [...pts.values()], n = Math.hypot(a[0] - b[0], a[1] - b[1]); if (ec) cam.d = Math.max(.15, Math.min(4, cam.d * ec / n)); ec = n; } sale = true; });
@@ -393,6 +428,7 @@ function boucle(t) {
   if (R.jog && !refus(R.axe, R.jog)) { const b = R.pos.slice(); b[R.axe] += R.jog * vJog() / 60 * dt * Math.max(1, R.vit); if (!va(b, R.rapide)) R.jog = 0; if (t - tui > 90) { tui = t; affiche(); } }
   if (R.retour >= 0) { const k = R.retour, b = R.pos.slice(), v = C.ref * [.05, .25, .5, 1][R.rov] / 60 * dt * Math.max(1, R.vit); b[k] = Math.min(0, b[k] + v); if (!va(b, true)) R.retour = -1; else if (b[k] >= 0) { R.ref[k] = true; R.retour = -1; msg(`Origine ${AX[k]} faite.`); garde(); tout(); } if (t - tui > 90) { tui = t; affiche(); } }
   sonImage(dt);
+  if (R.on && R.broche) { rotB += R.broche * Math.min(R.S * R.sov / 100, 300) / 60 * 2 * Math.PI * dt * .15; sale = true; }
   if (sale) { sale = false; dessine(); } requestAnimationFrame(boucle);
 }
 
@@ -830,7 +866,7 @@ $('o-brut').addEventListener('change', e => { const i = e.target, v = nb(i.value
 /* ---------- Démarrage ---------- */
 const obs = new ResizeObserver(() => { sale = true; }); obs.observe(cv);
 cv.addEventListener('webglcontextlost', e => e.preventDefault()); cv.addEventListener('webglcontextrestored', () => { prepGL(); scene(); meshTraj(); });
-window.__vmc = { R, D: () => D, piece: () => piece, touche, soft, avance, va, mode: v => mode(v), fonction: f => fonction(f), ed: () => ed, mdiEd: () => mdiEd, VMC, tout };
+window.__vmc = { R, D: () => D, cam, vue: () => { sale = true; }, piece: () => piece, touche, soft, avance, va, mode: v => mode(v), fonction: f => fonction(f), ed: () => ed, mdiEd: () => mdiEd, VMC, tout };
 function demarre() {
   try { const x = JSON.parse(localStorage.getItem(CLE)); if (x && x.progs && x.ofs && x.wcs) D = { ...D, ...x }; } catch {}
   R.pos = (D.pos || C.allumage).slice(); R.tool = MAG.find(t => t.n === D.outil) || null; if (!D.progs[D.cur]) D.cur = Object.keys(D.progs).sort()[0] || '';

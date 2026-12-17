@@ -4,7 +4,7 @@ fs.mkdirSync(path.join(__dirname, 'dist'), { recursive: true });
 // Fonctions de remplacement : évite l'interprétation des $ dans le code
 const pages = { 'index.html': 'page.html', 'vmc.html': 'vmc.html', 'tour.html': 'tour.html' };
 for (const [sortie, modele] of Object.entries(pages)) {
-  const html = src(modele).replace('/*ENGINE*/', () => src('engine.js')).replace('/*DATA*/', () => src('data.js')).replace('/*VMC*/', () => src('vmc-core.js')).replace('/*TOUR*/', () => src('tour-core.js')).replace('/*SON*/', () => src('son.js'));
+  const html = src(modele).replace('/*ENGINE*/', () => src('engine.js')).replace('/*DATA*/', () => src('data.js')).replace('/*VMC*/', () => src('vmc-core.js')).replace('/*TOUR*/', () => src('tour-core.js')).replace('/*SON*/', () => src('son.js')).replace('/*RENDU*/', () => src('rendu.js'));
   fs.writeFileSync(path.join(__dirname, 'dist', sortie), html);
   console.log('dist/' + sortie, Math.round(html.length / 1024) + ' ko');
 }

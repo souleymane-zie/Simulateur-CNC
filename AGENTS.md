@@ -48,7 +48,8 @@ Site public : Vercel, relié au dépôt, déploie `main` (branche par défaut du
 | `src/tour-core.js` | Tour GSK sans DOM : repère machine, tourelle, courses, mandrin, pied à coulisse, éditeur plein écran |
 | `src/tour.html` | Tour GSK 980TDc : rendu 3D (tourelle avant), écran, clavier, pupitre, manivelle, guide |
 | `src/son.js` | Effets sonores synthétisés (Web Audio) : broche, axes, coupe, arrosage, touches, alarmes, outils |
-| `build.js` | Insère moteur, données, modules VMC, tour et son dans les pages |
+| `src/rendu.js` | Rendu 3D commun VMC et tour (WebGL 2) : matières, éclairage, reflets, ombres, construction des maillages |
+| `build.js` | Insère moteur, données, modules VMC, tour, son et rendu dans les pages |
 | `tests/moteur.test.js` | Exemples, cotes, alarmes, cycles |
 | `tests/vmc.test.js` | Éditeur, contacts, courses, montage, repère machine, O0101 complet |
 | `tests/tour.test.js` | Tour GSK : repère, correcteurs, mandrin, éditeur, O0001 complet (aussi par pas de 0,3 mm) |
@@ -112,6 +113,16 @@ Conventions :
 - Sons courts : clic des touches, déclic de manivelle, bip d'alarme, arrêt d'urgence, changement d'outil (souffle + verrouillage), verrouillage de tourelle.
 - Le contexte audio naît au premier toucher (règle des navigateurs). Bouton « Son » sous la vue ; choix gardé dans `localStorage`, clé `simu-son`.
 - Sons imaginés, pas enregistrés sur les machines de l'utilisateur.
+
+## Rendu 3D (rendu.js, VMC et tour)
+
+- `RENDU.Maille` construit les triangles : position, normale (nulle = facette calculée dans le shader), couleur sRGB, numéro de matière (`RENDU.M`).
+  Aides : `boite` (arêtes chanfreinées), `tourne` (révolution autour de Z ou de X, normales lisses), `prisme`, `ligne` ; `tf` = déplacement rigide (`rotZ`, `rotX`).
+- Matières : peinture, fonte brunie, acier rectifié, chrome, carbure revêtu (goujures sur l'outil VMC), brut (calamine), usiné (stries de tournage selon X au tour, arcs de fraisage sur les faces planes du VMC), caoutchouc, sol (s'efface en bord).
+- Éclairage : GGX + Fresnel, lumière principale avec carte d'ombre 2048 (cadrée sur la zone regardée), lumière d'appoint, reflets d'un atelier imaginaire (bandeaux au plafond, fenêtre), ACES et gamma.
+- `RENDU.image(ctx, scène)` : objets `{ o, m, T, rx, rz, Sc, P }`. `m` : 0 solide, 2 matière en hauteurs (VMC), 4 lignes. `rx` fait tourner mors et pièce avec la broche (`R.bAng`), `rz` la tourelle (`R.tAng`) et l'outil du VMC (`rotB`), sans reconstruire les maillages. `Sc` étire les capots télescopiques du VMC.
+- Géométrie imaginée d'après des machines courantes (VMC : socle, selle, capots, colonne, tête, porte-outil BT40, flexibles d'arrosage ; tour : socle, banc, poupée, mandrin et mors durs, contre-pointe, chariot, tourelle 4 postes avec plaquettes CNMG, VNMG, gorge, filetage), pas relevée sur les machines de l'utilisateur.
+- `__vmc.cam` / `__tour.cam` et `vue()` servent aux captures d'essai. Absents : copeaux, jet d'arrosage, carénage de la machine.
 
 ## Ajouter un code G
 
