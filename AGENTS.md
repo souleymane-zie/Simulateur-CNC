@@ -17,7 +17,12 @@ Précision ultérieure : il veut d'abord **un VMC avec commande FANUC « 0i TD �
   afficheurs MAG.TOOL SPD.TOOL MESSAGE, clé PROGRAM PROTECT, manivelle séparée OFF/X/Y/Z/4 et X1/X10/X100).
 - **Tour** : commande **GSK 980TDc**, banc plat, tourelle électrique 4 postes **côté opérateur (avant)**.
 
-La page `vmc.html` reproduit la 0i-MF et ce pupitre, sans logo ni copie exacte. Les courses (800 × 500 × 550) sont des valeurs typiques d'un VMC-850 : à confirmer.
+Les pupitres sont redessinés d'après `docs/photos/` (disposition, inscriptions, couleurs), sans logo :
+
+- `vmc.html` : pupitre ZF2-H8 en dessin de 900 × 540 (coordonnées relevées sur la photo), manivelle séparée, bloc 0i-MF (bandeau, 8 touches verticales décoratives, 12 touches logicielles, clavier MDI).
+- `tour.html` : bloc 980TDc (écran, voyants, clavier 9 colonnes à lettres doubles) et pupitre en dessin de 1200 × 455, découpé en trois bandes empilées sur téléphone.
+
+Sur téléphone, le pupitre VMC défile en largeur (« Voir tout le pupitre » le réduit). Les courses (800 × 500 × 550) sont des valeurs typiques d'un VMC-850 : à confirmer.
 
 Points restés sans réponse :
 
@@ -93,10 +98,12 @@ Conventions :
   `e.ph` (phase de filetage G76) doit être décalé comme Z.
 - Correcteur par passe d'essai : X = X machine − Ø mesuré ; Z = Z machine − valeur tapée (Z0 sur la face).
 - `CNC.usiner` au tour échantillonne chaque case de 0,1 mm traversée : la cote ne dépend pas du découpage du mouvement.
-- Éditeur caractère par caractère (`TOUR.Texte`), INS/ALT, EOB = nouvelle ligne. Sauvegarde : `localStorage`, clé `simu-tour-gsk-v1`.
+- Touches doubles du clavier (P/Q, H/Y…, − + espace, . < >, / * #) : un second appui dans la seconde remplace le caractère par le suivant.
+- Bas du pupitre : boutons rouge et vert sans inscription, supposés arrêt et marche de la commande, puis du groupe hydraulique (`R.hyd`, sans effet sur l'usinage).
+- Éditeur caractère par caractère (`TOUR.Texte`), INSERT/ALTER, EOB = nouvelle ligne. Sauvegarde : `localStorage`, clé `simu-tour-gsk-v1`.
 - Non vérifié dans le manuel GSK : numéros d'alarme (ici ESP, ZRN, SL±, HL±, PS… du moteur, SIM), disposition exacte des touches,
   obligation du retour machine zéro (paramètre), effet de TOOL CHANGE sur le correcteur, contenu des écrans SET, PAR et DGN.
-- Absents : PROGRAM ZERO (G50), avance pas à pas, contre-pointe et lunette, collision des outils non actifs, rayon de bec.
+- Absents : PROGRAM ZERO (G50), MPG TRIAL CUT, PLC, DATA OUTPUT, CHANGE, ORIENTATION, avance pas à pas, contre-pointe et lunette, collision des outils non actifs, rayon de bec.
 
 ## Ajouter un code G
 

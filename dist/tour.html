@@ -24,12 +24,11 @@ main{display:grid;grid-template-columns:minmax(0,1fr);max-width:1600px;margin:au
 #vues{position:absolute;left:6px;right:6px;bottom:6px;display:flex;gap:4px;flex-wrap:wrap}
 #vues button{background:#ffffffd8;min-height:36px;padding:2px 8px;font-size:14px}#vues button[aria-pressed=true]{background:var(--jaune)}
 @media(max-width:999px){#vues button{min-height:44px}}
-#cn{background:#bfc4c4;padding:10px;display:grid;gap:8px;align-content:start}
-#op{background:#d9dcd8;padding:10px 12px 16px;display:grid;gap:12px;align-content:start}
+#cn{background:#d6d8d6;padding:10px;container-type:inline-size}
 #atelier{background:#f4f3ef;padding:12px 14px 30px}
-@media(min-width:1000px){main{grid-template-columns:minmax(0,1.15fr) minmax(400px,.85fr);grid-template-areas:"vue cn" "op cn" "at at"}#vue{grid-area:vue;position:relative;height:52vh;min-height:360px}#cn{grid-area:cn}#op{grid-area:op}#atelier{grid-area:at}}
+@media(min-width:1000px){main{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"vue cn" "op op" "at at"}#vue{grid-area:vue;position:relative;height:52vh;min-height:360px}#cn{grid-area:cn}#op{grid-area:op}#atelier{grid-area:at}}
 /* Écran (esprit GSK : fond sombre, texte clair) */
-#ecran{background:#0a1734;color:#e9f0ff;border:8px solid #33373a;border-radius:6px;font:400 13px/1.4 var(--mono);overflow:hidden;outline:none}
+#ecran{background:#0a1734;color:#e9f0ff;border:6px solid #1b1f21;border-radius:3px;font:400 13px/1.4 var(--mono);overflow:hidden;outline:none}
 #ecran:focus-visible{border-color:var(--jaune)}
 #ecran.eteint{background:#050608}#ecran.eteint>*{visibility:hidden}
 #eTete{display:flex;justify-content:space-between;gap:6px;background:#1f4e8c;color:#fff;padding:3px 8px;font-weight:700}
@@ -41,38 +40,55 @@ main{display:grid;grid-template-columns:minmax(0,1fr);max-width:1600px;margin:au
 #page .lig{white-space:pre;overflow:hidden;min-height:18px}#page .lig i{font-style:normal}#page .lig .cc{background:#ffd34d;color:#000}
 #page .al{color:#ff8a7e}#page p{margin:0 0 6px}#page [data-r],#page [data-l],#page [data-o]{cursor:pointer}
 #kin{display:flex;align-items:center;gap:6px;border-top:1px solid #3c5a8a;padding:3px 8px;background:#0f2148}#kin input{flex:1;background:transparent;border:0;color:#fff;font:700 15px var(--mono);min-height:30px;text-transform:uppercase;padding:0}
-#onglets{display:flex;gap:2px;background:#13284f;padding:2px 4px;font-size:12px;overflow:hidden}#onglets span{padding:1px 6px;border-radius:3px;color:#9fb4d6;white-space:nowrap}#onglets .act{background:#ffd34d;color:#000}
+#sLab{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;background:#13284f;padding:3px 4px}#sLab span{text-align:center;font:700 10px/1.8 var(--mono);color:#cfe0ff;border:1px solid #3c5a8a;border-radius:2px;cursor:pointer;white-space:nowrap;overflow:hidden}#sLab span.act{background:#ffd34d;color:#000;border-color:#ffd34d}#sLab span:empty{visibility:hidden}
 #eBas{display:flex;justify-content:space-between;gap:6px;background:#1f4e8c;color:#fff;padding:2px 8px;font-size:12px;white-space:pre}#eBas .clig{animation:cl 1s steps(2) infinite;color:#ffb3aa;font-weight:700}@keyframes cl{50%{opacity:0}}
 #msgBox{padding:2px 8px;color:#ffe08a;background:#0f2148;min-height:20px;font-size:12px}
-/* Clavier */
-#clav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;background:#e9ebe8;padding:6px;border-radius:6px;border:1px solid #9aa0a0}
-#clav button{background:#fbfbf8;color:#1b1e21;font:700 18px/1 var(--mono);padding:0;min-height:44px;border-radius:5px;box-shadow:0 2px 0 #8b9090}
-#clav .fn{font-size:10px;line-height:1.1;background:#d6e1ef}#clav .pg{background:#2c5b96;color:#fff}#clav .rs{background:#c3271b;color:#fff}#clav [aria-pressed=true]{background:#ffd34d;color:#000}
-/* Pupitre (disposition inspirée des pupitres de tour GSK) */
-.titreP{font:700 12px var(--mono);color:#4a5158;margin:0 0 4px;text-transform:uppercase;letter-spacing:.03em}
-.rang{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-#tete{justify-content:space-between;align-items:flex-end}
-.rond{width:62px;height:62px;border-radius:50%;background:#f3f3f0;color:#111;font:700 11px/1.1 var(--mono);padding:0;box-shadow:0 0 0 5px #8d9396,0 3px 0 6px #333}
-.rond.noir{background:#0e0f10;color:#fff}.rond.vert{background:#1d9a4b;color:#fff}.rond.jaun{background:#f0c419;color:#1a1500}
-#start.on{box-shadow:0 0 0 5px #7ef0a7,0 3px 0 6px #333}#hold.on{box-shadow:0 0 0 5px #ffd27a,0 3px 0 6px #333}
-#urg{width:88px;height:88px;border-radius:50%;background:radial-gradient(#e33 55%,#8c1010);color:#fff;font:700 11px/1.1 var(--mono);border:7px solid var(--jaune);box-shadow:0 4px 0 #000}
-#urg[aria-pressed=true]{transform:translateY(3px);box-shadow:0 1px 0 #000;background:radial-gradient(#b11 55%,#600)}
-.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-#blocs{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}@media(min-width:560px){#blocs{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.k{position:relative;background:#f6f6f2;color:#16191c;border-radius:6px;min-height:52px;font:700 13px/1.05 var(--mono);box-shadow:0 3px 0 #7b8186,inset 0 0 0 1px #9ba1a6;padding:3px 2px}
-.k small{display:block;font:500 11px/1.1 "Barlow Semi Condensed",sans-serif;color:#555c63;margin-top:2px}
-.k::after{content:"";position:absolute;top:4px;right:5px;width:7px;height:7px;border-radius:50%;background:#b9bdbf}
-.k.sans::after{display:none}
-.k[aria-pressed=true]::after{background:#2fd06e;box-shadow:0 0 5px #2fd06e}.k[aria-pressed=true]{background:#fff8d6}
-.k.rouge{background:#c0271c;color:#fff}.k.rouge small{color:#ffd9d4}.k.vert{background:#1d8f47;color:#fff}.k.vert small{color:#d6f5e1}.k.vide{visibility:hidden}
-#axes .k{font-size:20px;min-height:56px}
-#lampes{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
-.led{display:inline-grid;place-items:center;min-width:34px;height:26px;border:2px solid #7d8489;border-radius:13px;font:700 12px var(--mono);color:#4a5158;padding:0 8px}.led.on{background:#2fd06e;border-color:#1c9c50;color:#06220f}.led.al{background:#ff4b3a;border-color:#c3271b;color:#fff}
-#ovr{font:700 13px var(--mono);color:#1f2a33;background:#eef0ec;border:1px solid #a8aeb2;border-radius:6px;padding:4px 8px}
-.mpg{background:#1c1e20;color:#eee;border-radius:18px;padding:10px;display:grid;gap:6px;justify-items:center;max-width:420px}
-.mpg .titreP{color:#c3c9cf}#mpgTxt{font:700 13px var(--mono);color:#ffe9a0}
-#roue{width:min(190px,60vw);height:auto;aspect-ratio:1;touch-action:none;cursor:grab;display:block}
-.mpg .rang{width:100%}.mpg .rang .k{flex:1}
+/* Commande 980TDc : écran et clavier d'après la photo (docs/photos), sans logo */
+#unite{background:#3f4547;border-radius:8px;padding:8px 10px 12px;display:grid;gap:10px 14px;box-shadow:inset 0 0 0 2px #2b3032,0 4px 10px #0005}
+#plaque{grid-column:1/-1;justify-self:start;background:#2b3033;color:#ef5a4c;font:italic 700 15px/1.3 Arial,Helvetica,sans-serif;padding:2px 14px;border-radius:2px}
+#ecranBox,#clavBox{background:#2c3134;border-radius:5px;padding:8px;box-shadow:inset 0 0 0 1px #1d2123}
+#clavBox{display:grid;gap:0;align-content:start}
+#leds{display:flex;align-items:flex-end;gap:4px 8px;background:#dcdcd8;border-radius:3px 3px 0 0;padding:5px 8px 3px;font:400 10px/1 Arial,Helvetica,sans-serif;color:#333}
+#leds span{display:grid;justify-items:center;gap:3px;min-width:20px}#leds .sep{flex:1}
+#leds i{width:7px;height:7px;border-radius:50%;background:#8b8f8f}#leds .on i{background:#24d860;box-shadow:0 0 5px #24d860}#leds .al i{background:#ff3b30;box-shadow:0 0 5px #ff3b30}
+#leds .usb{width:30px;height:14px;background:#141414;border-radius:2px;box-shadow:inset 0 0 0 3px #555}
+#clav{display:grid;gap:10px;background:#dcdcd8;padding:6px 8px 10px;border-radius:0 0 3px 3px}
+.kg9{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:7px 5px}
+#clav button{position:relative;background:linear-gradient(#f6f6f3,#dbdbd6);color:#2a2a2a;border-radius:4px;padding:0;min-height:44px;box-shadow:0 0 0 1px #8f9494,0 2px 0 #6f7474;font:400 21px/1 Arial,Helvetica,sans-serif}
+#clav button b{font-weight:400}#clav button i{position:absolute;right:4px;bottom:3px;font:400 10px/1 Arial,Helvetica,sans-serif;font-style:normal}
+#clav .tx{font-size:9px;line-height:1.2;letter-spacing:-.2px}#clav .rs{background:linear-gradient(#83c4f2,#5aa6e0);font-size:11px}
+#clav .ic{width:24px;height:16px;fill:none;stroke:#333;stroke-width:1.4;stroke-linejoin:round}
+#clav .pages button{min-height:36px;font-size:8px;letter-spacing:-.4px;overflow:hidden}
+#clav [aria-pressed=true]{box-shadow:0 0 0 2px #d79b00,0 2px 0 #6f7474}#clav button:disabled{opacity:1}
+@container (min-width:720px){#unite{grid-template-columns:minmax(0,1fr) minmax(340px,1fr)}}
+/* Pupitre : dessin de 1200 × 455 mis à l'échelle de la largeur disponible */
+#op{background:#e3e3df;padding:10px 10px 16px;display:grid;gap:8px;align-content:start}
+#opTete{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:space-between}
+#opInfo{font:700 12px/1.3 var(--mono);color:#1f2a33}#zoomP{min-height:36px;font-size:14px;background:#fff;color:#111}
+#opIn{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start}
+#opWrap{flex:1 1 640px;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;padding-bottom:4px}
+#opTaille{position:relative}#pan{position:absolute;inset:0}
+.grp{position:absolute;overflow:hidden;transform-origin:0 0}.inn{position:absolute;width:1200px;height:455px}.inn>svg{position:absolute;left:0;top:0;width:1200px;height:455px}
+#pan button{position:absolute;padding:0;min-height:0}#pan button:disabled,#mpg button:disabled{opacity:1}
+.kg{background:linear-gradient(#f7f7f4,#dcdbd6);color:#2b2b2b;border-radius:4px;box-shadow:0 0 0 1px #7c8282,0 2px 0 #5b6161;display:grid;place-items:center;align-content:center;gap:1px;font:400 8.5px/1.05 Arial,Helvetica,sans-serif;text-align:center}
+.kg .ic{width:24px;height:16px;fill:none;stroke:#333;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round}
+#pan .kg.sk{font:400 17px/1 Arial,Helvetica,sans-serif}.kg .gros{font-size:15px}
+#pan .kg.vert{background:linear-gradient(#45c96f,#28a452);color:#0b2a14}#pan .kg.jaune{background:linear-gradient(#f7e640,#e2ca10)}
+.kg::before{content:"";position:absolute;left:4px;top:4px;width:5px;height:5px;border-radius:50%;background:#b5b8b8}
+.kg.sk::before,#pan .kg:disabled::before{display:none}
+.kg[aria-pressed=true]::before{background:#1fd35d;box-shadow:0 0 6px 1px #1fd35d}#start.on::before{background:#1fd35d;box-shadow:0 0 6px 1px #1fd35d}#hold.on::before{background:#ff9a00;box-shadow:0 0 6px 1px #ff9a00}
+.kg .pas{display:flex;align-items:center;gap:1px;font-size:9px}.kg .pas .ic{width:14px;height:10px}
+#pan .seg7{position:absolute;background:#3a3d3e;border-radius:3px;display:grid;justify-items:center;align-content:center;gap:2px;box-shadow:0 0 0 1px #7c8282}
+#pan .seg7 small{font:400 6.5px/1 Arial,sans-serif;color:#f2f2f2}#pan .seg7 b{background:#2a0705;color:#ff3b2f;font:700 18px/1 var(--mono);padding:2px 4px;letter-spacing:2px}
+#urg{border-radius:50%;background:radial-gradient(circle at 42% 36%,#f08a74,#da5a43 45%,#b13a27 80%);box-shadow:0 0 0 10px #a8301f,0 8px 0 10px #5a160d}
+#urg[aria-pressed=true]{transform:translateY(5px);box-shadow:0 0 0 10px #8c2618,0 3px 0 10px #5a160d;background:radial-gradient(circle at 42% 36%,#d0664f,#b94430 50%,#882a1b)}
+.lum{border-radius:50%;background:radial-gradient(#eef1f2 55%,#9ea4a8);box-shadow:0 0 0 4px #22272a,0 5px 0 4px #000}
+.lum i{position:absolute;inset:13px;border-radius:50%}
+.lum.rouge i{background:radial-gradient(circle at 40% 35%,#ff7a6c,#d1231a 60%,#8e140f)}.lum.vert i{background:radial-gradient(circle at 40% 35%,#45e6b8,#0f9c79 60%,#06634c)}
+.lum.allume.vert i{box-shadow:0 0 20px 8px #3dffc0}.lum.allume.rouge i{box-shadow:0 0 20px 8px #ff6a5a}
+#mpg{position:relative;width:220px;height:300px;flex:none}#mpg>svg.fond{position:absolute;left:0;top:0}
+#roue{position:absolute;left:20px;top:72px;width:180px;height:180px;touch-action:none;cursor:grab}
+#mpg button{position:absolute;width:44px;height:44px;min-height:0;padding:0;background:transparent;box-shadow:none;color:#eee;font:400 30px/1 Arial,sans-serif}#hMoins{left:12px;top:248px}#hPlus{left:164px;top:248px}
 small{font-size:14px;color:var(--doux)}
 #atelier h2{font-size:20px;margin:4px 0 8px}#atelier h3{font-size:17px;margin:14px 0 4px}
 .onglets{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px}.onglets button{background:#dedbd2}.onglets button[aria-selected=true]{background:#16202a;color:#fff}
@@ -88,28 +104,18 @@ small{font-size:14px;color:var(--doux)}
 <div id="vues"><button data-c="machine">Machine</button><button data-c="piece">Pièce</button><button data-c="outil">Outil</button><button data-c="dessus">Dessus</button><button id="vTraj" aria-pressed="true">Trajet</button><button id="vMes" aria-pressed="false" aria-label="Pied à coulisse">Mesure</button><button id="vVit" title="Vitesse de simulation">×1</button></div></section>
 
 <section id="cn" aria-label="Commande numérique">
-<div id="ecran" class="eteint" tabindex="0" aria-label="Écran de la commande (le clavier de l’ordinateur peut écrire ici)"><div id="eTete"><span id="eTitre"></span><span id="eProg"></span></div><div id="page"></div>
+<div id="unite"><div id="plaque">980TDc</div>
+<div id="ecranBox"><div id="ecran" class="eteint" tabindex="0" aria-label="Écran de la commande (le clavier de l’ordinateur peut écrire ici)"><div id="eTete"><span id="eTitre"></span><span id="eProg"></span></div><div id="page"></div>
 <div id="msgBox" role="status"></div>
 <div id="kin"><span>&gt;</span><input id="buf" aria-label="Zone de saisie" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40"></div>
-<div id="onglets"></div><div id="eBas"><span id="bMode"></span><span id="bEtat"></span></div></div>
-<div id="clav"></div>
+<div id="eBas"><span id="bMode"></span><span id="bEtat"></span></div><div id="sLab"></div></div></div>
+<div id="clavBox"><div id="leds"></div><div id="clav"></div></div></div>
 </section>
 
 <section id="op" aria-label="Pupitre opérateur">
-<div class="rang" id="tete">
-<div><p class="titreP">Power</p><div class="rang"><button class="rond vert" id="on" aria-label="Mise sous tension">ON<br>I</button><button class="rond rougeF noir" id="off" aria-label="Mise hors tension">OFF<br>O</button></div></div>
-<button id="urg" aria-pressed="true" aria-label="Arrêt d’urgence">EMERGENCY<br>STOP</button>
-<div><p class="titreP">Cycle</p><div class="rang"><button class="rond vert" id="start" aria-label="Départ cycle">CYCLE<br>START</button><button class="rond jaun" id="hold" aria-label="Arrêt d’avance">FEED<br>HOLD</button></div></div>
-</div>
-<div><p class="titreP">Modes</p><div class="g4" id="modes"></div></div>
-<div id="lampes"></div>
-<div id="blocs"><div><p class="titreP">Axes (tourelle avant)</p><div class="g3" id="axes"></div></div><div><p class="titreP">Fonctions</p><div class="g3" id="fonc"></div></div></div>
-<div><p class="titreP">Pas de manivelle / rapide</p><div class="g4" id="incr"></div></div>
-<div><p class="titreP">Corrections</p><div class="g4" id="corr"></div><p id="ovr" style="margin:6px 0 0"></p></div>
-<div><p class="titreP">Broche, arrosage, tourelle</p><div class="g3" id="aux"></div></div>
-<div class="mpg"><p class="titreP">Manivelle (MPG)</p><span id="mpgTxt"></span>
-<svg id="roue" viewBox="-80 -80 160 160" role="slider" aria-label="Manivelle : sens horaire = +" tabindex="0"></svg>
-<div class="rang"><button class="k sans" id="hMoins">− 1 cran</button><button class="k sans" id="hPlus">+ 1 cran</button></div></div>
+<div id="opTete"><span id="opInfo" aria-live="polite"></span></div>
+<div id="opIn"><div id="opWrap"><div id="opTaille"><div id="pan"></div></div></div>
+<div id="mpg" aria-label="Manivelle (MPG)"></div></div>
 </section>
 
 <section id="atelier" aria-label="Atelier">
@@ -1236,7 +1242,7 @@ const R = {
   on: false, urg: true, mode: 'EDIT', page: 'POS', sous: { POS: 0, PRG: 'PROG', OFT: 'GEOM', ALM: 'AL', SET: 0, PAR: 0, DGN: 0, GRA: 0 },
   etat: 'repos', pos: C.allumage.slice(), ref: [false, true, false], zeroOn: C.allumage.slice(), rel: [0, 0, 0],
   tool: TUR[0], broche: 0, S: 0, arros: false, lub: false, F: 0, modal: modalVide(), alarmes: [], histo: [], warn: [], msg: '',
-  sbk: false, bdt: false, ops: false, drn: false, mlk: false, mst: false, ins: true, ovr: 10, rov: 1, sov: 100, hAxe: 0, hMul: 0.01,
+  sbk: false, bdt: false, ops: false, drn: false, mlk: false, mst: false, ins: true, hyd: false, ovr: 10, rov: 1, sov: 100, hAxe: 0, hMul: 0.01,
   ev: null, i: 0, l: 0, dw: 0, idx: 0, mdi: false, ligne: -1, temps: 0, jog: 0, axe: 0, rapide: false, retour: -1, vit: 1, virt: null,
   ofsCur: 1, setCur: 0, dirCur: 0, tAng: 0, bAng: 0, copeau: 0
 };
@@ -1383,7 +1389,7 @@ function depart() {
   if (R.mode !== 'AUTO' && R.mode !== 'MDI') return msg('CYCLE START : mode AUTO (programme) ou MDI.');
   if (!R.ref[0] || !R.ref[2]) return alarme('ZRN', 'Retour à l’origine machine non effectué : mode MACHINE ZERO, puis +X et +Z');
   let r; R.mdi = R.mode === 'MDI';
-  if (R.mdi) { const t = mdiTx.texte; if (!t.trim()) return msg('Écran PRG en MDI : tapez par exemple M03 S600, puis CYCLE START.'); r = CNC.interpret(t, opts({ mdi: true })); }
+  if (R.mdi) { const t = mdiTx.texte; if (!t.trim()) return msg('Écran PROGRAM en MDI : tapez par exemple M03 S600, puis CYCLE START.'); r = CNC.interpret(t, opts({ mdi: true })); }
   else { if (!D.progs[D.cur]) return msg('Aucun programme sélectionné.'); r = CNC.interpret(VMC.aLancer(D.progs, D.cur, tx.l), opts()); }
   Object.assign(R, { ev: r.ev, i: 0, l: 0, dw: 0, idx: 0, warn: r.warn, fin: r.alarm, finEtat: r.etat, etat: 'marche', virt: R.mlk ? R.pos.slice() : null, eteindre: false });
   if (!R.mdi) R.temps = 0;
@@ -1459,7 +1465,7 @@ const modaux = () => { const m = R.modal, g = x => 'G' + String(x).padStart(2, '
 function pagePRG() {
   if (R.sous.PRG === 'DIR') { const ks = Object.keys(D.progs).sort(); return `<div class="tit">PROGRAM DIRECTORY   ${ks.length} / 384</div><table><tr><th>O NO.</th><th style="text-align:left">COMMENT</th><th>LINES</th></tr>${ks.map((k, i) => `<tr data-o="${k}" class="${i === R.dirCur ? 'cur' : ''}"><td>O${k}${k === D.cur ? ' *' : ''}</td><td style="text-align:left">${esc(VMC.nomProg(D.progs[k]).slice(0, 22))}</td><td>${D.progs[k].split('\n').length}</td></tr>`).join('')}</table><p class="jau" style="margin-top:6px">Ouvrir : ↑ ↓ puis INPUT, ou tapez O0005 puis INPUT (crée le programme s’il n’existe pas).</p>`; }
   if (R.mode === 'MDI') { const exe = R.mdi && enMarche() ? R.ligne : -1; return `<div class="tit">MDI ${R.ins ? 'INS' : 'ALT'}</div>${listing(mdiTx, exe, exe < 0)}<p style="margin-top:6px">${modaux()}</p><pre>${XZ(absAff())}</pre>`; }
-  if (!D.progs[D.cur]) return '<p>Aucun programme. Écran PRG → DIR : tapez O0001 puis INPUT.</p>';
+  if (!D.progs[D.cur]) return '<p>Aucun programme. PROGRAM puis F2 (DIR) : tapez O0001 puis DATA INPUT.</p>';
   const exe = !R.mdi && enMarche() ? R.ligne : -1, ed = R.mode === 'EDIT';
   return (ed ? `<div class="tit">EDIT ${R.ins ? 'INS' : 'ALT'}${D.prot ? '   PROTÉGÉ' : ''}</div>` : '') + listing(tx, exe, exe < 0) + (ed ? '' : `<p style="margin-top:6px">${modaux()}</p>`);
 }
@@ -1501,7 +1507,7 @@ function ecran() {
   const [nom, sp] = PAGES[R.page], sv = R.sous[R.page], si = typeof sv === 'number' ? sv : sp.indexOf(sv);
   $('eTitre').textContent = nom + (sp.length > 1 ? ' · ' + sp[si] : ''); $('eProg').textContent = (R.mode === 'MDI' ? 'O0000' : 'O' + (D.cur || '----')) + ' N' + String(R.modal.n || 0).padStart(4, '0');
   el.innerHTML = { POS: pagePOS, PRG: pagePRG, OFT: pageOFT, ALM: pageALM, SET: pageSET, PAR: pagePAR, DGN: pageDGN, GRA: pageGRA }[R.page]();
-  $('onglets').innerHTML = Object.keys(PAGES).map(p => `<span class="${p === R.page ? 'act' : ''}">${p}</span>`).join('') + (sp.length > 1 ? `<span style="margin-left:auto">${R.page} encore : ${sp[(si + 1) % sp.length]}</span>` : '');
+  $('sLab').innerHTML = `<span data-sk="0">◀</span>${[0, 1, 2, 3, 4].map(j => sp[j] ? `<span data-sk="${j + 1}" class="${j === si ? 'act' : ''}">${sp[j]}</span>` : '<span></span>').join('')}<span data-sk="6">▶</span>`;
   barre();
 }
 function barre() {
@@ -1522,14 +1528,15 @@ function tout() {
   press('#modes [data-m]', b => on && b.dataset.m === R.mode); press('#fonc [data-f], #aux [data-f], #axes [data-f]', b => { const f = ETATS[b.dataset.f]; return on && !!f && f(); });
   press('#incr [data-i]', b => on && (R.mode === 'MPG' ? [0.001, 0.01, 0.1, 1][+b.dataset.i] === R.hMul : +b.dataset.i === R.rov));
   $('urg').setAttribute('aria-pressed', R.urg); $('start').classList.toggle('on', on && R.etat === 'marche'); $('hold').classList.toggle('on', on && R.etat === 'pause');
-  $('lampes').innerHTML = `<span class="titreP">Zéro</span><span class="led ${on && R.ref[0] ? 'on' : ''}">X</span><span class="led ${on && R.ref[2] ? 'on' : ''}">Z</span><span class="titreP">Alarme</span><span class="led ${on && R.alarmes.length ? 'al' : ''}">ALM</span><span class="titreP">Tourelle</span><span class="led ${on ? 'on' : ''}">T${String(R.tool.n).padStart(2, '0')}</span>`;
-  $('ovr').textContent = on ? `FEED ${TOUR.OVR[R.ovr]} % (manuel ${TOUR.JOG[R.ovr]} mm/min) · SPINDLE ${R.sov} % · RAPID ${['F0', '25 %', '50 %', '100 %'][R.rov]}` : '—';
+  $('leds').innerHTML = `${[['X', on && R.ref[0]], ['Y', false], ['Z', on && R.ref[2]], ['4th', false], ['C', false]].map(([a, v]) => `<span class="${v ? 'on' : ''}" title="Retour à l’origine ${a}"><i></i>${a}</span>`).join('')}<span class="sep"></span><span class="${on && R.alarmes.length ? 'al' : ''}"><i></i>ALM</span><span class="${on && !R.alarmes.length ? 'on' : ''}"><i></i>READY</span><span class="${on && R.etat === 'marche' ? 'on' : ''}"><i></i>RUN</span><span class="usb" title="Prise USB (non simulée)"></span>`;
+  $('sTool').textContent = on ? String(R.tool.n).padStart(2, '0') : '  '; $('on').classList.toggle('allume', on); $('off').classList.toggle('allume', !on); $('hydOn').classList.toggle('allume', on && R.hyd); $('hydOff').classList.toggle('allume', on && !R.hyd);
+  $('opInfo').textContent = on ? `FEED ${TOUR.OVR[R.ovr]} % (manuel ${TOUR.JOG[R.ovr]} mm/min) · SPINDLE ${R.sov} % · RAPID ${['F0', '25 %', '50 %', '100 %'][R.rov]}` : '—';
   press('#clav [data-k=INS]', () => on && !R.ins);
-  document.querySelectorAll('#op button:not(#on):not(#urg), #clav button').forEach(b => { if (!b.dataset.keep) b.disabled = !on; });
+  document.querySelectorAll('#op button:not(#on):not(#urg):not(#off), #clav button').forEach(b => { if (!b.dataset.keep) b.disabled = !on; });
   $('vVit').textContent = R.vit ? '×' + R.vit : 'Max'; $('vTraj').setAttribute('aria-pressed', voirTraj); press('#vues [data-c]', b => b.dataset.c === cam.m);
   ecran(); affiche(); guide();
 }
-function mpgTxt() { $('mpgTxt').textContent = R.on ? `Axe ${'XYZ'[R.hAxe]} · ${String(R.hMul).replace('.', ',')} mm/cran${R.hAxe === 0 ? ' (Ø)' : ''}${R.mode === 'MPG' ? '' : ' · mode MPG requis'}` : ''; }
+function mpgTxt() { $('mpg').title = R.on ? `Axe ${'XYZ'[R.hAxe]} · ${String(R.hMul).replace('.', ',')} mm/cran${R.hAxe === 0 ? ' (Ø)' : ''}${R.mode === 'MPG' ? '' : ' · mode MPG requis'}` : ''; }
 
 /* ---------- Clavier ---------- */
 const lit = () => $('buf').value.toUpperCase().trim(), vide = () => { $('buf').value = ''; };
@@ -1550,7 +1557,10 @@ function touche(k) {
   if (PAGES[k]) { if (R.page === k) { const sp = PAGES[k][1], s = R.sous[k]; R.sous[k] = typeof s === 'number' ? (s + 1) % sp.length : sp[(sp.indexOf(s) + 1) % sp.length]; } else R.page = k; return tout(); }
   switch (k) {
     case 'RESET': return reset();
-    case 'INS': R.ins = !R.ins; msg(R.ins ? 'Édition : INS (insertion).' : 'Édition : ALT (remplacement des caractères).'); return tout();
+    case 'OUTPUT': return msg('DATA OUTPUT : envoi de données (USB, liaison série), non simulé.');
+    case 'CHANGE': return msg('CHANGE : touche de bascule d’affichage, non simulée ici.');
+    case 'PLC': return msg('PLC : écran du programme automate, non simulé.');
+    case 'INS': R.ins = !R.ins; msg(R.ins ? 'Édition : INSERT (insertion).' : 'Édition : ALTER (remplacement des caractères).'); return tout();
     case 'CAN': if (E && !v) { if (!garde_ed(E)) return; E.retour(); return apres(E); } $('buf').value = $('buf').value.slice(0, -1); return;
   }
   const mv = { HAUT: -1, BAS: 1, PGHAUT: -8, PGBAS: 8 }[k];
@@ -1559,7 +1569,7 @@ function touche(k) {
     if (k === 'DELETE') { if (!garde_ed(E)) return; E.suppr(); return apres(E); }
     if (k === 'GAUCHE' || k === 'DROITE') { k === 'GAUCHE' ? E.gauche() : E.droite(); return ecran(); }
     if (mv) { if (enMarche()) return; mv > 0 ? E.bas(mv) : E.haut(-mv); return ecran(); }
-    if (k === 'INPUT') return msg(R.mode === 'MDI' ? 'MDI : CYCLE START pour exécuter.' : 'En EDIT, les caractères vont directement dans le programme. Changer de programme : PRG encore (DIR).');
+    if (k === 'INPUT') return msg(R.mode === 'MDI' ? 'MDI : CYCLE START pour exécuter.' : 'En EDIT, les caractères vont directement dans le programme. Changer de programme : PROGRAM puis F2 (DIR).');
   }
   if (R.page === 'PRG' && R.sous.PRG === 'PROG' && R.mode === 'AUTO' && mv && !enMarche()) { mv > 0 ? tx.bas(mv) : tx.haut(-mv); msg('Le cycle partira de la ligne surlignée (RESET : retour au début).'); return ecran(); }
   if (R.page === 'PRG' && R.sous.PRG === 'DIR') return toucheDir(k, v, mv);
@@ -1602,12 +1612,39 @@ function toucheOft(k, v, mv) {
   }
   D.ofs[w][n] = o; vide(); garde(); prevoir(); tout();
 }
-const CAR = [['O', 'N', 'G', 'P', 'Q', 'R'], ['X', 'Z', 'U', 'W', 'I', 'K'], ['F', 'S', 'T', 'M', 'H', 'L'], ['7', '8', '9', '#', '[', ']'], ['4', '5', '6', '=', '+', '*'], ['1', '2', '3', '-', '0', '.']];
-const FN = [[['EOB', 'EOB ;'], ['INS', 'INS/ALT'], ['DELETE', 'DELETE'], ['CAN', 'CAN'], ['INPUT', 'INPUT'], ['RESET', 'RESET', 'rs']], [['POS', 'POS', 'pg'], ['PRG', 'PRG', 'pg'], ['OFT', 'OFT', 'pg'], ['ALM', 'ALM', 'pg'], ['SET', 'SET', 'pg'], ['GRA', 'GRA', 'pg']],
-  [['PAR', 'PAR', 'pg'], ['DGN', 'DGN', 'pg'], ['PGHAUT', 'PAGE ↑'], ['HAUT', '↑'], ['PGBAS', 'PAGE ↓'], null], [null, null, ['GAUCHE', '←'], ['BAS', '↓'], ['DROITE', '→'], null]];
-$('clav').innerHTML = CAR.flat().map(c => `<button data-c="${esc(c)}">${esc(c)}</button>`).join('') + FN.flat().map(k => k ? `<button data-k="${k[0]}" class="fn ${k[2] || ''}">${k[1]}</button>` : '<span></span>').join('');
+// Clavier 9 colonnes relevé sur la photo docs/photos/gsk-980tdc-pupitre.jpg (sans logo).
+// [code ou caractère, inscription principale, inscription du coin, caractères successifs à chaque nouvel appui]
+const ICG = { PGHAUT: 'M5 2h10l4 4v9H5z M8 6h7 M8 9h8 M8 12h8', PGBAS: 'M4 3h16v11H4z M7 6h10 M7 9h10 M7 12h10', HAUT: 'M12 2 5 9h4v5h6V9h4z', BAS: 'M12 15 5 8h4V3h6v5h4z', DROITE: 'M21 8l-7-7v4H4v6h10v4z', GAUCHE: 'M3 8l7-7v4h10v6H10v4z' };
+const icG = k => `<svg class="ic" viewBox="0 0 24 16" aria-hidden="true"><path d="${ICG[k]}"/></svg>`;
+const CLAV = [
+  [['RESET', 'RESET', '', null, 'rs'], ['O', 'O'], ['N', 'N'], ['G', 'G'], ['P', 'P', 'Q', 'PQ'], ['7', '7'], ['8', '8'], ['9', '9'], ['INPUT', 'DATA<br>INPUT', '', null, 'tx']],
+  [['PGHAUT', '', '', null, 'icn'], ['X', 'X'], ['Z', 'Z'], ['U', 'U'], ['W', 'W'], ['4', '4'], ['5', '5'], ['6', '6'], ['OUTPUT', 'DATA<br>OUTPUT', '', null, 'tx']],
+  [['PGBAS', '', '', null, 'icn'], ['H', 'H', 'Y', 'HY'], ['F', 'F', 'E', 'FE'], ['R', 'R', 'V', 'RV'], ['L', 'L', 'D', 'LD'], ['1', '1'], ['2', '2'], ['3', '3'], ['CHANGE', 'CHANGE', '', null, 'tx']],
+  [['HAUT', '', '', null, 'icn'], ['DROITE', '', '', null, 'icn'], ['I', 'I', 'A', 'IA'], ['J', 'J', 'B', 'JB'], ['K', 'K', 'C', 'KC'], ['-', '−', '+ ⎵', '-+ '], ['0', '0'], ['.', '.', '&lt;&gt;', '.<>'], ['/', '/', '* #', '/*#']],
+  [['BAS', '', '', null, 'icn'], ['GAUCHE', '', '', null, 'icn'], ['M', 'M', '[', 'M['], ['S', 'S', ']', 'S]'], ['T', 'T', '=', 'T='], ['EOB', 'EOB', '', null, 'tx'], ['INS', 'INSERT<br>ALTER', '', null, 'tx'], ['DELETE', 'DELETE', '', null, 'tx'], ['CAN', 'CANCEL', '', null, 'tx']]];
+const PAGEK = [['POS', 'POSITION'], ['PRG', 'PROGRAM'], ['OFT', 'OFFSET'], ['ALM', 'ALARM'], ['SET', 'SETTING'], ['PAR', 'PARAMETER'], ['DGN', 'DIAGNOSIS'], ['GRA', 'GRAPH'], ['PLC', 'PLC']];
+const NOMK = { RESET: 'RESET', INPUT: 'DATA INPUT', OUTPUT: 'DATA OUTPUT', CHANGE: 'CHANGE', PGHAUT: 'Page précédente', PGBAS: 'Page suivante', HAUT: 'Curseur haut', BAS: 'Curseur bas', DROITE: 'Curseur droite', GAUCHE: 'Curseur gauche', EOB: 'EOB fin de bloc', INS: 'INSERT / ALTER', DELETE: 'DELETE', CAN: 'CANCEL' };
+$('clav').innerHTML = `<div class="kg9">${CLAV.flat().map(([k, t, c, suite, cl]) => suite !== undefined && suite !== null || !NOMK[k]
+  ? `<button data-c="${esc(k)}" data-suite="${esc(suite || k)}" aria-label="${esc(k === '-' ? 'moins' : k)}${suite ? ', appuyer encore : ' + esc(suite.slice(1).replace(' ', 'espace').split('').join(' puis ')) : ''}"><b>${t}</b>${c ? `<i>${c}</i>` : ''}</button>`
+  : `<button data-k="${k}" class="${cl || ''}" aria-label="${NOMK[k]}">${cl === 'icn' ? icG(k) : t}</button>`).join('')}</div>
+<div class="kg9 pages">${PAGEK.map(([k, t]) => `<button data-k="${k}" class="tx">${t}</button>`).join('')}</div>`;
+// Touches à deux ou trois caractères : un nouvel appui rapide sur la même touche remplace le caractère par le suivant
+let dernier = { b: null, t: 0, i: 0 };
+function tapeK(b) {
+  const suite = b.dataset.suite, now = performance.now();
+  if (suite.length > 1 && dernier.b === b && now - dernier.t < 1200) { dernier.i = (dernier.i + 1) % suite.length; dernier.t = now; return remplace(suite[dernier.i]); }
+  dernier = { b, t: now, i: 0 }; tape(suite[0]);
+}
+function remplace(c) {
+  if (!R.on) return; const E = editeur();
+  if (E) { if (!garde_ed(E)) return; E.retour(); E.tape(c, false); return apres(E); }
+  const b = $('buf'); b.value = b.value.slice(0, -1) + c;
+}
 const clic = (id, f) => $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled) f(b); });
-clic('clav', b => b.dataset.c !== undefined ? tape(b.dataset.c) : touche(b.dataset.k));
+clic('clav', b => b.dataset.c !== undefined ? tapeK(b) : touche(b.dataset.k));
+$('sLab').addEventListener('click', e => { const t = e.target.closest('[data-sk]'); if (t) softG(+t.dataset.sk); });
+// Touches logicielles ◀ F1…F5 ▶ : choix de la sous-page de l'écran affiché
+function softG(i) { if (!R.on) return; const sp = PAGES[R.page][1], sv = R.sous[R.page], si = typeof sv === 'number' ? sv : sp.indexOf(sv), j = i === 0 ? si - 1 : i === 6 ? si + 1 : i - 1; if (j < 0 || j >= sp.length) return; R.sous[R.page] = typeof sv === 'number' ? j : sp[j]; tout(); }
 $('buf').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); touche('INPUT'); } });
 $('ecran').addEventListener('keydown', e => {
   if (e.target !== $('ecran') || e.ctrlKey || e.metaKey || e.altKey) return; const k = e.key, K = { Enter: editeur() ? 'EOB' : 'INPUT', Backspace: 'CAN', Delete: 'DELETE', ArrowUp: 'HAUT', ArrowDown: 'BAS', ArrowLeft: 'GAUCHE', ArrowRight: 'DROITE', PageUp: 'PGHAUT', PageDown: 'PGBAS', Insert: 'INS' }[k];
@@ -1618,17 +1655,73 @@ $('page').addEventListener('click', e => { const s = e.target.closest('[data-l],
   if (s.dataset.r !== undefined) { if (R.page === 'OFT') R.ofsCur = +s.dataset.r; if (R.page === 'SET') R.setCur = +s.dataset.r; ecran(); } });
 
 /* ---------- Pupitre ---------- */
-$('modes').innerHTML = MODES.map(([m, t, a]) => `<button class="k" data-m="${m}">${t}<small>${a}</small></button>`).join('');
-clic('modes', b => mode(b.dataset.m));
+/* ---------- Pupitre opérateur du 980TDc ----------
+   Dessin de 1200 × 455 relevé sur la photo docs/photos/gsk-980tdc-pupitre.jpg : touches logicielles, modes, fonctions,
+   axes, broche et avances, puis bande du bas (arrêt d'urgence et deux paires de boutons rouge et vert). Sans logo. */
+const GR = [{ id: 'pA', x: 0, y: 0, w: 614, h: 200 }, { id: 'pB', x: 614, y: 0, w: 586, h: 200 }, { id: 'pC', x: 0, y: 222, w: 1200, h: 233, wn: 900 }];
+const PW = 1200, PH = 455, at = (x, y, w, h) => `left:${x - w / 2}px;top:${y - h / 2}px;width:${w}px;height:${h}px`;
+// Pictogrammes simplifiés (viewBox 24 × 16, trait sombre)
+const ICP = { EDIT: 'M3 2h18v12H3z M8 12l1-3 6-6 2 2-6 6z', AUTO: 'M12 3a5 5 0 1 1-5 5 M7 3v5h5 M12 6a2 2 0 1 0 .1 0', MDI: 'M4 2h12v12H4z M7 5h6v6H7z M18 6l3 2-3 2', REF: 'M12 2v12 M6 8h12 M12 8m-3 0a3 3 0 1 0 6 0a3 3 0 1 0-6 0 M2 14l3-3',
+  MPG: 'M12 8m-6 0a6 6 0 1 0 12 0a6 6 0 1 0-12 0 M12 8m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0', JOG: 'M5 12c0-5 2-8 5-8s2 4 5 4 4-2 6 0 M5 12h14', PZR: 'M2 8h8 M7 5l3 3-3 3 M17 8m-4 0a4 4 0 1 0 8 0a4 4 0 1 0-8 0 M17 4v8 M13 8h8', TRIAL: 'M8 8m-5 0a5 5 0 1 0 10 0a5 5 0 1 0-10 0 M15 3h7 M15 7h7 M15 11h5',
+  sbk: 'M3 3h9v10H3z M14 8h7 M18 5l3 3-3 3', bdt: 'M3 3h9v10H3z M4 12l7-8 M14 8h7 M18 5l3 3-3 3', mlk: 'M3 3h7v10H3z M5 6l3 4 M8 6l-3 4 M12 8h8 M17 5l3 3-3 3', mst: 'M4 13l4-9 M8 13l4-9 M14 4h7v9h-7z', drn: 'M2 8c2-4 4-4 6 0s4 4 6 0 M15 8h6 M18 5l3 3-3 3', ops: 'M3 3h11v10H3z M8.5 8m-2.5 0a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0 M16 8h5',
+  pas: 'M2 12h4V4h4v8h4', cool: 'M3 3h7v4H3z M10 4h6l2 3 M18 9l-1 3 M20 10l-1 3 M16 10l-1 3', lub: 'M12 2c3 4 5 6 5 9a5 5 0 0 1-10 0c0-3 2-5 5-9z', tool: 'M8 8m-5 0a5 5 0 1 0 10 0a5 5 0 1 0-10 0 M8 3v10 M3 8h10 M15 3l6 6 M15 13l6-6',
+  broche: 'M2 4h8v8H2z M10 6h4v4h-4', bro2: 'M1 5h6v6H1z M7 6.5h3v3H7', ond2: 'M1 7l1.5-3 1.5 3 1.5-3 1.5 3 1.5-3 1.5 3', ori: 'M12 8m-6 0a6 6 0 1 0 12 0a6 6 0 1 0-12 0 M12 2v6', onde: 'M2 6l2-4 2 4 2-4 2 4 2-4 2 4', start: 'M4 3h16v10H4z M8 3v10 M16 3v10 M10 8h4 M12 6l2 2-2 2', hold: 'M4 4h16l-8 9z M10 6h4',
+  fleche: 'M12 2 6 8h4v6h4V8h4z', tourne: 'M18 8a6 6 0 1 1-2-4.5 M18 2v4h-4' };
+const icP = (k, extra = '') => ICP[k] ? `<svg class="ic" viewBox="0 0 24 16" aria-hidden="true"><path d="${ICP[k]}"/>${extra}</svg>` : '';
+const MODEK = [['EDIT', 'EDIT'], ['AUTO', 'AUTO'], ['MDI', 'MDI'], ['REF', 'MACHINE<br>ZERO'], ['MPG', 'MPG'], ['JOG', 'MANUAL'], ['PZR', 'PROGRAM<br>ZERO'], ['TRIAL', 'MPG<br>TRIAL CUT']];
+const FONC = [['sbk', 'SINGLE', 'bloc à bloc'], ['bdt', 'SKIP', 'saut des blocs /'], ['mlk', 'MACHINE<br>LOCK', 'axes bloqués'], ['mst', 'M.S.T LOCK', 'M S T ignorés'], ['drn', 'DRY', 'essai à vide'], ['ops', 'OPTIONAL<br>STOP', 'arrêt sur M01']];
+const INCR = [['X1', 'F0'], ['X10', '25%'], ['X100', '50%'], ['X1000', '100%']];
+// Droite : [code, inscription, pictogramme, aide] en 3 rangées de 5 ; null = emplacement vide
+const DROITE = [[['cool', 'COOLING', 'cool', 'arrosage'], ['cw', 'S. CW', 'broche', 'broche sens horaire (M03)'], ['s+', 'S. OVERRIDE', 'bro2', 'broche +10 %', '%+'], ['f+', 'F. OVERRIDE', 'ond2', 'avance + 10 %', '%+'], ['start', 'CYCLE START', 'start', 'départ cycle']],
+  [['lub', 'LUBRICATING', 'lub', 'graissage'], ['stp', 'S. STOP', 'broche', 'arrêt broche'], ['ori', 'ORIENTATION', 'ori', 'orientation broche'], ['f100', 'F. OVERRIDE', 'ond2', 'avance 100 %', '100%'], null],
+  [['tool', 'T. CHANGE', 'tool', 'tourelle au poste suivant'], ['ccw', 'S. CCW', 'broche', 'broche sens anti-horaire (M04)'], ['s-', 'S. OVERRIDE', 'bro2', 'broche −10 %', '%−'], ['f-', 'F. OVERRIDE', 'ond2', 'avance −10 %', '%−'], ['hold', 'FEED HOLD', 'hold', 'arrêt d’avance']]];
+// Axes 4 × 3 : [inscription, petit texte, axe, sens, rotation de la flèche] ; vue de l'opérateur, tourelle avant
+const AXES = [[['↖', '@Y', -1, 0, -45], ['−X', '@X', 0, -1, 0], ['↗', '@4th', -1, 0, 45], ['↻', '@C', -1, 0, 'c']], [['−Z', '@Z', 2, -1, -90], ['RAPID', '', 'R'], ['+Z', '', 2, 1, 90], ['C/S', '', -1, 0, 'cs']], [['↙', '', -1, 0, -135], ['+X', '', 0, 1, 180], ['↘', '', -1, 0, 135], ['↺', '', -1, 0, 'cc']]];
+{
+  const X10 = [48, 105, 163, 221, 279, 338, 396, 455, 514, 573];
+const FOND = `<svg viewBox="0 0 1200 455"><rect width="1200" height="455" fill="#e3e3df"/><rect x="2" y="0" width="1196" height="200" rx="6" fill="#3f4547"/><rect x="12" y="8" width="606" height="184" rx="4" fill="#c8cbc8"/>
+    <rect x="626" y="8" width="230" height="184" rx="4" fill="#c8cbc8"/><rect x="866" y="8" width="326" height="184" rx="4" fill="#c8cbc8"/><rect x="0" y="222" width="1200" height="233" rx="6" fill="#3b4043"/><rect x="18" y="236" width="1150" height="205" rx="4" fill="#33383b"/>
+    ${[[14, 232], [1186, 232], [14, 445], [1186, 445]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4" fill="#c9ccce"/>`).join('')}</svg>`;
+  let hA = '', hB = '', hC = '';
+  hA += `<div id="softP">${['◀', 'F1', 'F2', 'F3', 'F4', 'F5', '▶'].map((t, i) => `<button class="kg sk" data-sk="${i}" style="${at([67, 143, 222, 302, 382, 462, 538][i], 30, 56, 36)}" aria-label="${i === 0 ? 'Touche logicielle gauche' : i === 6 ? 'Touche logicielle droite' : 'Touche logicielle ' + t}">${t}</button>`).join('')}</div>`;
+  hA += `<span class="seg7" style="${at(X10[0], 90, 52, 50)}"><small>GEAR/TOOL NO.</small><b id="sTool"></b></span>`;
+  hA += `<div id="modes">${MODEK.map(([m, t], i) => `<button class="kg" data-m="${m}" style="${at(X10[i + 1], 90, 54, 50)}" aria-label="Mode ${t.replace('<br>', ' ')}">${icP(m)}<span>${t}</span></button>`).join('')}<button class="kg" disabled data-keep="1" style="${at(X10[9], 90, 54, 50)}" aria-label="Touche sans inscription"></button></div>`;
+  hA += `<div id="fonc">${FONC.map(([f, t, a], i) => `<button class="kg" data-f="${f}" style="${at(X10[i], 146, 54, 50)}" aria-label="${t.replace('<br>', ' ')} : ${a}">${icP(f)}<span>${t}</span></button>`).join('')}</div>`;
+  hA += `<div id="incr">${INCR.map(([a, b], i) => `<button class="kg" data-i="${i}" style="${at(X10[i + 6], 146, 54, 50)}" aria-label="${a}, rapide ${b}"><span class="pas">${icP('pas')}${a}</span><span class="pas">${icP('onde')}${b}</span></button>`).join('')}</div>`;
+  hB += `<div id="axes">${AXES.flat().map(([t, p, a, s, r], i) => { const x = [645, 704, 764, 824][i % 4], y = [35, 92, 148][Math.floor(i / 4)], st = at(x, y, 54, 50);
+    if (a === 'R') return `<button class="kg" data-f="rapide" style="${st}" aria-label="RAPID : rapide en manuel">${icP('onde')}<span>RAPID</span></button>`;
+    if (a < 0) return `<button class="kg" data-x="${t}" style="${st}" aria-label="${t === 'C/S' ? 'C/S' : 'Axe ' + (p || t) + ' absent'}">${typeof r === 'number' ? `<svg class="ic" viewBox="0 0 24 16" aria-hidden="true"><path d="${ICP.fleche}" transform="rotate(${r} 12 8)"/></svg>` : r === 'cs' ? '<span class="gros">C/S</span>' : `<svg class="ic" viewBox="0 0 24 16" aria-hidden="true"><path d="${ICP.tourne}" ${r === 'cc' ? 'transform="matrix(-1 0 0 1 24 0)"' : ''}/></svg>`}${p ? `<span>${p}</span>` : ''}</button>`;
+    return `<button class="kg" data-a="${a}" data-s="${s}" style="${st}" aria-label="Axe ${t}"><svg class="ic" viewBox="0 0 24 16" aria-hidden="true"><path d="${ICP.fleche}" transform="rotate(${r} 12 8)"/></svg>${p ? `<span>${p}</span>` : ''}</button>`; }).join('')}</div>`;
+  hB += `<div id="aux">${DROITE.flat().map((k, i) => { if (!k) return ''; const [f, t, ic, a, suf] = k, x = [898, 958, 1018, 1078, 1153][i % 5], y = [35, 92, 148][Math.floor(i / 5)];
+    if (f === 'start' || f === 'hold') return `<button class="kg ${f === 'start' ? 'vert' : 'jaune'}" id="${f}" style="${at(x, y, 58, 50)}" aria-label="${t} : ${a}">${icP(ic)}<span>${t}</span></button>`;
+    return `<button class="kg" ${/^[sf][+\-1]/.test(f) ? `data-o="${f}"` : `data-f="${f}"`} style="${at(x, y, 54, 50)}" aria-label="${t}${suf ? ' ' + suf : ''} : ${a}">${icP(ic, suf ? `<text x="24" y="12" text-anchor="end" style="font:700 9px Arial;fill:#333;stroke:none">${suf}</text>` : '')}<span>${t}</span></button>`; }).join('')}</div>`;
+  // Bande du bas : arrêt d'urgence, puis rouge / vert (commande) et rouge / vert (groupe hydraulique, supposé)
+  hC += `<button id="urg" style="${at(95, 345, 120, 120)}" aria-pressed="true" aria-label="Arrêt d’urgence"></button>`;
+  hC += `<button class="lum rouge" id="off" style="${at(262, 345, 92, 92)}" aria-label="Arrêt de la commande (bouton rouge)"><i></i></button><button class="lum vert" id="on" style="${at(478, 345, 92, 92)}" aria-label="Mise sous tension de la commande (bouton vert)"><i></i></button>`;
+  hC += `<button class="lum rouge" id="hydOff" style="${at(696, 345, 92, 92)}" aria-label="Arrêt du groupe hydraulique (supposé)"><i></i></button><button class="lum vert" id="hydOn" style="${at(810, 345, 92, 92)}" aria-label="Marche du groupe hydraulique (supposé)"><i></i></button>`;
+  const bande = (g, html) => `<div class="grp" id="${g.id}"><div class="inn" style="left:${-g.x}px;top:${-g.y}px">${FOND}${html}</div></div>`;
+  $('pan').innerHTML = bande(GR[0], hA) + bande(GR[1], hB) + bande(GR[2], hC);
+
+  // Manivelle séparée (boîtier noir accroché au pupitre sur la vue d'ensemble ; non photographiée de près)
+  $('mpg').innerHTML = `<svg class="fond" viewBox="0 0 220 300" width="220" height="300"><rect x="6" y="6" width="208" height="288" rx="22" fill="#151515"/><rect x="16" y="16" width="188" height="44" rx="8" fill="#2a2a2a"/>
+    <text x="110" y="44" text-anchor="middle" style="font:700 13px Arial,sans-serif;fill:#e8e8e8">MPG</text></svg><svg id="roue" viewBox="-100 -100 200 200" role="slider" aria-label="Manivelle : sens horaire = +" tabindex="0"></svg>
+    <button id="hMoins" aria-label="Manivelle, un cran en moins">−</button><button id="hPlus" aria-label="Manivelle, un cran en plus">+</button>`;
+}
+// Écran large : pupitre entier à l'échelle. Écran étroit : les trois bandes l'une sous l'autre, même disposition.
+function echelle() {
+  const w = $('opWrap').clientWidth, large = w / PW >= .6, k = Math.min(1.1, w / PW); let y = 0;
+  GR.forEach(g => { const gw = large ? g.w : g.wn || g.w, s = large ? k : Math.min(1, w / gw), x0 = large ? g.x * k : 0, y0 = large ? g.y * k : y; if (!large) y += g.h * s + 10;
+    $(g.id).style.cssText = `left:${x0}px;top:${y0}px;width:${gw}px;height:${g.h}px;transform:scale(${s})`; });
+  $('opTaille').style.cssText = large ? `width:${PW * k}px;height:${PH * k}px` : `width:${w}px;height:${y}px`;
+}
+addEventListener('resize', echelle); echelle();
+const F1 = v => (+v).toFixed(1);
 function mode(v) {
   if (v === R.mode) return; if (R.etat === 'marche') { R.etat = 'pause'; msg('Changement de mode pendant le cycle : arrêt d’avance.'); }
   R.mode = v; R.jog = 0; R.retour = -1;
   if (R.on) { if (v === 'MDI' || v === 'EDIT' || v === 'AUTO') { R.page = 'PRG'; R.sous.PRG = 'PROG'; } if (MANU.includes(v)) R.page = 'POS'; if (v === 'PZR') msg('PROGRAM ZERO : retour au point fixé par G50. Ce simulateur enseigne la méthode des correcteurs (T0101) : non simulé.'); if (v === 'MPG') msg('MPG : choisissez l’axe avec une touche d’axe (X ou Z), le pas avec X1, X10, X100, puis tournez la manivelle.'); }
   tout();
 }
-// Croix des axes, vue de l'opérateur : −X éloigne l'outil (vers l'axe de broche), +X le rapproche de l'opérateur
-const AXES = [null, ['−X', 0, -1, 'vers l’axe'], null, ['−Z', 2, -1, 'vers le mandrin'], 'R', ['+Z', 2, 1, 'vers la contre-pointe'], null, ['+X', 0, 1, 'vers vous'], null];
-$('axes').innerHTML = AXES.map(a => !a ? '<span></span>' : a === 'R' ? '<button class="k" data-f="rapide" aria-label="Rapide en manuel">RAPID<small>en manuel</small></button>' : `<button class="k sans" data-a="${a[1]}" data-s="${a[2]}" aria-label="Axe ${a[0]}">${a[0]}<small>${a[3]}</small></button>`).join('');
 function axeDown(a, s) {
   if (R.mode === 'MPG') { R.hAxe = a; msg(`Manivelle sur l’axe ${'XYZ'[a]}.`); return tout(); }
   if (!['JOG', 'REF'].includes(R.mode)) return msg(R.mode === 'PZR' ? 'PROGRAM ZERO non simulé : utilisez MACHINE ZERO.' : `Touches d’axe : mode MANUAL, MPG ou MACHINE ZERO (actuellement ${MODES.find(m => m[0] === R.mode)[1]}).`);
@@ -1636,15 +1729,7 @@ function axeDown(a, s) {
   if (R.mode === 'REF') { if (s < 0) return msg('Retour à l’origine : touches +X et +Z.'); if (a === 2 && !R.ref[0]) msg('Conseil : faites d’abord +X pour éloigner la tourelle de la pièce.'); R.retour = a; return tout(); }
   R.axe = a; R.jog = s;
 }
-document.querySelectorAll('#axes [data-a]').forEach(b => { b.addEventListener('pointerdown', e => { if (b.disabled) return; e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch {} axeDown(+b.dataset.a, +b.dataset.s); }); for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(t, () => { if (R.jog) { R.jog = 0; garde(); affiche(); } }); b.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) axeDown(+b.dataset.a, +b.dataset.s); }); b.addEventListener('keyup', () => { R.jog = 0; }); });
-const FONC = [['sbk', 'SINGLE', 'bloc à bloc'], ['bdt', 'SKIP', 'saut de bloc /'], ['ops', 'OPT STOP', 'arrêt M01'], ['mlk', 'MACHINE LOCK', 'axes bloqués'], ['mst', 'M.S.T LOCK', 'M S T ignorés'], ['drn', 'DRY RUN', 'essai à vide']];
-const AUX = [['cw', 'SPINDLE CW', 'broche M03', 'vert'], ['stp', 'SPINDLE STOP', 'arrêt broche', 'rouge'], ['ccw', 'SPINDLE CCW', 'broche M04'], ['cool', 'COOLANT', 'arrosage'], ['lub', 'LUBRICATE', 'graissage'], ['tool', 'TOOL CHANGE', 'poste suivant']];
-const tk = L => L.map(([f, t, a, c]) => `<button class="k ${c || ''}${f === 'tool' ? ' sans' : ''}" data-f="${f}">${t}<small>${a}</small></button>`).join('');
-$('fonc').innerHTML = tk(FONC); $('aux').innerHTML = tk(AUX);
-$('incr').innerHTML = ['X1 · F0', 'X10 · 25%', 'X100 · 50%', 'X1000 · 100%'].map((t, i) => `<button class="k" data-i="${i}">${t.split(' · ')[0]}<small>${t.split(' · ')[1]}</small></button>`).join('');
-$('corr').innerHTML = [['f-', 'FEED −'], ['f+', 'FEED +'], ['s-', 'SPINDLE −'], ['s+', 'SPINDLE +']].map(([c, t]) => `<button class="k sans" data-o="${c}">${t}</button>`).join('');
-clic('incr', b => { const i = +b.dataset.i; if (R.mode === 'MPG') { if (i === 3) return msg('X1000 : seulement en avance pas à pas ; à la manivelle, X100 au maximum.'); R.hMul = [0.001, 0.01, 0.1][i]; } else R.rov = i; tout(); });
-clic('corr', b => { const c = b.dataset.o; if (c === 'f-') R.ovr = Math.max(0, R.ovr - 1); if (c === 'f+') R.ovr = Math.min(15, R.ovr + 1); if (c === 's-') R.sov = Math.max(50, R.sov - 10); if (c === 's+') R.sov = Math.min(120, R.sov + 10); tout(); });
+document.querySelectorAll('#pan [data-a]').forEach(b => { b.addEventListener('pointerdown', e => { if (b.disabled) return; e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch {} axeDown(+b.dataset.a, +b.dataset.s); }); for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(t, () => { if (R.jog) { R.jog = 0; garde(); affiche(); } }); b.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) axeDown(+b.dataset.a, +b.dataset.s); }); b.addEventListener('keyup', () => { R.jog = 0; }); });
 const manuOK = () => { if (pret()) { msg(pret()); return false; } if (!MANU.includes(R.mode)) { msg('Fonction manuelle : mode MANUAL, MPG ou MACHINE ZERO.'); return false; } if (enMarche()) { msg('Programme interrompu : RESET d’abord.'); return false; } return true; };
 function fonction(f) {
   if (!R.on) return;
@@ -1660,14 +1745,25 @@ function fonction(f) {
     default: R[f] = !R[f]; tout();
   }
 }
-clic('fonc', b => fonction(b.dataset.f)); clic('aux', b => fonction(b.dataset.f)); clic('axes', b => { if (b.dataset.f) fonction(b.dataset.f); });
+$('pan').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset;
+  if (d.m) return d.m === 'TRIAL' ? msg('MPG TRIAL CUT : le programme avance au rythme de la manivelle. Non simulé.') : mode(d.m);
+  if (d.sk !== undefined) return softG(+d.sk);
+  if (d.i !== undefined) { const i = +d.i; if (R.mode === 'MPG') { if (i === 3) return msg('X1000 : seulement en avance pas à pas ; à la manivelle, X100 au maximum.'); R.hMul = [0.001, 0.01, 0.1][i]; } else R.rov = i; return tout(); }
+  if (d.o) { const c = d.o; if (c === 'f-') R.ovr = Math.max(0, R.ovr - 1); if (c === 'f+') R.ovr = Math.min(15, R.ovr + 1); if (c === 'f100') R.ovr = TOUR.OVR.indexOf(100); if (c === 's-') R.sov = Math.max(50, R.sov - 10); if (c === 's+') R.sov = Math.min(120, R.sov + 10); return tout(); }
+  if (d.x) return msg(d.x === 'C/S' ? 'C/S : passage broche / axe C, absent sur ce tour.' : 'Axe absent sur ce tour (seulement X et Z).');
+  if (b.id === 'hydOn' || b.id === 'hydOff') { R.hyd = b.id === 'hydOn'; msg(R.hyd ? 'Groupe hydraulique en marche (mandrin et tourelle). Rôle des boutons supposé d’après la photo.' : 'Groupe hydraulique arrêté.'); return tout(); }
+  if (d.f) { if (d.f === 'ori') return msg('ORIENTATION : arrêt de broche orienté, sans usage sur ce tour (non simulé).'); fonction(d.f); } });
 $('start').onclick = depart; $('hold').onclick = () => { if (R.etat === 'marche') { R.etat = 'pause'; msg('FEED HOLD : arrêt d’avance. CYCLE START pour reprendre, RESET pour abandonner.'); tout(); } };
 function eteint() { R.on = false; R.ev = null; R.etat = 'repos'; R.broche = 0; R.arros = false; R.jog = 0; R.retour = -1; R.alarmes = []; R.virt = null; garde(); msg(''); tout(); }
 $('on').onclick = () => { if (R.on) return; R.on = true; R.ref = [false, true, false]; R.zeroOn = R.pos.slice(); R.rel = [0, 0, 0]; R.broche = 0; R.arros = false; R.S = 0; R.modal = { ...modalVide(), d: D.ofsNo || 0 }; R.page = 'POS'; R.sous.POS = 0; reset(); msg('Commande sous tension. Déverrouillez l’arrêt d’urgence puis RESET.'); tout(); };
 $('off').onclick = eteint;
 $('urg').onclick = () => { R.urg = !R.urg; if (R.urg) { R.ev = null; R.etat = 'repos'; R.broche = 0; R.arros = false; R.jog = 0; R.retour = -1; R.virt = null; if (R.on) R.alarmes = [EMG()]; } else if (R.on) msg('Arrêt d’urgence déverrouillé : appuyez sur RESET.'); tout(); };
 $('urg').dataset.keep = 1; $('on').dataset.keep = 1;
-{ const s = $('roue'); s.innerHTML = `<circle r="78" fill="#0d0e0f"/><circle r="64" fill="#1c1e20" stroke="#555"/>${[...Array(100)].map((_, i) => { const a = i * Math.PI / 50, l = i % 10 ? 67 : 62; return `<line x1="${(Math.sin(a) * l).toFixed(1)}" y1="${(-Math.cos(a) * l).toFixed(1)}" x2="${(Math.sin(a) * 75).toFixed(1)}" y2="${(-Math.cos(a) * 75).toFixed(1)}" stroke="#e8e4d8" stroke-width="${i % 10 ? 1 : 2}"/>`; }).join('')}<g id="rG"><circle r="42" fill="#111" stroke="#333"/><circle cx="0" cy="-30" r="9" fill="#2b2e31" stroke="#666"/></g><text x="-58" y="-60" font-size="14" fill="#eee" font-family="sans-serif">−</text><text x="52" y="-60" font-size="14" fill="#eee" font-family="sans-serif">+</text>`;
+// Manivelle : 100 crans par tour, graduée de 0 à 90
+{ const s = $('roue'), P = (a, r) => [Math.sin(a * Math.PI / 180) * r, -Math.cos(a * Math.PI / 180) * r];
+  s.innerHTML = `<circle r="98" fill="#121212"/><g id="rG"><circle r="88" fill="#0b0b0b" stroke="#2a2a2a"/>${[...Array(100)].map((_, i) => { const a = i * 3.6, [x1, y1] = P(a, i % 5 ? 82 : 78), [x2, y2] = P(a, 87); return `<line x1="${F1(x1)}" y1="${F1(y1)}" x2="${F1(x2)}" y2="${F1(y2)}" stroke="#e8e4d8" stroke-width="${i % 5 ? .8 : 1.4}"/>`; }).join('')}
+    ${[...Array(10)].map((_, k) => { const n = k * 10, a = (10 - n) * 3.6, [x, y] = P(a, 69); return `<text x="${F1(x)}" y="${F1(y)}" transform="rotate(${F1(a)} ${F1(x)} ${F1(y)})" text-anchor="middle" dominant-baseline="middle" style="font:700 11px Arial,sans-serif;fill:#e8e4d8">${n}</text>`; }).join('')}
+    <circle r="58" fill="#161616" stroke="#2c2c2c" stroke-width="3"/><circle r="40" fill="#0e0e0e"/><circle cx="-20" cy="52" r="11" fill="#202020" stroke="#444"/><circle cx="-20" cy="52" r="4" fill="#777"/></g>`;
   let ang = null, acc = 0, tot = 0; const angle = e => { const r = s.getBoundingClientRect(); return Math.atan2(e.clientX - r.left - r.width / 2, -(e.clientY - r.top - r.height / 2)); };
   const cran = n => { if (!n || !R.on) return; if (R.mode !== 'MPG') return msg('Manivelle : mode MPG.'); tot += n; $('rG').setAttribute('transform', `rotate(${tot * 3.6})`); manuel(R.hAxe, n * R.hMul, false); };
   s.addEventListener('pointerdown', e => { try { s.setPointerCapture(e.pointerId); } catch {} ang = angle(e); acc = 0; });
@@ -1695,38 +1791,40 @@ function pageBrut() {
 }
 function pageAide() {
   $('o-aide').innerHTML = `<h2>Pupitre et écran</h2><dl style="display:grid;grid-template-columns:minmax(90px,auto) 1fr;gap:6px 12px">${[
-    ['EDIT', 'Édition plein écran : les caractères tapés vont directement dans le programme, à la place du curseur jaune. EOB termine le bloc (nouvelle ligne). INS/ALT : insertion ou remplacement. DELETE efface le caractère du curseur, CAN celui d’avant. Changer de programme : PRG encore (DIR).'],
+    ['EDIT', 'Édition plein écran : les caractères tapés vont directement dans le programme, à la place du curseur jaune. EOB termine le bloc (nouvelle ligne). INSERT/ALTER : insertion ou remplacement. DELETE efface le caractère du curseur, CANCEL celui d’avant. Changer de programme : PROGRAM puis F2 (DIR).'],
+    ['Touches doubles', 'P/Q, H/Y, F/E, R/V, L/D, I/A, J/B, K/C, M/[, S/], T/= : un appui donne la grande lettre, un second appui rapide la remplace par la petite. Même principe pour − + espace, . < > et / * #.'],
     ['AUTO', 'Exécute le programme ouvert, à partir de la ligne du curseur (RESET : retour au début).'],
     ['MDI', 'Écran PRG : tapez quelques blocs (M03 S600, T0202…), puis CYCLE START. Le MDI s’efface après exécution.'],
-    ['MACHINE ZERO', 'Retour à l’origine : +X d’abord (on éloigne la tourelle), puis +Z. Les voyants Zéro X et Z s’allument. Obligatoire avant AUTO et MDI dans ce simulateur.'],
-    ['MPG', 'Manivelle : choisir l’axe avec une touche d’axe, le pas avec X1 (0,001), X10 (0,01) ou X100 (0,1 mm par cran). En X, le pas compte en diamètre.'],
-    ['MANUAL', 'Garder une touche d’axe enfoncée. Vitesse : FEED − / +. RAPID au centre de la croix : déplacement rapide (F0, 25, 50, 100 %).'],
+    ['MACHINE ZERO', 'Retour à l’origine : +X (flèche bas) d’abord, on éloigne la tourelle, puis +Z (flèche droite). Les voyants X et Z s’allument au-dessus du clavier. Obligatoire avant AUTO et MDI dans ce simulateur.'],
+    ['MPG', 'Manivelle : choisir l’axe avec une flèche (haut ou bas : X, gauche ou droite : Z), le pas avec X1 (0,001), X10 (0,01) ou X100 (0,1 mm par cran). En X, le pas compte en diamètre.'],
+    ['MANUAL', 'Garder une flèche enfoncée. Vitesse : F. OVERRIDE − / + (100 % au milieu). RAPID au centre de la croix : déplacement rapide, réglé par X1 à X1000 (F0, 25, 50, 100 %).'],
     ['PROGRAM ZERO', 'Retour au point fixé par G50 : non simulé (la méthode enseignée est celle des correcteurs).'],
-    ['Axes', 'Tourelle avant : −X va vers l’axe de la pièce, +X vers vous ; −Z vers le mandrin, +Z vers la contre-pointe.'],
-    ['SINGLE, SKIP, OPT STOP', 'Bloc à bloc ; saut des blocs commençant par « / » ; arrêt sur M01.'],
-    ['MACHINE LOCK, DRY RUN', 'Axes bloqués (seules les positions affichées avancent) ; essai à vide (avance remplacée par la vitesse manuelle).'],
+    ['Axes', 'Tourelle avant : flèche haut = −X vers l’axe de la pièce, flèche bas = +X vers vous ; flèche gauche = −Z vers le mandrin, droite = +Z vers la contre-pointe. Les diagonales, Y, 4th, C et C/S n’existent pas sur ce tour.'],
+    ['SINGLE, SKIP, OPTIONAL STOP', 'Bloc à bloc ; saut des blocs commençant par « / » ; arrêt sur M01.'],
+    ['MACHINE LOCK, DRY', 'Axes bloqués (seules les positions affichées avancent) ; essai à vide (avance remplacée par la vitesse manuelle).'],
     ['M.S.T LOCK', 'Ignore M, S et T : broche, arrosage et tourelle ne bougent pas.'],
-    ['Broche', 'SPINDLE CW (M03), CCW (M04), STOP, en mode manuel, avec la dernière vitesse S. SPINDLE − / + : 50 à 120 %.'],
-    ['TOOL CHANGE', 'Tourne la tourelle au poste suivant et prend le correcteur du même numéro (broche arrêtée).'],
-    ['POS', 'Appuyer plusieurs fois : ABSOLUTE (X Z), RELATIVE (U W, remise à zéro par U puis INPUT), ALL.'],
-    ['OFT', 'Correcteurs : GEOM puis WEAR (OFT encore). Passe d’essai : dressez la face, sans bouger Z tapez Z0 puis INPUT ; chariotez un diamètre, sans bouger X mesurez-le (bouton « Mesure » sous la vue) et tapez X49.32 puis INPUT. U et W ajoutent une valeur (usure).'],
-    ['ALM, SET', 'ALM : alarmes, historique et avertissements. SET : PROGRAM SWITCH (protection des programmes) et point décimal.'],
-    ['PAR, DGN, GRA', 'Paramètres principaux (lecture), entrées et sorties (capteurs de tourelle, arrêt d’urgence…), et dessin du trajet en ZX.'],
+    ['Broche', 'S. CW (M03), S. CCW (M04), S. STOP, en mode manuel, avec la dernière vitesse S. S. OVERRIDE − / + : 50 à 120 %. ORIENTATION : non simulée.'],
+    ['T. CHANGE', 'Tourne la tourelle au poste suivant et prend le correcteur du même numéro (broche arrêtée). Le numéro s’affiche sur GEAR/TOOL NO.'],
+    ['Boutons du bas', 'Arrêt d’urgence, puis rouge / vert : arrêt et mise sous tension de la commande ; rouge / vert suivants : groupe hydraulique. Rôles supposés d’après la photo (boutons sans inscription).'],
+    ['POSITION', 'F1 ABSOLUTE (X Z), F2 RELATIVE (U W, remise à zéro par U puis DATA INPUT), F3 ALL. Un nouvel appui sur POSITION passe aussi à la suivante.'],
+    ['OFFSET', 'Correcteurs : F1 GEOM, F2 WEAR. Passe d’essai : dressez la face, sans bouger Z tapez Z0 puis INPUT ; chariotez un diamètre, sans bouger X mesurez-le (bouton « Mesure » sous la vue) et tapez X49.32 puis DATA INPUT. U et W ajoutent une valeur (usure).'],
+    ['ALARM, SETTING', 'ALARM : alarmes, historique et avertissements. SETTING : PROGRAM SWITCH (protection des programmes) et point décimal.'],
+    ['PARAMETER, DIAGNOSIS, GRAPH', 'Paramètres principaux (lecture), entrées et sorties (capteurs de tourelle, arrêt d’urgence…), et dessin du trajet en ZX. PLC, DATA OUTPUT et CHANGE : non simulés.'],
     ['RESET', 'Arrête le cycle, la broche et l’arrosage, efface les alarmes dont la cause a disparu.'],
-    ['Clavier', 'Sur ordinateur, touchez l’écran puis tapez directement : Entrée = EOB dans l’éditeur, INPUT ailleurs. La ligne « > » accepte aussi le clavier du téléphone.']].map(([a, b]) => `<dt><b>${a}</b></dt><dd style="margin:0">${b}</dd>`).join('')}</dl>
+    ['Clavier', 'Sur ordinateur, touchez l’écran puis tapez directement : Entrée = EOB dans l’éditeur, DATA INPUT ailleurs. La ligne « > » accepte aussi le clavier du téléphone.']].map(([a, b]) => `<dt><b>${a}</b></dt><dd style="margin:0">${b}</dd>`).join('')}</dl>
     <h3>Alarmes simulées</h3><p><small>ESP arrêt d’urgence · ZRN origine non faite · SL± limite logicielle · HL± fin de course · PS… erreur de programme (numérotation de style FANUC du moteur) · SIM collision ou contact (propre au simulateur). Les vrais numéros GSK n’ont pas été vérifiés.</small></p>`;
 }
 const okOutil = n => { const t = TUR[n - 1], o = ofs('g', n), w = ofs('w', n), zi = D.brut.l - C.ZR - t.tz, zf = zi + faceZ(); return Math.abs(o[0] + w[0] - (t.tx - C.XR)) < 0.03 && (Math.abs(o[1] + w[1] - zi) < 0.05 || Math.abs(o[1] + w[1] - zf) < 0.12); };
 const GUIDE = [
   ['Mettre sous tension', 'Appuyez sur <b>ON</b>, tournez l’<b>EMERGENCY STOP</b> pour le déverrouiller, puis <b>RESET</b> sur le clavier.', () => R.on && !R.urg && !R.alarmes.length],
-  ['Retour à l’origine', 'Mode <b>MACHINE ZERO</b>. Appuyez sur <b>+X</b> (on éloigne d’abord la tourelle de la pièce), puis <b>+Z</b>. Les voyants Zéro X et Z s’allument.', () => R.ref[0] && R.ref[2]],
-  ['Faire tourner la broche', 'Mode <b>MDI</b>, écran PRG : tapez <code>M03 S600</code> puis <b>CYCLE START</b>. Ensuite SPINDLE STOP / CW fonctionnent en manuel avec cette vitesse.', () => R.S > 0 && R.broche !== 0],
-  ['Outil 1 en place', 'Mode <b>MANUAL</b> : <b>TOOL CHANGE</b> jusqu’au poste 1 (voyant T01), ou en MDI <code>T0101</code>. Broche arrêtée pour tourner la tourelle.', () => R.tool.n === 1],
-  ['Régler Z de l’outil 1', 'Broche en marche, mode <b>MPG</b> : approchez la face en bout (X100 puis X10), entrez de 0,2 mm en Z, puis dressez en <b>−X</b> jusqu’au centre. Dégagez en <b>+X</b> sans toucher Z. Écran <b>OFT</b>, curseur sur 001, tapez <code>Z0</code> puis <b>INPUT</b>.', () => { const t = TUR[0], z = ofs('g', 1)[1] + ofs('w', 1)[1]; return Math.abs(z - (D.brut.l - C.ZR - t.tz)) < 0.05 || Math.abs(z - (D.brut.l - C.ZR - t.tz + faceZ())) < 0.12; }],
-  ['Régler X de l’outil 1', 'Prenez 0,5 mm au diamètre et chariotez en <b>−Z</b> sur 10 mm. Dégagez en <b>+Z</b> sans toucher X, arrêtez la broche et mesurez avec le bouton <b>Mesure</b> sous la vue (pied à coulisse). Écran OFT, curseur 001 : tapez <code>X</code> puis le diamètre mesuré, puis <b>INPUT</b>.', () => Math.abs(ofs('g', 1)[0] + ofs('w', 1)[0] - (TUR[0].tx - C.XR)) < 0.03],
-  ['Outils 2, 3 et 4', 'Même méthode pour chaque poste (TOOL CHANGE, correcteurs 002 à 004) : effleurez la face et le diamètre déjà usinés jusqu’à voir COPEAU, puis Z0 et X… INPUT. Le bouton de l’atelier « Faire les réglages à ma place » remplit tout.', () => [2, 3, 4].every(okOutil)],
-  ['Essai bloc à bloc', 'Mode <b>EDIT</b>, écran PRG → DIR : choisissez O0001 et INPUT. Mode <b>AUTO</b>, allumez <b>SINGLE</b>, FEED à 50 %, rapide à 25 %, puis <b>CYCLE START</b> pour chaque bloc. Suivez POS → ALL.', () => GUIDE.vu],
-  ['Usinage', 'Éteignez SINGLE, remettez 100 % et lancez le cycle. Mesurez ensuite la pièce au pied à coulisse et corrigez l’usure (OFT → WEAR, U−0.02 INPUT) si un diamètre est trop gros.', () => D.pieces > 0]
+  ['Retour à l’origine', 'Mode <b>MACHINE ZERO</b>. Appuyez sur <b>+X</b> (on éloigne d’abord la tourelle de la pièce), puis <b>+Z</b>. Les voyants X et Z s’allument au-dessus du clavier.', () => R.ref[0] && R.ref[2]],
+  ['Faire tourner la broche', 'Mode <b>MDI</b>, écran PROGRAM : tapez <code>M03 S600</code> puis <b>CYCLE START</b>. Ensuite S. STOP et S. CW fonctionnent en manuel avec cette vitesse.', () => R.S > 0 && R.broche !== 0],
+  ['Outil 1 en place', 'Mode <b>MANUAL</b> : <b>T. CHANGE</b> jusqu’au poste 1 (afficheur GEAR/TOOL NO. sur 01), ou en MDI <code>T0101</code>. Broche arrêtée pour tourner la tourelle.', () => R.tool.n === 1],
+  ['Régler Z de l’outil 1', 'Broche en marche, mode <b>MPG</b> : approchez la face en bout (X100 puis X10), entrez de 0,2 mm en Z, puis dressez en <b>−X</b> jusqu’au centre. Dégagez en <b>+X</b> sans toucher Z. Écran <b>OFFSET</b>, curseur sur 001, tapez <code>Z0</code> puis <b>DATA INPUT</b>.', () => { const t = TUR[0], z = ofs('g', 1)[1] + ofs('w', 1)[1]; return Math.abs(z - (D.brut.l - C.ZR - t.tz)) < 0.05 || Math.abs(z - (D.brut.l - C.ZR - t.tz + faceZ())) < 0.12; }],
+  ['Régler X de l’outil 1', 'Prenez 0,5 mm au diamètre et chariotez en <b>−Z</b> sur 10 mm. Dégagez en <b>+Z</b> sans toucher X, arrêtez la broche et mesurez avec le bouton <b>Mesure</b> sous la vue (pied à coulisse). Écran OFFSET, curseur 001 : tapez <code>X</code> puis le diamètre mesuré, puis <b>DATA INPUT</b>.', () => Math.abs(ofs('g', 1)[0] + ofs('w', 1)[0] - (TUR[0].tx - C.XR)) < 0.03],
+  ['Outils 2, 3 et 4', 'Même méthode pour chaque poste (T. CHANGE, correcteurs 002 à 004) : effleurez la face et le diamètre déjà usinés jusqu’à voir COPEAU, puis Z0 et X… INPUT. Le bouton de l’atelier « Faire les réglages à ma place » remplit tout.', () => [2, 3, 4].every(okOutil)],
+  ['Essai bloc à bloc', 'Mode <b>EDIT</b>, PROGRAM puis F2 (DIR) : choisissez O0001 et DATA INPUT. Mode <b>AUTO</b>, allumez <b>SINGLE</b>, F. OVERRIDE à 50 %, rapide X10 (25 %), puis <b>CYCLE START</b> pour chaque bloc. Suivez POSITION → F3 (ALL).', () => GUIDE.vu],
+  ['Usinage', 'Éteignez SINGLE, remettez 100 % et lancez le cycle. Mesurez ensuite la pièce au pied à coulisse et corrigez l’usure (OFFSET → F2 WEAR, U−0.02 DATA INPUT) si un diamètre est trop gros.', () => D.pieces > 0]
 ];
 function guide() { const el = $('guide'); if (!el) return; if (R.etat !== 'repos' && R.sbk && R.mode === 'AUTO') GUIDE.vu = true; const h = GUIDE.map(([t, d, f]) => `<li class="${f() ? 'ok' : ''}"><b>${t}</b><p>${d}</p></li>`).join(''); if (el.dataset.h !== h) { el.innerHTML = '<ol>' + h + '</ol>'; el.dataset.h = h; } }
 $('atelier').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
