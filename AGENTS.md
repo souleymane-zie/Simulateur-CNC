@@ -47,7 +47,8 @@ Site public : Vercel, relié au dépôt, déploie `main` (branche par défaut du
 | `src/vmc.html` | VMC : rendu 3D (la table bouge en X Y), écran, clavier MDI, pupitre, manivelle, guide |
 | `src/tour-core.js` | Tour GSK sans DOM : repère machine, tourelle, courses, mandrin, pied à coulisse, éditeur plein écran |
 | `src/tour.html` | Tour GSK 980TDc : rendu 3D (tourelle avant), écran, clavier, pupitre, manivelle, guide |
-| `build.js` | Insère moteur, données, modules VMC et tour dans les trois pages |
+| `src/son.js` | Effets sonores synthétisés (Web Audio) : broche, axes, coupe, arrosage, touches, alarmes, outils |
+| `build.js` | Insère moteur, données, modules VMC, tour et son dans les pages |
 | `tests/moteur.test.js` | Exemples, cotes, alarmes, cycles |
 | `tests/vmc.test.js` | Éditeur, contacts, courses, montage, repère machine, O0101 complet |
 | `tests/tour.test.js` | Tour GSK : repère, correcteurs, mandrin, éditeur, O0001 complet (aussi par pas de 0,3 mm) |
@@ -104,6 +105,13 @@ Conventions :
 - Non vérifié dans le manuel GSK : numéros d'alarme (ici ESP, ZRN, SL±, HL±, PS… du moteur, SIM), disposition exacte des touches,
   obligation du retour machine zéro (paramètre), effet de TOOL CHANGE sur le correcteur, contenu des écrans SET, PAR et DGN.
 - Absents : PROGRAM ZERO (G50), MPG TRIAL CUT, PLC, DATA OUTPUT, CHANGE, ORIENTATION, avance pas à pas, contre-pointe et lunette, collision des outils non actifs, rayon de bec.
+
+## Effets sonores (son.js, VMC et tour)
+
+- Tout est synthétisé, sans fichier : `SON.maj()` à chaque image reçoit vitesse de broche, vitesse des axes (mesurée sur `R.pos`), coupe (`piece.v` a changé), arrosage, nombre d'alarmes, outil et rotation de tourelle.
+- Sons courts : clic des touches, déclic de manivelle, bip d'alarme, arrêt d'urgence, changement d'outil (souffle + verrouillage), verrouillage de tourelle.
+- Le contexte audio naît au premier toucher (règle des navigateurs). Bouton « Son » sous la vue ; choix gardé dans `localStorage`, clé `simu-son`.
+- Sons imaginés, pas enregistrés sur les machines de l'utilisateur.
 
 ## Ajouter un code G
 

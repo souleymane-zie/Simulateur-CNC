@@ -132,7 +132,7 @@ small{font-size:14px;color:var(--doux)}
 <header><h1>Simulateur VMC-850 · commande type FANUC 0i-MF</h1><a href="tour.html">Tour GSK 980TDc →</a><a href="index.html">Autres machines →</a></header>
 <main>
 <section id="vue" aria-label="Vue de la machine"><canvas id="gl" aria-label="Centre d'usinage en 3D"></canvas><div id="dro"></div><div id="voyants"></div>
-<div id="vues"><button data-c="machine">Machine</button><button data-c="piece">Pièce</button><button data-c="outil">Outil</button><button data-c="dessus">Dessus</button><button id="vTraj" aria-pressed="true">Trajet</button><button id="vVit" title="Vitesse de simulation">×1</button></div></section>
+<div id="vues"><button data-c="machine">Machine</button><button data-c="piece">Pièce</button><button data-c="outil">Outil</button><button data-c="dessus">Dessus</button><button id="vTraj" aria-pressed="true">Trajet</button><button id="vVit" title="Vitesse de simulation">×1</button><button id="vSon" aria-pressed="true" aria-label="Effets sonores">Son</button></div></section>
 
 <section id="cn" aria-label="Commande numérique">
 <div id="unite"><div id="bandeau">Series 0i-MF</div>
@@ -162,6 +162,7 @@ small{font-size:14px;color:var(--doux)}
 /*ENGINE*/
 /*DATA*/
 /*VMC*/
+/*SON*/
 </script>
 <script>
 {
@@ -380,11 +381,18 @@ function avance(dt) {
 
 /* ---------- Boucle ---------- */
 let av = performance.now(), tui = 0;
+let sonP = null, sonV = -1;
+function sonImage(dt) { // vitesse des axes mesurée sur la position, coupe = la matière a changé
+  const p = R.pos, v = sonP && dt > 0 ? Math.hypot(p[0] - sonP[0], p[1] - sonP[1], p[2] - sonP[2]) / dt * 60 : 0; sonP = p.slice();
+  const pv = piece ? piece.v : 0, coupe = pv !== sonV && sonV !== -1; sonV = pv;
+  SON.maj({ on: R.on, rpm: R.on && R.broche ? R.S * R.sov / 100 : 0, v, coupe, arros: R.arros, alarmes: R.alarmes.length, outil: R.tool ? R.tool.n : 0 });
+}
 function boucle(t) {
   const dt = Math.min(.1, (t - av) / 1000); av = t;
   if (R.etat === 'marche') { avance(R.vit ? dt * R.vit : 1e6); if (t - tui > 90) { tui = t; affiche(); } sale = true; }
   if (R.jog && !refus(R.axe, R.jog)) { const b = R.pos.slice(); b[R.axe] += R.jog * vJog() / 60 * dt * Math.max(1, R.vit); if (!va(b, R.rapide)) R.jog = 0; if (t - tui > 90) { tui = t; affiche(); } }
   if (R.retour >= 0) { const k = R.retour, b = R.pos.slice(), v = C.ref * [.05, .25, .5, 1][R.rov] / 60 * dt * Math.max(1, R.vit); b[k] = Math.min(0, b[k] + v); if (!va(b, true)) R.retour = -1; else if (b[k] >= 0) { R.ref[k] = true; R.retour = -1; msg(`Origine ${AX[k]} faite.`); garde(); tout(); } if (t - tui > 90) { tui = t; affiche(); } }
+  sonImage(dt);
   if (sale) { sale = false; dessine(); } requestAnimationFrame(boucle);
 }
 
@@ -751,7 +759,7 @@ $('urg').dataset.keep = 1; $('on').dataset.keep = 1;
     ${[...Array(10)].map((_, k) => { const n = k * 10, a = (10 - n) * 3.6, [x, y] = P(a, 69); return `<text x="${f1(x)}" y="${f1(y)}" transform="rotate(${f1(a)} ${f1(x)} ${f1(y)})" text-anchor="middle" dominant-baseline="middle" style="font:700 11px Arial,sans-serif;fill:#e8e4d8">${n}</text>`; }).join('')}
     <circle r="58" fill="#161616" stroke="#2c2c2c" stroke-width="3"/><circle r="40" fill="#0e0e0e"/><circle cx="-20" cy="52" r="11" fill="#202020" stroke="#444"/><circle cx="-20" cy="52" r="4" fill="#777"/></g>`;
   let ang = null, acc = 0, tot = 0; const angle = e => { const r = s.getBoundingClientRect(); return Math.atan2(e.clientX - r.left - r.width / 2, -(e.clientY - r.top - r.height / 2)); };
-  const cran = n => { if (!n) return; if (!R.on) return; if (R.mode !== 'MPG') return msg('Manivelle : mettez le sélecteur de mode sur MPG.'); if (R.hAxe < 0) return msg('Manivelle sur OFF : choisissez X, Y ou Z.'); if (R.hAxe === 3) return msg('Pas de 4e axe installé sur cette machine.'); tot += n; $('rG').setAttribute('transform', `rotate(${tot * 3.6})`); manuel(R.hAxe, n * R.hMul); };
+  const cran = n => { if (!n) return; if (!R.on) return; if (R.mode !== 'MPG') return msg('Manivelle : mettez le sélecteur de mode sur MPG.'); if (R.hAxe < 0) return msg('Manivelle sur OFF : choisissez X, Y ou Z.'); if (R.hAxe === 3) return msg('Pas de 4e axe installé sur cette machine.'); tot += n; $('rG').setAttribute('transform', `rotate(${tot * 3.6})`); SON.cran(); manuel(R.hAxe, n * R.hMul); };
   s.addEventListener('pointerdown', e => { try { s.setPointerCapture(e.pointerId); } catch {} ang = angle(e); acc = 0; });
   s.addEventListener('pointermove', e => { if (ang === null) return; const a = angle(e); let d = a - ang; if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; ang = a; acc += d * 50 / Math.PI; const n = Math.trunc(acc); acc -= n; cran(n); });
   for (const t of ['pointerup', 'pointercancel']) s.addEventListener(t, () => { ang = null; garde(); });
@@ -759,6 +767,7 @@ $('urg').dataset.keep = 1; $('on').dataset.keep = 1;
   $('hPlus').onclick = () => cran(1); $('hMoins').onclick = () => cran(-1); }
 
 /* ---------- Vue ---------- */
+$('vSon').setAttribute('aria-pressed', SON.actif); $('vSon').onclick = () => $('vSon').setAttribute('aria-pressed', SON.bascule());
 clic('vues', b => { if (b.dataset.c) { cam.m = b.dataset.c; cam.d = 1; if (b.dataset.c === 'dessus') { cam.p = 1.57; cam.y = 0; cam.m = 'piece'; } else { cam.p = .42; cam.y = -.55; } sale = true; return tout(); } if (b.id === 'vTraj') { voirTraj = !voirTraj; sale = true; tout(); } if (b.id === 'vVit') { const v = [1, 5, 20, 0]; R.vit = v[(v.indexOf(R.vit) + 1) % 4]; tout(); } });
 ['vTraj', 'vVit'].forEach(i => $(i).dataset.keep = 1); document.querySelectorAll('#vues button').forEach(b => b.dataset.keep = 1);
 
