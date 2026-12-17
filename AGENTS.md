@@ -34,7 +34,7 @@ Points restés sans réponse :
 
 Version 0.1, fonctionnelle. `npm test` passe. Pages publiées (privées, compte de l'utilisateur) :
 https://claude.ai/artifact/TqULpJoRke7TVmtJj6NNn3 (index), https://claude.ai/artifact/PauYZeXkHR8MGc1qQbpFpg (VMC).
-Site public : Vercel, relié au dépôt, déploie `main` (`vercel.json` : tests, build, dossier `dist/`, adresses sans `.html`).
+Site public : Vercel, relié au dépôt, déploie `main` (branche par défaut du dépôt depuis le 17/12/2026) (`vercel.json` : tests, build, dossier `dist/`, adresses sans `.html`).
 
 ## Fichiers
 
