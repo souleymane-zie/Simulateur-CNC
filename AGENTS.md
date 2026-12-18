@@ -33,7 +33,7 @@ Points restés sans réponse :
 ## État
 
 Version 0.1, fonctionnelle. `npm test` passe. Pages publiées (privées, compte de l'utilisateur) :
-https://claude.ai/artifact/TqULpJoRke7TVmtJj6NNn3 (accueil), https://claude.ai/artifact/PauYZeXkHR8MGc1qQbpFpg (VMC), https://claude.ai/artifact/GCsfYfpn6cj3ZwdgCj2usA (tour). Fraiseuse de bureau Carvera : pas encore publiée.
+https://claude.ai/artifact/TqULpJoRke7TVmtJj6NNn3 (accueil), https://claude.ai/artifact/PauYZeXkHR8MGc1qQbpFpg (VMC), https://claude.ai/artifact/GCsfYfpn6cj3ZwdgCj2usA (tour). https://claude.ai/artifact/79pyP4Se4nojsp98T7Pi1Z (fraiseuse de bureau Carvera).
 L'ancien simulateur général (tour, fraiseuse et découpe, `page.html`) a été retiré le 18/12/2026 à la demande de l'utilisateur ; le moteur garde ses fonctions de découpe, sans page.
 Site public : Vercel, relié au dépôt, déploie `main` (branche par défaut du dépôt depuis le 17/12/2026) (`vercel.json` : tests, build, dossier `dist/`, adresses sans `.html`).
 
