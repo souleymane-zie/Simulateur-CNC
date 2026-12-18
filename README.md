@@ -1,7 +1,7 @@
 # Simulateur CNC
 
-Simulateur pédagogique en français : tour, fraiseuse 3 axes et découpe 2D (laser, plasma).
-On écrit un programme G-code, on appuie sur Départ cycle et la pièce s'usine en 3D.
+Simulateur pédagogique en français pour apprendre à manipuler les machines-outils à commande numérique :
+un centre d'usinage vertical et un tour, avec leur pupitre, leur écran et une vue 3D réaliste (copeaux, arrosage).
 
 ## Utiliser
 
@@ -15,7 +15,7 @@ Trois pages, à ouvrir dans un navigateur récent (WebGL 2 requis). Aucune insta
   Modes EDIT, AUTO, MDI, MACHINE ZERO, MPG, MANUAL ; édition plein écran (INS/ALT) ; correcteurs X Z par passe d'essai
   (dressage puis Z0 INPUT, chariotage, mesure au pied à coulisse puis X… INPUT) ; usure ; SINGLE, SKIP, DRY RUN,
   MACHINE LOCK, M.S.T LOCK ; écrans POS, PRG, OFT, ALM, SET, PAR, DGN, GRA. Un guide pas à pas vérifie chaque étape.
-- `dist/index.html` : tour, fraiseuse simple et découpe 2D, pour écrire et tester des programmes.
+- `dist/index.html` : accueil, qui mène aux deux machines.
 
 En ligne : Vercel construit et publie `dist/` à chaque push sur `main` (réglages dans `vercel.json`) :
 `/`, `/vmc` et `/tour`.

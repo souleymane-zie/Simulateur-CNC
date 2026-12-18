@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Simulateur CNC – centre d’usinage et tour</title>
+<meta name="claude:search" content="Simulateur CNC en français pour apprendre à manipuler les machines : centre d'usinage vertical VMC-850 avec commande de style FANUC 0i-MF, tour à banc plat avec commande de style GSK 980TDc.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--fond:#2b3036;--carte:#3a4148;--encre:#f1f3f4;--doux:#b9c1c8;--jaune:#f2b91d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#151b20 linear-gradient(#3a4550,#151b20 600px) no-repeat;color:var(--encre);font:500 17px/1.4 "Barlow Semi Condensed","Arial Narrow",system-ui,sans-serif;min-height:100vh}
+main{max-width:960px;margin:auto;padding:20px 14px 32px}
+h1{font-size:30px;line-height:1.1;margin:8px 0 6px}
+.intro{color:var(--doux);margin:0 0 20px;max-width:60ch}
+.cartes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+a.carte{display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:10px;background:var(--carte);color:inherit;text-decoration:none;box-shadow:0 3px 0 #0006;border:2px solid transparent}
+a.carte:hover{border-color:var(--jaune)}a.carte:focus-visible{outline:3px solid var(--jaune);outline-offset:2px}
+a.carte svg{width:100%;height:auto;border-radius:6px;background:#1c2228}
+a.carte h2{margin:0;font-size:23px;line-height:1.1}
+a.carte p{margin:0;color:var(--doux)}
+.aller{margin-top:auto;align-self:flex-start;background:var(--jaune);color:#211800;font-weight:700;padding:8px 14px;border-radius:6px}
+.avert{font-size:15px;color:var(--doux);margin-top:24px;max-width:70ch}
+</style></head><body><main>
+<h1>Simulateur CNC</h1>
+<p class="intro">Apprenez à manipuler une machine-outil à commande numérique : mise sous tension, prise d’origine, déplacements manuels, réglage des outils, programmes et usinage, avec un pupitre redessiné d’après la vraie machine.</p>
+<div class="cartes">
+<a class="carte" href="vmc.html"><svg viewBox="0 0 320 170" aria-hidden="true">
+  <rect x="0" y="150" width="320" height="20" fill="#2c3338"/><rect x="40" y="120" width="240" height="32" rx="4" fill="#2b6648"/>
+  <rect x="160" y="18" width="90" height="104" rx="4" fill="#2b6648"/><rect x="118" y="36" width="80" height="42" rx="5" fill="#d9d7cd"/>
+  <rect x="148" y="78" width="22" height="16" fill="#9aa0a6"/><rect x="155" y="94" width="8" height="18" fill="#d6b25a"/>
+  <rect x="60" y="112" width="200" height="10" rx="2" fill="#a9afb4"/><rect x="134" y="104" width="50" height="9" fill="#c9ced2"/>
+  <path d="M120 70q-14 18 28 36" stroke="#e0782a" stroke-width="5" fill="none" stroke-dasharray="4 2"/></svg>
+  <h2>Centre d’usinage VMC‑850</h2><p>Commande de type FANUC 0i-MF, pupitre ZF2-H8, manivelle séparée. Palpeur, correcteurs H et D, origines G54 à G59, programme O0101.</p><span class="aller">Ouvrir le centre d’usinage</span></a>
+<a class="carte" href="tour.html"><svg viewBox="0 0 320 170" aria-hidden="true">
+  <rect x="0" y="150" width="320" height="20" fill="#2c3338"/><rect x="20" y="112" width="280" height="40" rx="4" fill="#59626a"/>
+  <rect x="24" y="46" width="70" height="68" rx="5" fill="#d9d7cd"/><rect x="94" y="58" width="16" height="46" rx="3" fill="#aeb4b9"/>
+  <rect x="110" y="72" width="58" height="18" fill="#c2c7cb"/><rect x="250" y="66" width="36" height="48" rx="4" fill="#d9d7cd"/>
+  <path d="M250 81h-28l-8 9 8 9h28z" fill="#aeb4b9"/><rect x="150" y="96" width="60" height="18" rx="3" fill="#2d5590"/>
+  <rect x="162" y="80" width="36" height="17" fill="#3b4045"/><path d="M166 80l4-7h6l-3 7z" fill="#d6b25a"/></svg>
+  <h2>Tour GSK 980TDc</h2><p>Banc plat, tourelle électrique 4 postes côté opérateur. Passe d’essai, pied à coulisse, correcteurs et usure, programme O0001.</p><span class="aller">Ouvrir le tour</span></a>
+</div>
+<p class="avert">Outil d’apprentissage indépendant, sans lien avec FANUC ni GSK. Écrans, numéros d’alarme et procédures sont simplifiés et écrits de mémoire : sur une vraie machine, suivez le manuel du constructeur et les consignes de l’atelier, et faites toujours un essai à vide.</p>
+</main></body></html>

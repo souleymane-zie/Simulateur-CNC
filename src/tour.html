@@ -98,7 +98,7 @@ small{font-size:14px;color:var(--doux)}
 #tOut{border-collapse:collapse;width:100%}#tOut td,#tOut th{padding:4px 6px;text-align:left;border-bottom:1px solid #ddd}
 .avert{font-size:14px;color:var(--doux);margin-top:16px}
 </style></head><body>
-<header><h1>Simulateur de tour · commande type GSK 980TDc</h1><a href="vmc.html">Centre d’usinage VMC-850 →</a><a href="index.html">Autres machines →</a></header>
+<header><h1>Simulateur de tour · commande type GSK 980TDc</h1><a href="vmc.html">Centre d’usinage VMC-850 →</a><a href="index.html">Accueil</a></header>
 <main>
 <section id="vue" aria-label="Vue du tour"><canvas id="gl" aria-label="Tour en 3D"></canvas><div id="dro"></div><div id="voyants"></div><div id="mesure" hidden></div>
 <div id="vues"><button data-c="machine">Machine</button><button data-c="piece">Pièce</button><button data-c="outil">Outil</button><button data-c="dessus">Dessus</button><button id="vTraj" aria-pressed="true">Trajet</button><button id="vMes" aria-pressed="false" aria-label="Pied à coulisse">Mesure</button><button id="vVit" title="Vitesse de simulation">×1</button><button id="vSon" aria-pressed="true" aria-label="Effets sonores">Son</button></div></section>
@@ -179,7 +179,7 @@ let G = null, sale = true, cam = { y: 0, p: .38, d: 1, m: 'piece' }, voirTraj = 
 const { M: MT, F: Fi } = RENDU;
 function prepGL() {
   if (!gl) { $('dro').textContent = 'Vue 3D indisponible : WebGL 2 absent.'; return; }
-  G = { ctx: RENDU.init(gl) };
+  G = { ctx: RENDU.init(gl), cop: new RENDU.Copeaux(gl), jet: new RENDU.Jet(gl) };
 }
 const libere = o => RENDU.libere(gl, o), envoie = (m, l) => RENDU.envoie(gl, m, l);
 // Finitions : crème des carters, bleu du chariot, acier rectifié des glissières, fonte brunie, carbure revêtu…
@@ -255,8 +255,14 @@ function meshTourelle() {
     const u = [Math.cos(bis + al / 2), Math.sin(bis + al / 2)], v = [Math.cos(bis - al / 2), Math.sin(bis - al / 2)];
     q.prisme([[z, r], [z + u[0] * a, r + u[1] * a], [z + (u[0] + v[0]) * a, r + (u[1] + v[1]) * a], [z + v[0] * a, r + v[1] * a]], -4.5, 0, PLAQUETTE);
   });
-  G.tour = envoie(t); sale = true;
+  G.tour = envoie(t);
+  // Flexible d'arrosage fixé sur le chariot transversal, visant l'outil au travail (ne tourne pas avec la tourelle)
+  libere(G.buse); const b = new RENDU.Maille(), OR = Fi([.85, .42, .1], MT.CAOUTCHOUC);
+  for (let i = 0; i < 22; i++) { const u = i / 21, q = BUSE_CH.map((v, k) => v + (BUSE[k] - v) * u); q[2] += Math.sin(u * Math.PI) * 45; b.tourne([[0, 0], [0, 6], [6, 6], [8, 3.5], [8, 0]], OR, { o: q, N: 10 }); }
+  b.boite([BUSE_CH[0] - 14, BUSE_CH[1] - 14, -60], [BUSE_CH[0] + 14, BUSE_CH[1] + 14, BUSE_CH[2]], BRUNI, 2);
+  G.buse = envoie(b); sale = true;
 }
+const BUSE_CH = [105, -95, -35], BUSE = [-50, 75, 70];
 function meshTraj() {
   if (!G) return; libere(G.lig); G.lig = null; const t = new RENDU.Maille(); let o = TUR[0];
   for (const e of traj) { if (e.t === 'tool') o = TUR.find(q => q.n === e.n) || o; if (e.t !== 'mv') continue; const k = e.k === 'G0' ? [.95, .65, .2] : e.k === 'TH' ? [.9, .35, .9] : [.25, .85, .95], a = loc(e.a, o), b = loc(e.b, o), l = D.brut.l; t.ligne([a[2] + l, -a[0] / 2, 0], [b[2] + l, -b[0] / 2, 0], k); }
@@ -269,8 +275,8 @@ function dessine() {
   let ctr, r; if (cam.m === 'machine') { ctr = [280, -40, -60]; r = 760; } else if (cam.m === 'outil') { ctr = tip; r = 45; } else { ctr = [(b.l + b.sur) / 2, -20, 0]; r = Math.max(b.l + b.sur, b.d) * .62 + 30; }
   const { V, eye } = RENDU.camera(cam, ctr, r, W, H);
   RENDU.image(G.ctx, { W, H, V, eye, ctr, r, ld: [.45, -.8, 1.05], axe: 1, sol: [280, 0, 2700], expo: 1.05, objs: [
-    { o: G.fixe }, eye[1] < 150 ? { o: G.dos } : {}, { o: G.mors, rx: R.bAng }, { o: G.mat, rx: R.bAng }, { o: G.chariot, T: [tc[0], 0, 0] }, { o: G.tour, T: tc, rz: R.tAng },
-    voirTraj && G.lig ? { o: G.lig, m: 4 } : {}] });
+    { o: G.fixe }, eye[1] < 150 ? { o: G.dos } : {}, { o: G.mors, rx: R.bAng }, { o: G.mat, rx: R.bAng }, { o: G.chariot, T: [tc[0], 0, 0] }, { o: G.tour, T: tc, rz: R.tAng }, { o: G.buse, T: tc },
+    voirTraj && G.lig ? { o: G.lig, m: 4 } : {}, G.cop.L.length ? { o: G.cop.maille() } : {}, G.jet.actif ? { o: G.jet.maille(), tr: true, ombre: false } : {}] });
 }
 { const pts = new Map(); let ec = 0; cv.addEventListener('pointerdown', e => { try { cv.setPointerCapture(e.pointerId); } catch {} pts.set(e.pointerId, [e.clientX, e.clientY]); ec = 0; });
   cv.addEventListener('pointermove', e => { const q = pts.get(e.pointerId); if (!q) return; if (pts.size === 1) { cam.y -= (e.clientX - q[0]) * .008; cam.p = Math.max(-.3, Math.min(1.57, cam.p + (e.clientY - q[1]) * .008)); } pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 2) { const [a, b] = [...pts.values()], n = Math.hypot(a[0] - b[0], a[1] - b[1]); if (ec) cam.d = Math.max(.15, Math.min(4, cam.d * ec / n)); ec = n; } sale = true; });
@@ -376,6 +382,28 @@ function sonImage(dt) { // X est un diamètre : le déplacement radial vaut la m
   const pv = piece ? piece.v : 0, coupe = pv !== sonV && sonV !== -1; sonV = pv;
   SON.maj({ on: R.on, rpm: R.on && R.broche ? tr() : 0, v, coupe, arros: R.arros, alarmes: R.alarmes.length, outil: R.tool.n, tourne: Math.abs(R.tAng + (R.tool.n - 1) * Math.PI / 2) > 1e-3 });
 }
+// Copeaux (repère machine) et jet d'arrosage, depuis la pointe de l'outil au travail
+let fxV = -1, fxP = null, fxN = 0;
+const hasard = (a, b) => a + Math.random() * (b - a), TEINTES = [[.74, .74, .76], [.74, .74, .76], [.72, .6, .38], [.36, .42, .62]];
+const solBanc = (x, y, z) => y > -335 && y < 175 && x > -430 && x < 1000 ? (z > -178 ? -175 : -1e9) : y > -400 && y < 240 && x > -470 && x < 1050 && z > -333 ? -330 : z < -700 ? null : -1e9;
+function solPiece(x, y, z) {
+  if (piece) { const i = Math.round((x - D.brut.l - piece.z0) / piece.res); if (i >= 0 && i < piece.n && Math.hypot(y, z) <= piece.r[i] && Math.hypot(y, z) >= piece.ri[i]) return z; }
+  return solBanc(x, y, z);
+}
+const pointe3D = () => { const q = loc(R.pos); return [q[2] + D.brut.l, -q[0] / 2, 0]; };
+function effets(dt) {
+  if (!G || !G.cop) return; dt = Math.min(dt, .05);
+  if (piece !== fxP) { fxP = piece; G.cop.vide(); fxV = -1; }
+  const pv = piece ? piece.v : 0, coupe = fxV !== -1 && pv !== fxV, tip = pointe3D(); fxV = pv;
+  if (coupe && R.on && R.broche) {
+    const n = Math.floor(fxN += dt * 120 * Math.min(3, Math.max(1, R.vit))); fxN -= n;
+    for (let k = 0; k < n; k++) { const g = hasard(.85, 1.05), c = TEINTES[Math.floor(Math.random() * TEINTES.length)];
+      G.cop.emet([tip[0] + hasard(-1, 1), tip[1] - 1, tip[2] + hasard(-1, 1)], [hasard(-180, 180), hasard(-600, -150), hasard(-500, 300)], c.map(q => q * g), hasard(1.6, 3.6)); }
+  }
+  if (R.on && R.arros) { const tc = [R.pos[2] + C.ZR, -(R.pos[0] + C.XR) / 2, 0]; G.jet.emet(dt, [tc[0] + BUSE[0], tc[1] + BUSE[1], BUSE[2]], [tip[0] + 4, tip[1] + 2, tip[2] + 3], 1100, 900); }
+  const a = G.cop.pas(dt, solBanc), j = G.jet.pas(dt, solPiece);
+  if (a || j) sale = true;
+}
 function boucle(t) {
   const dt = Math.min(.1, (t - av) / 1000); av = t;
   if (R.etat === 'marche') { avance(R.vit ? dt * R.vit : 1e6); if (t - tui > 90) { tui = t; affiche(); } sale = true; }
@@ -384,7 +412,7 @@ function boucle(t) {
   const cible = -(R.tool.n - 1) * Math.PI / 2; if (Math.abs(R.tAng - cible) > 1e-3) { const d = cible - R.tAng; R.tAng += Math.sign(d) * Math.min(Math.abs(d), dt * 3 * Math.max(1, R.vit)); sale = true; }
   if (R.on && R.broche) { R.bAng += R.broche * Math.min(tr(), 300) / 60 * 2 * Math.PI * dt * .15; sale = true; }
   if (R.copeau && t - R.copeau > 600) { R.copeau = 0; affiche(); }
-  sonImage(dt);
+  sonImage(dt); effets(dt);
   if (sale) { sale = false; dessine(); } requestAnimationFrame(boucle);
 }
 

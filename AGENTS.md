@@ -33,7 +33,8 @@ Points restés sans réponse :
 ## État
 
 Version 0.1, fonctionnelle. `npm test` passe. Pages publiées (privées, compte de l'utilisateur) :
-https://claude.ai/artifact/TqULpJoRke7TVmtJj6NNn3 (index), https://claude.ai/artifact/PauYZeXkHR8MGc1qQbpFpg (VMC).
+https://claude.ai/artifact/TqULpJoRke7TVmtJj6NNn3 (accueil), https://claude.ai/artifact/PauYZeXkHR8MGc1qQbpFpg (VMC), https://claude.ai/artifact/GCsfYfpn6cj3ZwdgCj2usA (tour).
+L'ancien simulateur général (tour, fraiseuse et découpe, `page.html`) a été retiré le 18/12/2026 à la demande de l'utilisateur ; le moteur garde ses fonctions de découpe, sans page.
 Site public : Vercel, relié au dépôt, déploie `main` (branche par défaut du dépôt depuis le 17/12/2026) (`vercel.json` : tests, build, dossier `dist/`, adresses sans `.html`).
 
 ## Fichiers
@@ -42,7 +43,7 @@ Site public : Vercel, relié au dépôt, déploie `main` (branche par défaut du
 |---|---|
 | `src/engine.js` | Moteur sans DOM : interprétation, cycles, G41/G42, matière, collisions |
 | `src/data.js` | Outils, bruts, 8 programmes d'exemple, aide sur les codes |
-| `src/page.html` | Interface, styles, rendu WebGL 2, marche du cycle |
+| `src/accueil.html` | Page d'accueil (`/`) : choix entre le VMC et le tour |
 | `src/vmc-core.js` | VMC sans DOM : courses, montage, contacts, éditeur mot à mot, programmes |
 | `src/vmc.html` | VMC : rendu 3D (la table bouge en X Y), écran, clavier MDI, pupitre, manivelle, guide |
 | `src/tour-core.js` | Tour GSK sans DOM : repère machine, tourelle, courses, mandrin, pied à coulisse, éditeur plein écran |
@@ -53,7 +54,6 @@ Site public : Vercel, relié au dépôt, déploie `main` (branche par défaut du
 | `tests/moteur.test.js` | Exemples, cotes, alarmes, cycles |
 | `tests/vmc.test.js` | Éditeur, contacts, courses, montage, repère machine, O0101 complet |
 | `tests/tour.test.js` | Tour GSK : repère, correcteurs, mandrin, éditeur, O0001 complet (aussi par pas de 0,3 mm) |
-| `tests/interface.py` | Essais et captures avec Playwright |
 | `docs/photos/` | Photos des machines de l'utilisateur et relevé des touches (`README.md`) |
 
 ## Fonctionnement
@@ -62,7 +62,7 @@ Site public : Vercel, relié au dépôt, déploie `main` (branche par défaut du
 2. `ev` est une liste d'événements : `mv` (mouvement), `dw` (temporisation), `tool`, `stop`, `end`.
    Un mouvement a `k` = `G0`, `G1` ou `TH` (filetage), ses points `a` et `b`, sa ligne source et un instantané `st` des modaux. Les arcs sont découpés en segments.
 3. Une erreur de programme arrête la liste ; `alarm` se déclenche quand le cycle atteint ce point.
-4. `avance(dt)` dans `page.html` parcourt les événements et appelle `CNC.usiner()`, qui enlève la matière et renvoie un message en cas de choc.
+4. `avance(dt)` dans `vmc.html` et `tour.html` parcourt les événements et appelle `CNC.usiner()`, qui enlève la matière et renvoie un message en cas de choc.
 
 Matière :
 
@@ -122,7 +122,9 @@ Conventions :
 - Éclairage : GGX + Fresnel, lumière principale avec carte d'ombre 2048 (cadrée sur la zone regardée), lumière d'appoint, reflets d'un atelier imaginaire (bandeaux au plafond, fenêtre), ACES et gamma.
 - `RENDU.image(ctx, scène)` : objets `{ o, m, T, rx, rz, Sc, P }`. `m` : 0 solide, 2 matière en hauteurs (VMC), 4 lignes. `rx` fait tourner mors et pièce avec la broche (`R.bAng`), `rz` la tourelle (`R.tAng`) et l'outil du VMC (`rotB`), sans reconstruire les maillages. `Sc` étire les capots télescopiques du VMC.
 - Géométrie imaginée d'après des machines courantes (VMC : socle, selle, capots, colonne, tête, porte-outil BT40, flexibles d'arrosage ; tour : socle, banc, poupée, mandrin et mors durs, contre-pointe, chariot, tourelle 4 postes avec plaquettes CNMG, VNMG, gorge, filetage), pas relevée sur les machines de l'utilisateur.
-- `__vmc.cam` / `__tour.cam` et `vue()` servent aux captures d'essai. Absents : copeaux, jet d'arrosage, carénage de la machine.
+- Copeaux (`RENDU.Copeaux`) : émis à la pointe quand la matière change (`piece.v`) et que la broche tourne, environ 150 par seconde ; ils tombent, rebondissent et restent posés (1000 au plus, effacés avec un nouveau brut). Au VMC, ils vivent dans le repère de la table (`solTable` suit le dessus de la pièce) ; au tour, ils tombent sur le banc ou le bac.
+- Jet d'arrosage (`RENDU.Jet`, quand `R.arros`) : gouttes translucides (matière 10, dessinées après les opaques) des deux flexibles de la tête (VMC) ou du flexible du chariot (tour) vers la pointe, éclaboussures au contact.
+- `__vmc.cam` / `__tour.cam` et `vue()` servent aux captures d'essai. Absent : carénage de la machine.
 
 ## Ajouter un code G
 
@@ -151,7 +153,7 @@ Conventions :
 2. Simuler le rayon de bec et G41/G42 au tour.
 3. Séparer les dialectes (FANUC, GSK, Siemens) en modules de configuration.
 4. Ajouter outils tournants et axe C, puis 4e et 5e axes. Ces derniers exigent un autre modèle de matière.
-5. Découper `page.html`, dont le script est dense, en modules.
+5. Découper les scripts de `vmc.html` et `tour.html`, denses, en modules.
 
 ## Règles à garder
 

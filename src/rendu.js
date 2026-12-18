@@ -1,11 +1,11 @@
 // Rendu 3D réaliste commun au centre d'usinage et au tour (WebGL 2, sans bibliothèque).
 // Éclairage physique simplifié (GGX, Fresnel), reflets d'un atelier imaginaire (bandeaux lumineux au plafond),
 // ombres portées de la lumière principale, matières : peinture, fonte, acier rectifié, chrome, carbure revêtu,
-// brut, surface usinée (stries de tournage ou de fraisage), caoutchouc, sol.
+// brut, surface usinée (stries de tournage ou de fraisage), caoutchouc, sol, liquide d'arrosage ; copeaux et jet d'arrosage.
 // Repère : Z vers le haut, l'opérateur regarde vers +Y.
 const RENDU = (() => {
 // Matières (numéro transmis au shader)
-const M = { PEINTURE: 0, FONTE: 1, ACIER: 2, CHROME: 3, CARBURE: 4, BRUT: 5, USINE: 6, CAOUTCHOUC: 7, SOL: 8, LUMIERE: 9 };
+const M = { PEINTURE: 0, FONTE: 1, ACIER: 2, CHROME: 3, CARBURE: 4, BRUT: 5, USINE: 6, CAOUTCHOUC: 7, SOL: 8, LUMIERE: 9, LIQUIDE: 10 };
 const F = (k, s = M.PEINTURE) => ({ k, s });
 
 const VS = `#version 300 es
@@ -65,6 +65,7 @@ void main(){
  else if(id==7){ro=.75;}
  else if(id==8){ro=.42+.25*vn(w*.01);b*=.85+.3*vn(w*.004)*vn(w*.05);al=1.-smoothstep(sol.z*.45,sol.z,length(w.xy-sol.xy));}
  else if(id==9){em=1.;}
+ else if(id==10){ro=.07;al=.75;}
  if(em>0.){o=vec4(pow(aces(b*3.*expo),vec3(1./2.2)),1.);return;}
  float nl=max(dot(n,ld),0.),nv=max(dot(n,e),1e-3);vec3 hv=normalize(ld+e);float nh=max(dot(n,hv),0.),vh=max(dot(e,hv),0.);
  float a2=ro*ro*ro*ro,dd=nh*nh*(a2-1.)+1.,D=a2/(PI*dd*dd),k=(ro+1.)*(ro+1.)/8.,G=nv/(nv*(1.-k)+k)*nl/(nl*(1.-k)+k);
@@ -173,8 +174,95 @@ function image(ctx, s) {
   gl.uniformMatrix4fv(u.V, false, s.V); gl.uniformMatrix4fv(u.L, false, L); gl.uniform3fv(u.eye, s.eye); gl.uniform3fv(u.ld, ld); gl.uniform1f(u.fond, s.fond || 0); gl.uniform1i(u.axe, s.axe || 0);
   gl.uniform3fv(u.sol, s.sol || [0, 0, 1e9]); gl.uniform2f(u.tex, 1 / N, 2 * S / N); gl.uniform1f(u.expo, s.expo || 1);
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, ctx.tex); gl.uniform1i(u.sh, 0);
-  for (const d of s.objs) if (d.o) pose(u, d);
+  for (const d of s.objs) if (d.o && !d.tr) pose(u, d);
+  // Objets translucides (jet d'arrosage) après les opaques, sans écrire la profondeur
+  gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+  for (const d of s.objs) if (d.o && d.tr) pose(u, d);
+  gl.depthMask(true); gl.disable(gl.BLEND);
   gl.bindTexture(gl.TEXTURE_2D, null); gl.bindVertexArray(null);
 }
-return { M, F, init, Maille, rotZ, rotX, envoie, libere, camera, image };
+
+/* ---------- Copeaux et jet d'arrosage ---------- */
+// Tampon de sommets réécrit à chaque image (position, couleur, matière ; normales calculées par facette)
+class Nuage {
+  constructor(gl, max) {
+    this.gl = gl; this.max = max; this.P = new Float32Array(max * 3); this.C = new Float32Array(max * 3); this.S = new Float32Array(max); this.n = 0; this.b = [];
+    this.vao = gl.createVertexArray(); gl.bindVertexArray(this.vao);
+    for (const [loc, k, d] of [[0, 3, this.P], [2, 3, this.C], [4, 1, this.S]]) { const q = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, q); gl.bufferData(gl.ARRAY_BUFFER, d.byteLength, gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, k, gl.FLOAT, false, 0, 0); this.b.push(q); }
+    gl.bindVertexArray(null);
+  }
+  v(x, y, z, k, s) { if (this.n >= this.max) return; const i = this.n++, P = this.P, C = this.C; P[i * 3] = x; P[i * 3 + 1] = y; P[i * 3 + 2] = z; C[i * 3] = k[0]; C[i * 3 + 1] = k[1]; C[i * 3 + 2] = k[2]; this.S[i] = s; }
+  envoie() { const gl = this.gl; [this.P, this.C, this.S].forEach((d, j) => { gl.bindBuffer(gl.ARRAY_BUFFER, this.b[j]); gl.bufferSubData(gl.ARRAY_BUFFER, 0, d, 0, this.n * (j === 2 ? 1 : 3)); }); return this; }
+}
+const G_MM = 9810;                                   // pesanteur (mm/s²)
+// Copeau : ruban enroulé en hélice (5 facettes), taille unité
+const RUBAN = (() => { const t = []; for (let i = 0; i < 5; i++) { const a = i * 1.15, b = (i + 1) * 1.15, P = (g, w) => [Math.cos(g), Math.sin(g), w + g * .28]; const A = P(a, -.35), B = P(b, -.35), C = P(b, .35), D = P(a, .35); t.push(A, B, C, A, C, D); } return t; })();
+const hasard = (a, b) => a + Math.random() * (b - a);
+// Copeaux : projetés depuis la pointe, tombent, rebondissent puis restent posés (les plus anciens disparaissent)
+class Copeaux {
+  constructor(gl, max = 1000) { this.L = []; this.max = max; this.o = new Nuage(gl, max * RUBAN.length); }
+  vide() { this.L.length = 0; }
+  // p départ, v vitesse (mm/s), k couleur, e taille (mm), s matière
+  emet(p, v, k, e, s = M.ACIER) {
+    this.L.push({ p: p.slice(), v: v.slice(), a: [hasard(0, 6), hasard(0, 6), hasard(0, 6)], w: [hasard(-25, 25), hasard(-25, 25), hasard(-25, 25)], k, e, s, repos: false });
+    if (this.L.length > this.max) { const i = this.L.findIndex(c => c.repos); this.L.splice(i < 0 ? 0 : i, 1); }
+  }
+  // sol(x, y, z) : hauteur de l'appui sous le point, ou null si le copeau quitte la scène. Renvoie vrai si un copeau bouge.
+  pas(dt, sol) {
+    let bouge = false;
+    for (let i = this.L.length - 1; i >= 0; i--) {
+      const c = this.L[i]; if (c.repos) continue; bouge = true;
+      const f = Math.max(0, 1 - 1.2 * dt); c.v[2] -= G_MM * dt; for (let k = 0; k < 3; k++) { c.v[k] *= f; c.p[k] += c.v[k] * dt; c.a[k] += c.w[k] * dt; }
+      const z = sol(c.p[0], c.p[1], c.p[2]); if (z === null) { this.L.splice(i, 1); continue; }
+      if (c.p[2] <= z + .25 * c.e) { c.p[2] = z + .25 * c.e; if (c.v[2] < -500) { c.v[2] *= -.25; c.v[0] *= .4; c.v[1] *= .4; c.w = c.w.map(q => q * .5); } else { c.repos = true; c.a[0] = c.a[1] = Math.PI / 2 * Math.round(c.a[0] / Math.PI * 2) || 0; } }
+    }
+    return bouge;
+  }
+  maille() {
+    const n = this.o; n.n = 0;
+    for (const c of this.L) {
+      const [x, y, z] = c.a, cx = Math.cos(x), sx = Math.sin(x), cy = Math.cos(y), sy = Math.sin(y), cz = Math.cos(z), sz = Math.sin(z), e = c.e, p = c.p;
+      const m = [cz * cy, cz * sy * sx - sz * cx, cz * sy * cx + sz * sx, sz * cy, sz * sy * sx + cz * cx, sz * sy * cx - cz * sx, -sy, cy * sx, cy * cx];
+      for (const q of RUBAN) n.v(p[0] + e * (m[0] * q[0] + m[1] * q[1] + m[2] * q[2]), p[1] + e * (m[3] * q[0] + m[4] * q[1] + m[5] * q[2]), p[2] + e * (m[6] * q[0] + m[7] * q[1] + m[8] * q[2]), c.k, c.s);
+    }
+    return n.envoie();
+  }
+}
+// Jet d'arrosage : gouttes étirées dans le sens de la vitesse, éclaboussures au contact
+class Jet {
+  constructor(gl, max = 2400) { this.L = []; this.max = max; this.o = new Nuage(gl, max * 12); this.acc = 0; }
+  vide() { this.L.length = 0; }
+  get actif() { return this.L.length > 0; }
+  // Gouttes de a vers le point visé b, débit en gouttes par seconde, vitesse en mm/s
+  emet(dt, a, b, debit = 450, vit = 1600) {
+    const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d) || 1, t = l / vit; this.acc += debit * dt;
+    while (this.acc >= 1) { this.acc--; if (this.L.length >= this.max) continue; const j = .035, u = d.map(q => q / l + hasard(-j, j)), v = u.map(q => q * vit * hasard(.92, 1.05)); v[2] += G_MM * t / 2; const r = hasard(0, dt);
+      this.L.push({ p: a.map((q, k) => q + v[k] * r), v, t: 0, vie: t * 2.5 + .2, e: 0 }); }
+  }
+  // sol(x, y, z) : hauteur de la surface sous la goutte, ou null
+  pas(dt, sol) {
+    for (let i = this.L.length - 1; i >= 0; i--) {
+      const g = this.L[i]; g.v[2] -= G_MM * dt; for (let k = 0; k < 3; k++) g.p[k] += g.v[k] * dt; g.t += dt;
+      const z = sol(g.p[0], g.p[1], g.p[2]), touche = z !== null && g.p[2] <= z;
+      if (z === null || touche || g.t > g.vie) {
+        if (touche && !g.e && this.L.length < this.max) for (let k = 0; k < 2; k++) { const a = hasard(0, 6.28), s = hasard(150, 700); this.L.push({ p: [g.p[0], g.p[1], z + .5], v: [Math.cos(a) * s, Math.sin(a) * s, hasard(150, 650)], t: 0, vie: hasard(.15, .35), e: 1 }); }
+        this.L.splice(i, 1);
+      }
+    }
+    return this.L.length > 0;
+  }
+  maille() {
+    const n = this.o, K = [.74, .87, 1]; n.n = 0;
+    for (const g of this.L) {
+      const v = g.v, s = Math.hypot(...v) || 1, d = v.map(q => q / s), h = Math.min(26, Math.max(2, s * .012)) / 2, w = g.e ? .7 : 1.4;
+      const a = Math.abs(d[2]) < .9 ? [0, 0, 1] : [1, 0, 0], u1 = [d[1] * a[2] - d[2] * a[1], d[2] * a[0] - d[0] * a[2], d[0] * a[1] - d[1] * a[0]], l1 = Math.hypot(...u1);
+      for (let k = 0; k < 3; k++) u1[k] /= l1; const u2 = [d[1] * u1[2] - d[2] * u1[1], d[2] * u1[0] - d[0] * u1[2], d[0] * u1[1] - d[1] * u1[0]];
+      for (const u of [u1, u2]) { const P = (t, r) => [g.p[0] + d[0] * t + u[0] * r, g.p[1] + d[1] * t + u[1] * r, g.p[2] + d[2] * t + u[2] * r];
+        for (const q of [P(-h, -w), P(-h, w), P(h, w), P(-h, -w), P(h, w), P(h, -w)]) n.v(q[0], q[1], q[2], K, M.LIQUIDE); }
+    }
+    return n.envoie();
+  }
+}
+
+return { M, F, init, Maille, rotZ, rotX, envoie, libere, camera, image, Copeaux, Jet };
 })();
