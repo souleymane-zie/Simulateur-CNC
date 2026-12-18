@@ -50,4 +50,13 @@ function usine(mode, b, texte) {
   // Hélice : X de -52 à -88 pendant que A va de 0 à 720 (36 mm pour deux tours) ; au point X, la rainure est à l'angle (-52 - X) × 20
   const h = X => p.mesure(x(X), ((-52 - X) * 20) % 360); near(h(-61), 19, .02, 'hélice au premier quart'); near(h(-79), 19, .02, 'hélice au second tour'); near(p.mesure(x(-61), ((-52 + 61) * 20 + 180) % 360), 20, .01, 'hélice : brut à l’opposé'); }
 
+// Cotes relevées dans le logiciel du constructeur : brut à 10 × 10 de l'ancre 1, 4e axe = origine + 51 (tête, intervalle, mandrin)
+{ const c = K.coin(K.BRUTS.plat), A = K.CONF.axe4, T1 = K.OUTILS[1];
+  near(c[0], -350.158, 1e-6, 'brut 3 axes : X du coin à 10 mm de l’ancre 1'); near(c[1], -224.568, 1e-6, 'brut 3 axes : Y du coin à 10 mm de l’ancre 1');
+  near(A.x - K.CONF.origine4[0], 51, 1e-6, '4e axe : face du mandrin à 51 mm de l’origine'); near(A.y, K.CONF.ancre1[1] + 37.5, 1e-6, '4e axe : axe à 37,5 mm de l’ancre 1');
+  const carre = { forme: 'carre', c: 30, l: 100 }, haut = [A.x + 50, A.y, A.z + 30 / Math.SQRT2 - 5];
+  ok(/pince/.test(K.montage(4, carre, { ...T1, L: 3 }, haut) || ''), 'barre carrée : la pince touche la barre avec un outil trop court');
+  ok(K.montage(4, carre, T1, [A.x + 50, A.y, A.z + 30 / Math.SQRT2 + 2]) === null, 'barre carrée : outil normal au-dessus de l’arête');
+  ok(/contre-pointe/.test(K.montage(4, K.BRUTS.rond, T1, [(A.cp[0] + A.cp[1]) / 2, A.y, A.z + 10 - T1.L + 1]) || ''), 'contre-pointe : choc détecté'); }
+
 console.log(ko ? `${ko} échec(s)` : 'Tous les tests Carvera passent');

@@ -2,17 +2,24 @@
 // Valeurs confirmées (fiche du constructeur) : zone de travail 360 × 240 × 140 mm, broche 200 W de 1 000 à 15 000 tr/min,
 // changeur automatique de 6 outils, palpeur sans fil (T0 ; T-1 : aucun outil), mesure de longueur d'outil (M491),
 // module 4e axe : pièce de Ø92 × 240 mm au plus.
-// Supposé, non vérifié sur la machine : sens et zéro des axes, position du plateau, des postes d'outils et du 4e axe,
-// rotation A autour de X, longueur d'outil mesurée et appliquée à chaque M6 sans G43.
-// Repère machine : X Y Z du nez de broche, 0 au point de référence (arrière droit, en haut), courses négatives.
+// Relevé dans le code du logiciel de pilotage du constructeur (CarveraController, GPL v3, valeurs par défaut de CNC.py) :
+// ancre 1 en X −360,158 Y −234,568, ancre 2 à +90 / +45, zone de dégagement (« Clearance ») X −75 Y −3 Z −3,
+// 4e axe : origine = ancre 1 + (−8 ; 37,5), tête 7 mm, intervalle 4 mm, mandrin Ø50 × 40 mm, socle 330 mm, contre-pointe 70 mm au bout.
+// Supposé, non vérifié sur la machine : hauteur du plateau et de l'axe A, postes d'outils, rotation A autour de X,
+// longueur d'outil mesurée et appliquée à chaque M6 sans G43.
+// Repère machine : X Y du centre de broche et Z du nez, 0 au point de référence (arrière droit, en haut), courses négatives.
 const CARVERA = (() => {
 const CONF = {
   min: [-360, -240, -140], max: [0, 0, 0],   // courses du nez de broche (mm)
-  lit: { x: -360, y: -240, z: -175 },         // coin avant gauche du plateau ; z : dessus du plateau, en coordonnées de pointe (nez − L)
-  plateau: [360, 240],                        // dimensions utiles du plateau
+  lit: { x: -385, y: -258, z: -175 },         // coin avant gauche du plateau ; z : dessus du plateau, en coordonnées de pointe (nez − L)
+  plateau: [395, 268],                        // dimensions du plateau
+  ancre1: [-360.158, -234.568], ancre2: [90, 45], ancreL: 15, ancreLong: 100, // ancres (équerres d'appui) et leur décalage
+  degagement: [-75, -3, -3],                  // « Clearance » (M496.1)
   rapide: 3000, ref: 1500, smin: 1000, smax: 15000,
-  // 4e axe : face du mandrin et axe de rotation (coordonnées de pointe), rayon des mors, Ø et longueur maxi de la pièce
-  axe4: { x: -310, y: -120, z: -105, mors: 46, dmax: 92, lmax: 240 },
+  // 4e axe : origine (ancre 1 + décalage), face du mandrin (origine + 7 + 4 + 40) et axe de rotation (coordonnées de pointe),
+  // rayon des mors, Ø et longueur maxi de la pièce (avant la contre-pointe), contre-pointe de x0 à x1
+  origine4: [-368.158, -197.068],
+  axe4: { x: -317.158, y: -197.068, z: -105, mors: 46, dmax: 92, lmax: 200, cp: [-108.158, -38.158] },
   allumage: [-180, -60, -20],
   postes: 6
 };
@@ -55,8 +62,9 @@ function changeurValide(l) {
 const reel = t => t && (t.ur || t.ul) ? { ...t, d: t.d - 2 * (t.ur || 0), L: t.L - (t.ul || 0), rc: t.rc ? Math.min(t.rc, t.d / 2 - (t.ur || 0)) : t.rc } : t;
 
 /* ---------- Montage ---------- */
-// 3 axes : coin avant gauche du dessus du brut (coordonnées de pointe), brut centré sur le plateau
-const coin = b => [CONF.lit.x + CONF.plateau[0] / 2 - b.x / 2, CONF.lit.y + CONF.plateau[1] / 2 - b.y / 2, CONF.lit.z + b.z];
+// 3 axes : coin avant gauche du dessus du brut (coordonnées de pointe), brut posé à 10 × 10 mm de l'ancre 1
+// (décalage proposé par défaut dans « Déf. Orig. » du logiciel)
+const coin = b => [CONF.ancre1[0] + 10, CONF.ancre1[1] + 10, CONF.lit.z + b.z];
 // 4 axes : pointe (machine) → repère de la barre (x depuis la face du mandrin, y z depuis l'axe)
 const local4 = p => [p[0] - CONF.axe4.x, p[1] - CONF.axe4.y, p[2] - CONF.axe4.z];
 // Origine pièce idéale : 3 axes, coin avant gauche du dessus ; 4 axes, bout libre de la barre sur l'axe, A0
@@ -76,7 +84,9 @@ function montage(mode, b, t, p) {
   if (mode === 3) { const c = coin(b); if (nez < c[2] + 1 && p[0] > c[0] - 10 && p[0] < c[0] + b.x + 10 && p[1] > c[1] - 10 && p[1] < c[1] + b.y + 10) return 'La pince touche la pièce (outil trop court)'; }
   else {
     if (nez < A.z + A.mors + 25 && p[0] < A.x + 8 && p[0] > A.x - 70 && Math.abs(p[1] - A.y) < 70) return 'La broche touche le mandrin du 4e axe';
-    if (nez < A.z + b.d / 2 + 1 && p[0] > A.x - 10 && p[0] < A.x + b.l + 10 && Math.abs(p[1] - A.y) < b.d / 2 + 10) return 'La pince touche la barre (outil trop court)';
+    if (nez < A.z + 40 && p[0] > A.cp[0] - 10 && p[0] < A.cp[1] + 10 && Math.abs(p[1] - A.y) < 45) return 'La broche touche la contre-pointe du 4e axe';
+    const r = b.c ? b.c / Math.SQRT2 : b.d / 2; // rayon extérieur de la barre (ronde ou carrée)
+    if (nez < A.z + r + 1 && p[0] > A.x - 10 && p[0] < A.x + b.l + 10 && Math.abs(p[1] - A.y) < r + 10) return 'La pince touche la barre (outil trop court)';
   }
   return null;
 }

@@ -1,115 +1,216 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Simulateur fraiseuse de bureau type Carvera – 4 axes</title>
-<meta name="claude:search" content="Simulateur en français d'une fraiseuse CNC de bureau de type Carvera avec changeur automatique de 6 outils, palpeur, mesure de longueur d'outil et module 4e axe rotatif A. On pilote la machine depuis un logiciel : prise d'origine, déplacements pas à pas, origine pièce, console G-code, programmes 3 axes et 4 axes, vue 3D de l'usinage.">
+<meta name="claude:search" content="Simulateur en français d'une fraiseuse CNC de bureau de type Carvera avec module 4e axe rotatif. La machine en 3D se pilote depuis une reproduction du logiciel de pilotage du constructeur : bandeau d'état et de coordonnées X Y Z A, pages Fichier (G-code, MDI, aperçu du trajet) et Commande (pavés de déplacement ronds, Origine, Déf. Orig., Aller à), barre de lancement, changeur de 6 outils, palpeur et mesure de longueur.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=B612+Mono:wght@400;700&display=swap">
 <style>
-:root{color-scheme:light;--fond:#20252a;--panneau:#2c333a;--panneau2:#38414a;--encre:#15191d;--doux:#525a62;--clair:#eef1f3;--gris:#aab4bd;--accent:#3fb0e8;--vert:#2fbf6b;--rouge:#d23a2c;--jaune:#f2b91d;--mono:"B612 Mono",ui-monospace,Menlo,monospace}
+:root{color-scheme:light;--fond:#20252a;--doux:#525a62;--jaune:#f2b91d;--mono:"B612 Mono",ui-monospace,Menlo,monospace;
+  /* Couleurs relevées dans makera.kv et Controller.py */
+  --k-fond:#1e1e1e;--k-cadre:#646464;--k-tuile:#505050;--k-texte:#e1e1e1;--k-mineur:#a0a0a0;--k-bouton:#585858;--k-appui:#32a4ce;--k-actif:#00ffff;--k-pilule:#282828;--k-rond:#323232;--k-ligne:#323232;--k-sel:#505050;--k-prog:#34a6d0;--k-indice:#969696}
 *{box-sizing:border-box;min-width:0}html,body{height:100%}
-body{margin:0;background:var(--fond);color:var(--encre);font:500 16px/1.35 "Barlow Semi Condensed","Arial Narrow",system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--fond);color:#15191d;font:500 16px/1.35 "Barlow Semi Condensed","Arial Narrow",system-ui,sans-serif;overflow-x:clip}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;min-height:44px;border:0;border-radius:6px;background:#fff;box-shadow:0 2px 0 #0005;padding:4px 10px;font-weight:600;touch-action:manipulation;user-select:none;-webkit-user-select:none}
-button:active{transform:translateY(2px);box-shadow:none}button:disabled{opacity:.45;cursor:default}
+button:disabled{opacity:.45;cursor:default}
 :focus-visible{outline:3px solid var(--jaune);outline-offset:2px}[hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 header{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:8px 12px;color:#fff;max-width:1600px;margin:auto}
 h1{font-size:20px;line-height:1.1;margin:0;flex:1 1 auto}header a{color:#ffe7a3;font-size:16px}
 main{display:grid;grid-template-columns:minmax(0,1fr);max-width:1600px;margin:auto}
-#vue{position:sticky;top:0;z-index:5;height:38vh;min-height:230px;background:linear-gradient(#46525c,#171c21)}
+#vue{position:sticky;top:0;z-index:5;height:34vh;min-height:220px;background:linear-gradient(#46525c,#171c21)}
 #vue canvas{width:100%;height:100%;display:block;touch-action:none}
 #dro{position:absolute;left:8px;top:6px;color:#fff;font:400 13px/1.35 var(--mono);pointer-events:none;white-space:pre;text-shadow:0 1px 2px #000}
-#voyants{position:absolute;right:8px;top:6px;display:grid;gap:3px;justify-items:end;font:700 11px var(--mono);pointer-events:none}
-#voyants span{padding:1px 6px;border-radius:3px;background:#0008;color:#9aa4ad}#voyants .on{background:var(--vert);color:#06220f}#voyants .al{background:var(--rouge);color:#fff}#voyants .ct{background:var(--jaune);color:#211800}
 #vues{position:absolute;left:6px;right:6px;bottom:6px;display:flex;gap:4px;flex-wrap:wrap}
 #vues button{background:#ffffffd8;min-height:44px;padding:2px 8px;font-size:14px}#vues button[aria-pressed=true]{background:var(--jaune)}
-/* Logiciel de pilotage */
-#pilote{background:var(--panneau);color:var(--clair);padding:10px;display:grid;gap:10px}
-#etat{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-#etat .badge{font:700 14px var(--mono);padding:6px 10px;border-radius:5px;background:#111;color:var(--gris)}
-#etat .badge.marche{background:var(--vert);color:#04210f}#etat .badge.alarme{background:var(--rouge);color:#fff}#etat .badge.pause{background:var(--jaune);color:#211800}
-#pilote button{background:var(--panneau2);color:var(--clair);box-shadow:0 2px 0 #0008}
-#pilote button.p{background:var(--accent);color:#04202e}#pilote button.r{background:var(--rouge);color:#fff}#pilote button.v{background:var(--vert);color:#04210f}
-#pilote button[aria-pressed=true]{background:var(--jaune);color:#211800}
-#pilote input,#pilote select,#pilote textarea{background:#14181c;color:var(--clair);border:1px solid #56616b;border-radius:5px;min-height:44px;padding:4px 8px}
-#msgBox{min-height:22px;color:#ffd98a;font-size:15px}
-.onglets{display:flex;flex-wrap:wrap;gap:4px}
-#pilote .onglets button[aria-selected=true]{background:var(--clair);color:var(--encre)}
-.rang{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0}
-.cadre{border:1px solid #4b555e;border-radius:8px;padding:8px;display:grid;gap:8px}
-.cadre h3{margin:0;font-size:16px;color:var(--gris);font-weight:600}
-#jog{display:grid;grid-template-columns:repeat(3,56px) 16px repeat(2,56px);grid-template-rows:repeat(3,52px);gap:6px;justify-content:start}
-#jog button{min-height:0;font-size:17px}
-#pas button{min-width:56px}
-#ligne{font:400 14px var(--mono);background:#14181c;border-radius:5px;padding:6px 8px;white-space:pre;overflow:hidden;text-overflow:ellipsis}
-#texte{width:100%;min-height:240px;font:400 14px/1.4 var(--mono);resize:vertical}
-#journal{font:400 13px/1.4 var(--mono);background:#14181c;border-radius:5px;padding:6px 8px;height:150px;overflow:auto;white-space:pre-wrap}
-#console{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
-label.l{display:grid;gap:2px;font-size:15px;color:var(--gris)}
-.ovr{display:grid;grid-template-columns:auto minmax(0,1fr) 4.2em;gap:8px;align-items:center}.ovr input{min-height:0!important;padding:0!important}
+#vues #vOn{background:#2b2f33;color:#fff}#vues #vOn[aria-pressed=true]{background:#2fbf6b;color:#04210f}
+
+/* ---------- Logiciel de pilotage (reproduction) ---------- */
+#ctl{background:var(--k-fond);color:var(--k-texte);padding:5px;display:grid;gap:5px;font-family:Arial,"Helvetica Neue",sans-serif;position:relative}
+#ctl button{box-shadow:none;border-radius:0;font-weight:400;padding:0}
+#ctl button:active:not(:disabled){transform:none}
+.cap{font:600 13px "Barlow Semi Condensed",sans-serif;color:#8d969e;padding:0 2px}
+.ico{width:24px;height:24px;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#haut{display:flex;flex-wrap:wrap;gap:3px;padding:3px;border:1px solid var(--k-cadre)}
+.tuile{flex:1 0 95px;width:95px;height:44px;background:var(--k-tuile)!important;color:var(--k-texte);display:grid!important;grid-template-columns:22% 78%;align-items:center;padding:3px!important;text-align:right}
+.tuile .s{font-size:23px;color:var(--c,#e1e1e1);text-align:center;display:grid;place-items:center}.tuile .s .ico{width:26px;height:26px}
+.tuile b{display:block;font-weight:400;font-size:17px;line-height:1.1;white-space:nowrap;overflow:hidden}.tuile small{display:block;font-size:11px;color:var(--k-mineur);white-space:nowrap;overflow:hidden}
+.tuile.actif .s,.tuile.actif b{color:var(--k-actif)}.tuile.ech b{color:var(--k-actif)}
+.tuile:disabled{opacity:1}.tuile:disabled .s,.tuile:disabled b{color:#6e6e6e}
+#tA{width:98px;flex-basis:98px}#haut .vide{display:none}
+.ib{width:50px;flex:none;background:var(--k-tuile)!important;color:#fafafa;display:grid!important;place-items:center;position:relative;min-height:44px}
+.ib:disabled{color:#6e6e6e;opacity:1}.ib .ico{width:30px;height:30px}.ib.note::after{content:"";position:absolute;right:8px;top:6px;width:10px;height:10px;border-radius:50%;background:#3498db}
+#contenu{position:relative;min-height:300px}
+#bascule{position:absolute;right:0;top:50%;transform:translateY(-50%);width:28px;height:64px;min-height:0;background:#3c3c3c!important;color:#ddd;font-size:20px!important;z-index:2}
+/* Page Fichier */
+#pFichier{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:5px;height:440px;padding-right:30px}
+#gauche{background:#232323;display:grid;grid-template-rows:minmax(0,1fr) 33px;gap:5px;border-top:5px solid #999}
+#lignes{overflow:auto;font:13px/20px Arial,sans-serif}
+#lignes div{background:var(--k-ligne);margin-bottom:.5px;white-space:pre;overflow:hidden;text-overflow:ellipsis;padding:0 4px;height:20px}
+#lignes div.sel{background:var(--k-sel)}#lignes i{font-style:normal;color:#8a8a8a;display:inline-block;min-width:3.2em}
+#lignes .vide{color:#8a8a8a;background:none;white-space:normal;height:auto;padding:10px}
+.barreG{display:flex;align-items:center;gap:3px}
+.barreG>button{min-height:33px;height:33px}
+.bk{width:40px;background:var(--k-bouton)!important;color:#fff;font-size:13px!important}
+.tb{width:44px;background:transparent!important;color:#fafafa;display:grid!important;place-items:center;min-height:32px}.tb:disabled{color:#6e6e6e;opacity:1}.tb.actif{color:var(--k-actif)}.tb.eteint{color:#646464}
+.tb .ico{width:18px;height:18px}.tb.g .ico{width:24px;height:24px}
+#mdi{display:grid;grid-template-rows:minmax(0,1fr) 33px;gap:5px;min-height:0}
+#journal{overflow:auto;font:13px/20px Arial,sans-serif}
+#journal div{background:var(--k-ligne);margin-bottom:.5px;padding:0 4px;white-space:pre-wrap}#journal .err{color:#ff8f80}#journal .rep{color:#9fd0ff}
+#cIn{flex:1;min-width:0;height:33px;background:#fff;color:#111;border:0;padding:0 6px;font:15px Arial,sans-serif}
+#droite{position:relative;background:#000;min-height:0}
+#apercu{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#outilsA,#lecture{position:absolute;left:0;right:0;display:flex;align-items:center}
+#outilsA{top:0;flex-wrap:wrap}#lecture{bottom:0;flex-direction:column;align-items:stretch;padding:0 6px 4px}
+#lecture .rangee{display:flex;justify-content:center}
+#curseur{width:100%;accent-color:var(--k-prog)}
+/* Page Commande */
+#pCommande{padding:20px 34px 20px 4px;display:grid;place-items:center}
+.pilule{display:flex;align-items:center;gap:10px;background:var(--k-pilule);border-radius:999px;padding:10px;width:100%;max-width:1000px;justify-content:space-between}
+.rond{background:var(--k-rond);border-radius:50%;aspect-ratio:1;width:min(290px,34%);padding:6%;display:grid;grid-template:repeat(3,minmax(0,1fr))/repeat(3,minmax(0,1fr));gap:4px;place-items:stretch}
+.rond.za{grid-template-columns:repeat(2,minmax(0,1fr));padding:6% 10%}
+.rb{background:var(--k-bouton)!important;color:#fff;border-radius:25px!important;font-size:17px!important;min-height:0}
+.rb:active:not(:disabled),.srb:active:not(:disabled){background:var(--k-appui)!important}
+.rond select,.milieu select{width:100%;align-self:center;height:40px;background:var(--k-bouton);color:#fff;border:0;border-radius:0;text-align:center;font:15px Arial,sans-serif}
+.milieu{background:var(--k-rond);border-radius:12px;padding:10px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 6px;flex:1;max-width:330px}
+.srb{background:var(--k-bouton)!important;color:#fff;height:35px;min-height:35px;border-radius:10px!important;font-size:14px!important}
+.milieu select{height:35px;border-radius:10px;font-size:14px}
+/* Barre du bas */
+#bas{display:flex;gap:3px;align-items:stretch;border:1px solid var(--k-cadre);padding:3px;height:50px}
+#bas .sep{width:3px;flex:none}
+#progs{flex:1;display:flex;align-items:stretch;gap:0;min-width:60px}
+.pb{flex:none;width:25px;position:relative;margin-right:5px;background:#323232}.pb span{position:absolute;left:0;top:0;bottom:0;background:var(--k-prog)}
+.pb.large{flex:1;width:auto;margin:0;display:flex;align-items:center}
+#progInfo{position:relative;padding-left:8px;font-size:13px;white-space:nowrap;overflow:hidden}
+#msgBox{min-height:20px;color:#ffd98a;font:600 15px "Barlow Semi Condensed",sans-serif;padding:0 2px}
+/* Menus déroulants et fenêtres */
+#menu{position:absolute;z-index:20;width:230px;background:#2d2d2d;padding:4px;display:grid;gap:3px;box-shadow:0 6px 18px #000a}
+.hint{font-size:13px;color:var(--k-indice);text-align:center;padding:2px}
+.split{font-size:13px;color:var(--k-indice);background:#3c3c3c;padding:2px 6px}
+.lv{display:grid;grid-template-columns:1fr 1fr;font-size:13px;gap:0 6px}.lv span{text-align:right}.lv span:nth-child(2n){color:#dcdcdc}
+#menu button,#modal .mb{background:var(--k-bouton)!important;color:#fff;min-height:40px;font-size:15px!important}
+#menu button:disabled{color:#888}
+#menu select{height:40px;background:var(--k-bouton);color:#fff;border:0;font-size:15px}
+.cur{display:grid;grid-template-columns:40px 1fr 40px;gap:4px;align-items:center}.cur input{accent-color:var(--k-prog)}
+.inter{display:flex;justify-content:space-between;align-items:center;font-size:14px;padding:0 6px}.inter input{width:44px;height:24px;accent-color:var(--k-prog)}
+.icones{display:grid;grid-template-columns:repeat(4,1fr);gap:3px}.icones button{min-height:48px!important;display:grid!important;place-items:center}
+#modal{position:fixed;inset:0;z-index:50;overflow:auto;background:#000a;display:grid;place-items:start center;padding:24px 8px}
+#modal .boite{background:#383838;width:min(620px,100%);padding:14px;display:grid;gap:10px;box-shadow:0 8px 30px #000}
+#modal h3{margin:0;font:400 18px Arial,sans-serif}
+#modal .ch{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:8px;align-items:center;font-size:15px}
+#modal input[type=text],#modal input:not([type]){height:34px;background:#fff;color:#111;border:0;padding:0 6px;font:15px Arial,sans-serif}
+#modal .boutons{display:flex;justify-content:flex-end;gap:8px}#modal .boutons button{min-width:110px}
+#modal label.r{display:flex;gap:8px;align-items:center;font-size:15px;min-height:32px}
+#modal .onglets2{display:flex;gap:2px}#modal .onglets2 button{background:#2a2a2a!important;color:#bbb;min-height:36px;padding:0 10px;font-size:14px!important}#modal .onglets2 button[aria-selected=true]{background:#4d4d4d!important;color:#fff}
+.fic{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.fic>div{background:#2a2a2a;padding:6px;display:grid;gap:6px;align-content:start}
+.fic .liste{height:220px;overflow:auto;background:#1e1e1e}
+.fic .liste div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;padding:4px 6px;font-size:14px;cursor:pointer;border-bottom:1px solid #2d2d2d}.fic .liste div.sel{background:#3d6f8a}
+.fic .liste small{color:#999}.fic .titre{display:flex;gap:6px;align-items:center;font-size:15px}
+.fic .rang2{display:flex;flex-wrap:wrap;gap:4px}.fic .rang2 button{flex:1;min-height:36px!important;font-size:14px!important;padding:0 6px!important}
+@media(max-width:999px){
+  #haut{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}#haut .vide{display:none}.tuile,#tA{width:auto}.ib{width:auto}
+  #pFichier{grid-template-columns:minmax(0,1fr);height:auto;grid-template-rows:220px 300px}
+  .pilule{flex-direction:column;border-radius:40px;padding:14px}.rond{width:min(290px,86%)}.milieu{max-width:none;width:100%}
+}
+@media(max-width:520px){#bas .ib{width:42px}.pb{width:10px;margin-right:3px}.fic{grid-template-columns:minmax(0,1fr)}.ch{grid-template-columns:minmax(0,1fr)!important}}
 /* Atelier */
 #atelier{background:#f4f3ef;padding:12px 14px 30px}
 #atelier h2{font-size:20px;margin:4px 0 8px}#atelier h3{font-size:17px;margin:14px 0 4px}
+.onglets{display:flex;flex-wrap:wrap;gap:4px}
 #atelier .onglets{margin-bottom:10px}#atelier .onglets button{background:#dedbd2}#atelier .onglets button[aria-selected=true]{background:#16202a;color:#fff}
+#atelier button[aria-pressed=true]{background:var(--jaune)}
+.rang{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0}
 #guide ol{padding-left:22px;margin:0}#guide li{margin:0 0 12px}#guide li.ok{color:#0d6b33}#guide li.ok::marker{content:"✓  ";font-weight:700}#guide li p{margin:2px 0}
 code{font-family:var(--mono);font-size:14px;background:#e4e1d8;padding:0 4px;border-radius:3px}
 .grille{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:end}.grille label{display:grid;gap:2px}
-.grille input,.grille select{width:100%;min-height:44px;border:1px solid #8b949c;border-radius:4px;padding:4px 8px;background:#fff}
+.grille input,.grille select,#lSel{width:100%;min-height:44px;border:1px solid #8b949c;border-radius:4px;padding:4px 8px;background:#fff}
 #tOut{border-collapse:collapse;width:100%}#tOut td,#tOut th{padding:4px 6px;text-align:left;border-bottom:1px solid #ddd}#tOut tr.sel td{background:#fff3c4}#tOut button{min-height:36px;padding:2px 8px}
-#atelier .cadre{border-color:#b5b1a4;background:#efede6}
-#outMsg{color:#7a4300;min-height:1em}small{font-size:14px;color:var(--doux)}small.use{color:#a33a00}
+.cadre{border:1px solid #b5b1a4;background:#efede6;border-radius:8px;padding:8px;display:grid;gap:8px}
+#outMsg,#fMsg{color:#7a4300;min-height:1em}small{font-size:14px;color:var(--doux)}small.use{color:#a33a00}
+#texte{width:100%;min-height:260px;font:400 14px/1.4 var(--mono);resize:vertical;border:1px solid #8b949c;border-radius:4px;padding:6px}
+table.etats{border-collapse:collapse}table.etats td{padding:2px 10px 2px 0;border-bottom:1px solid #ddd}
 .avert{font-size:14px;color:var(--doux);margin-top:16px}
-@media(min-width:1000px){main{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-areas:"vue pi" "at at"}#vue{grid-area:vue;position:relative;height:auto;min-height:560px}#pilote{grid-area:pi}#atelier{grid-area:at}}
+@media(min-width:1000px){main{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);grid-template-areas:"vue ctl" "at at"}#vue{grid-area:vue;position:relative;height:auto;min-height:620px}#ctl{grid-area:ctl}#atelier{grid-area:at}}
 </style></head><body>
 <header><h1>Fraiseuse de bureau type Carvera · module 4 axes</h1><a href="vmc.html">VMC‑850</a><a href="tour.html">Tour GSK</a><a href="index.html">Accueil</a></header>
 <main>
-<section id="vue" aria-label="Vue de la machine"><canvas id="gl" aria-label="Fraiseuse de bureau en 3D"></canvas><div id="dro"></div><div id="voyants"></div>
-<div id="vues"><button data-c="machine">Machine</button><button data-c="piece">Pièce</button><button data-c="outil">Outil</button><button id="vTraj" aria-pressed="true">Trajet</button><button id="vCapot" aria-pressed="false" aria-label="Ouvrir ou fermer le capot">Capot</button><button id="vVit" title="Vitesse de simulation">×1</button><button id="vSon" aria-pressed="true" aria-label="Effets sonores">Son</button></div></section>
+<section id="vue" aria-label="Machine simulée"><canvas id="gl" aria-label="Fraiseuse de bureau en 3D"></canvas><div id="dro"></div>
+<div id="vues"><button id="vOn" aria-pressed="false" aria-label="Interrupteur de la machine">Interrupteur</button><button data-c="machine">Machine</button><button data-c="piece">Pièce</button><button data-c="outil">Outil</button><button id="vTraj" aria-pressed="true">Trajet</button><button id="vCapot" aria-pressed="false" aria-label="Ouvrir ou fermer le capot">Capot</button><button id="vVit" title="Vitesse de simulation">×1</button><button id="vSon" aria-pressed="true" aria-label="Effets sonores">Son</button></div></section>
 
-<section id="pilote" aria-label="Logiciel de pilotage">
-<div id="etat"><span class="badge" id="bEtat">HORS TENSION</span><button id="bOn" class="v">Mettre sous tension</button><button id="bHome" class="p">Origine machine</button><button id="bPause">Pause</button><button id="bStop" class="r">Arrêt</button><button id="bDebloque">Débloquer</button></div>
-<div id="msgBox" role="status"></div>
-<div id="ligne">—</div>
-<div class="onglets" role="tablist"><button data-p="cmd" aria-selected="true">Commande</button><button data-p="prog">Programme</button><button data-p="cons">Console G-code</button></div>
-
-<div id="p-cmd" class="pp">
- <div class="cadre"><h3>Déplacements pas à pas</h3>
-  <div id="jog">
-   <span></span><button data-j="1,1">Y+</button><span></span><span></span><button data-j="2,1">Z+</button><button data-j="3,1" class="a4">A+</button>
-   <button data-j="0,-1">X−</button><span></span><button data-j="0,1">X+</button><span></span><span></span><span></span>
-   <span></span><button data-j="1,-1">Y−</button><span></span><span></span><button data-j="2,-1">Z−</button><button data-j="3,-1" class="a4">A−</button>
+<section id="ctl" aria-label="Logiciel de pilotage (reproduction)">
+<div class="cap">Logiciel de pilotage — reproduction d’après le logiciel du constructeur (version française)</div>
+<div id="haut">
+ <button class="tuile" id="tEtat" title="État et Connexion"><span class="s" data-i="status"></span><span><b>N/A</b><small>déconnecter</small></span></button>
+ <button class="tuile" id="tX" style="--c:#e74c3c" title="Réglage des coordonnées de travail de l'axe X"><span class="s">X</span><span><b></b><small></small></span></button>
+ <button class="tuile" id="tY" style="--c:#229954" title="Réglage des coordonnées de travail de l'axe Y"><span class="s">Y</span><span><b></b><small></small></span></button>
+ <button class="tuile" id="tZ" style="--c:#3498db" title="Réglage des coordonnées de travail de l'axe Z"><span class="s">Z</span><span><b></b><small></small></span></button>
+ <button class="tuile" id="tA" style="--c:#f7dc6f" title="Réglage des coordonnées de travail de l'axe A"><span class="s">A</span><span><b></b><small></small></span></button>
+ <button class="tuile" id="tAv" title="État et contrôle de l'avance"><span class="s" data-i="feed"></span><span><b></b><small></small></span></button>
+ <button class="tuile" id="tBr" title="État et contrôle de la broche"><span class="s" data-i="spindle"></span><span><b></b><small></small></span></button>
+ <button class="tuile" id="tOu" title="État et contrôle de l'outil"><span class="s" data-i="tool"></span><span><b></b><small></small></span></button>
+ <button class="tuile" id="tLa" title="État et contrôle du laser"><span class="s" data-i="laser"></span><span><b></b><small></small></span></button>
+ <span class="vide"></span>
+ <button class="ib" id="tFn" title="Autres fonctions" aria-label="Autres fonctions" data-i="list"></button>
+</div>
+<div id="contenu">
+ <div id="pFichier">
+  <div id="gauche">
+   <div id="lignes" aria-label="Programme sélectionné"></div>
+   <div class="barreG" id="navG"><button class="bk" id="bMdi">MDI</button><span style="flex:1"></span><button class="tb g" data-nav="debut" aria-label="Première page" data-i="to_start"></button><button class="tb" data-nav="prec" aria-label="Page précédente" data-i="previous"></button><button class="tb" data-nav="suiv" aria-label="Page suivante" data-i="start"></button><button class="tb g" data-nav="fin" aria-label="Dernière page" data-i="to_end"></button><span style="flex:1"></span></div>
   </div>
-  <div class="rang" id="pas" role="group" aria-label="Pas de déplacement"><span>Pas :</span><button data-s="0.01">0,01</button><button data-s="0.1">0,1</button><button data-s="1" aria-pressed="true">1</button><button data-s="10">10 mm</button><span class="a4">A :</span><button data-a="1" class="a4">1°</button><button data-a="15" class="a4" aria-pressed="true">15°</button><button data-a="90" class="a4">90°</button></div>
+  <div id="mdi" hidden>
+   <div id="journal" aria-live="polite"></div>
+   <form class="barreG" id="console"><button type="button" class="bk" id="bFile">FILE</button><input id="cIn" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Commande G-code" placeholder="G0 X10 Y10"><button class="bk" style="width:64px">envoyer</button></form>
+  </div>
+  <div id="droite">
+   <canvas id="apercu" aria-label="Aperçu du trajet"></canvas>
+   <div id="outilsA">
+    <button class="tb" data-ap="orbit" aria-label="Orbite" data-i="orbit"></button><button class="tb" data-ap="pan" aria-label="Déplacer la vue" data-i="pan"></button><button class="tb" data-ap="moins" aria-label="Zoom arrière" data-i="zoom_out"></button><button class="tb" data-ap="plus" aria-label="Zoom avant" data-i="zoom_in"></button><button class="tb" data-ap="cadre" aria-label="Tout voir" data-i="zoom_fit"></button>
+    <span style="flex:1"></span><span id="tT"></span><button class="tb" data-ap="laser" aria-label="Laser" data-i="laser" disabled></button><button class="tb" data-ap="oeil" aria-label="Tout afficher ou masquer" data-i="eye"></button>
+   </div>
+   <div id="lecture"><div class="rangee"><button class="tb g" data-lec="debut" aria-label="Début" data-i="to_start"></button><button class="tb g" data-lec="arr" aria-label="Reculer" data-i="backward"></button><button class="tb g" data-lec="jouer" aria-label="Lire l'aperçu" data-i="start"></button><button class="tb g" data-lec="av" aria-label="Avancer" data-i="forward"></button><button class="tb g" data-lec="fin" aria-label="Fin" data-i="to_end"></button></div><input type="range" id="curseur" min="0" max="0" value="0" aria-label="Position dans l'aperçu"></div>
+  </div>
  </div>
- <div class="cadre"><h3>Origine pièce (G54)</h3>
-  <div class="rang"><select id="oAxe" aria-label="Axe"><option>X</option><option>Y</option><option>Z</option><option class="a4">A</option></select><input id="oVal" inputmode="decimal" value="0" size="6" aria-label="Valeur à cette position"><button id="oSet" class="p">Définir ici</button><button id="oAller">Aller à l’origine</button></div>
-  <small style="color:var(--gris)">« Définir ici » : la position actuelle de la pointe devient la valeur tapée. Avec le palpeur Ø2 contre la face gauche, tapez −1 pour X.</small>
+ <div id="pCommande" hidden>
+  <div class="pilule">
+   <div class="rond" id="padXY"><span></span><button class="rb" data-j="1,-1">Y-</button><span></span><button class="rb" data-j="0,-1">X-</button><select id="pasXY" aria-label="Pas X Y"><option>10</option><option>1</option><option>0.1</option><option>0.01</option><option>0.005</option></select><button class="rb" data-j="0,1">X+</button><span></span><button class="rb" data-j="1,1">Y+</button><span></span></div>
+   <div class="milieu">
+    <button class="srb" id="cUnlock">Déverrouiller</button><button class="srb" id="cReset">Réinitialiser</button><button class="srb" id="cHome">Origine</button>
+    <button class="srb" id="cMarge">Marge...</button><select id="cProbe" aria-label="Probe"><option>Probe...</option><option>Sonde Z...</option><option>3D Probe...</option></select><button class="srb" id="cNiv">Niv. Auto...</button>
+    <select id="cGoto" aria-label="Aller à"><option>Aller à...</option><option>Clearance</option><option>Origine de Travail</option><option>Origine du Chemin</option><option>Ancre1</option><option>Ancre2</option></select><button class="srb" id="cOrig">Déf. Orig.</button><span></span>
+   </div>
+   <div class="rond za"><button class="rb" data-j="3,1">A+</button><button class="rb" data-j="2,1">Z+</button><select id="pasA" aria-label="Pas A"><option>90</option><option>10</option><option>1</option><option>0.1</option></select><select id="pasZ" aria-label="Pas Z"><option>10</option><option selected>1</option><option>0.1</option><option>0.01</option><option>0.005</option></select><button class="rb" data-j="3,-1">A-</button><button class="rb" data-j="2,-1">Z-</button></div>
+  </div>
  </div>
- <div class="cadre"><h3>Broche et outils</h3>
-  <div class="rang"><label class="l">Vitesse S (tr/min)<input id="sVal" inputmode="numeric" value="10000" size="6"></label><button id="sMarche">Broche marche</button><button id="sArret">Broche arrêt</button></div>
-  <div class="rang"><select id="tSel" aria-label="Outil"></select><button id="tChg" class="p">Changer d’outil (M6)</button><button id="tMes">Mesurer la longueur (M491)</button></div>
- </div>
+ <button id="bascule" aria-label="Changer de page">&gt;</button>
 </div>
-
-<div id="p-prog" class="pp" hidden>
- <div class="rang"><select id="fSel" aria-label="Fichier"></select><button id="fNouveau">Nouveau</button><button id="fSuppr">Supprimer</button><button id="fVerif">Vérifier</button></div>
- <textarea id="texte" spellcheck="false" aria-label="Programme G-code"></textarea>
- <div class="rang"><button id="fLancer" class="v">Lancer le programme</button><button id="fSbk" aria-pressed="false">Bloc à bloc</button><button id="fSuite" hidden>Bloc suivant</button></div>
- <div class="ovr"><label for="ovF">Avance</label><input type="range" id="ovF" min="10" max="200" step="10" value="100"><span id="ovFv">100 %</span></div>
- <div class="ovr"><label for="ovS">Broche</label><input type="range" id="ovS" min="50" max="150" step="10" value="100"><span id="ovSv">100 %</span></div>
+<div id="msgBox" role="status"></div>
+<div id="bas">
+ <button class="ib" id="bFichier" title="Ouvrir le fichier G-Code prêt à être exécuté" aria-label="Fichiers" data-i="file"></button><span class="sep"></span>
+ <button class="ib" id="bLancer" title="Démarrer la tâche G-Code" aria-label="Démarrer" data-i="config_start"></button>
+ <button class="ib" id="bPause" title="Mettre en pause la tâche G-Code en cours" aria-label="Pause" data-i="suspend"></button>
+ <button class="ib" id="bAbandon" title="Terminer la tâche G-Code en cours" aria-label="Terminer" data-i="abort"></button><span class="sep"></span>
+ <button class="ib" id="bMaintien" title="Maintenir la tâche G-Code en cours" aria-label="Maintien" data-i="feedhold1"></button><span class="sep"></span>
+ <div id="progs"><span class="pb" title="Marge"><span id="pbM"></span></span><span class="pb" title="Sonde Z"><span id="pbZ"></span></span><span class="pb" title="Nivellement"><span id="pbN"></span></span><span class="pb large"><span id="pbP"></span><span id="progInfo"></span></span></div>
+ <button class="ib" id="bUrgence" title="Arrêt d'urgence de la tâche G-Code en cours" aria-label="Arrêt d'urgence" data-i="stop"></button>
 </div>
-
-<div id="p-cons" class="pp" hidden>
- <div id="journal" aria-live="polite"></div>
- <form id="console"><input id="cIn" autocomplete="off" autocapitalize="characters" placeholder="ex. G0 X10 Y10 ou M6 T2" aria-label="Commande G-code"><button class="p">Envoyer</button></form>
-</div>
+<div id="menu" hidden></div>
+<div id="modal" hidden><div class="boite" role="dialog" aria-modal="true"></div></div>
 </section>
 
 <section id="atelier" aria-label="Atelier">
-<div class="onglets" role="tablist"><button data-o="guide" aria-selected="true">Guide pas à pas</button><button data-o="brut">Montage et outils</button><button data-o="aide">Aide</button></div>
+<div class="onglets" role="tablist"><button data-o="guide" aria-selected="true">Guide pas à pas</button><button data-o="brut">Montage et outils</button><button data-o="fic">Fichiers de l’ordinateur</button><button data-o="aide">Aide</button></div>
 <div id="o-guide"><h2>Mettre en route et usiner en 3 puis 4 axes</h2><div id="guide"></div></div>
 <div id="o-brut" hidden></div>
+<div id="o-fic" hidden>
+ <h2>Fichiers de l’ordinateur</h2>
+ <p><small>Écrivez vos programmes ici, puis envoyez-les à la machine : bouton ci-dessous, ou icône Fichier de la barre du bas du logiciel, colonne « Local », « Envoyer&amp;Choisir ».</small></p>
+ <div class="rang"><select id="lSel" aria-label="Fichier de l’ordinateur" style="flex:1 1 200px;width:auto"></select><button id="lNouveau">Nouveau</button><button id="lSuppr">Supprimer</button><button id="lVerif">Vérifier</button><button id="lEnvoi">Envoyer à la machine</button></div>
+ <p id="fMsg" role="status"></p>
+ <textarea id="texte" spellcheck="false" aria-label="Programme G-code"></textarea>
+</div>
 <div id="o-aide" hidden></div>
-<p class="avert">Outil d’apprentissage indépendant, sans lien avec Makera. Seules les caractéristiques générales viennent de la fiche du constructeur (zone de travail 360 × 240 × 140 mm, broche de 1 000 à 15 000 tr/min, changeur de 6 outils, palpeur sans fil, module 4e axe Ø92 × 240 mm). Logiciel, sens des axes, positions et messages sont imaginés : suivez le manuel de la machine, fermez le capot et faites toujours un essai à vide.</p>
+<p class="avert">Outil d’apprentissage indépendant, sans lien avec Makera. Le logiciel de pilotage est redessiné d’après le code source du logiciel du constructeur (CarveraController, licence GPL v3) et sa traduction française : disposition, couleurs, libellés et commandes envoyées. Les icônes sont redessinées, la machine en 3D et son comportement restent en partie supposés (voir Aide). Sur une vraie machine, suivez le manuel du constructeur, fermez le capot et faites toujours un essai à vide.</p>
 </section>
 </main>
 <script>
@@ -124,15 +225,55 @@ const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']
 const C = CARVERA.CONF, K = CARVERA, CLE = 'simu-carvera-v1', AX = 'XYZA', RAD = Math.PI / 180;
 const copy = o => JSON.parse(JSON.stringify(o)), nb = s => parseFloat(String(s).replace(',', '.')), f3 = v => (Math.abs(v) < 5e-4 ? 0 : v).toFixed(3);
 
+/* ---------- Icônes redessinées (traits blancs, comme celles du logiciel) ---------- */
+const ICO = {
+  status: '<circle cx="12" cy="12" r="10.5" fill="currentColor" stroke="none" opacity=".35"/><circle cx="12" cy="12" r="7" fill="currentColor" stroke="none"/>',
+  feed: '<path d="M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/><circle cx="12" cy="12" r="3.5" fill="#505050"/>',
+  spindle: '<path d="M19.5 12a7.5 7.5 0 0 1-13 5.1M4.5 12a7.5 7.5 0 0 1 13-5.1"/><path d="M17.8 3v4h-4M6.2 21v-4h4"/><path d="M10 8.5h3a2 2 0 0 1 0 4h-3v-4zM10 12.5v4"/>',
+  tool: '<path d="M7 3v14h14M3 7h4M17 21v-4"/><path d="M20 3.5 12 11.5l-1.5 3 3-1.5 8-8z"/>',
+  laser: '<path d="M21 3 13 11M10 14l-1 1M7 17l-1 1M4 20l-1 1"/><path d="M6 10l2 1M10 6l1 2M3 14h3M14 3v3"/>',
+  list: '<path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1.4" fill="currentColor"/><circle cx="3.5" cy="12" r="1.4" fill="currentColor"/><circle cx="3.5" cy="18" r="1.4" fill="currentColor"/>',
+  file: '<path d="M6 2h8l5 5v15H6zM14 2v5h5M9 12h7M9 16h7"/>',
+  config_start: '<path d="M10 2.5h3l.5 2.5 2 1 2.3-1.3 2.1 2.1-1.3 2.3.6 1.4M4.5 12l-2-.5v-3l2.5-.5 1-2L4.7 3.7l2.1-2.1M13 21.5h-3l-.5-2.5-2-1-2.3 1.3-2.1-2.1 1.3-2.3"/><circle cx="11.5" cy="12" r="3"/><path d="M14 13l8 4.5-8 4.5z" fill="currentColor"/>',
+  start: '<path d="M6 3l15 9-15 9z" fill="currentColor" stroke="none"/>',
+  previous: '<path d="M18 3 3 12l15 9z" fill="currentColor" stroke="none"/>',
+  suspend: '<rect x="6" y="4" width="3.5" height="16" rx="1" fill="currentColor" stroke="none"/><rect x="14.5" y="4" width="3.5" height="16" rx="1" fill="currentColor" stroke="none"/>',
+  abort: '<rect x="4" y="4" width="16" height="16" rx="2" fill="currentColor" stroke="none"/>',
+  feedhold1: '<path d="M6 2.5h12M6 21.5h12M7.5 2.5c0 5 9 6 9 9.5s-9 4.5-9 9.5M16.5 2.5c0 5-9 6-9 9.5s9 4.5 9 9.5"/><path d="M9 20.5c1-1.8 5-1.8 6 0z" fill="currentColor"/>',
+  feedhold2: '<path d="M6 2.5h12M6 21.5h12M7.5 2.5c0 5 9 6 9 9.5s-9 4.5-9 9.5M16.5 2.5c0 5-9 6-9 9.5s9 4.5 9 9.5"/><path d="M8.6 4.5c1.5 2.5 5.3 2.5 6.8 0z" fill="currentColor"/>',
+  stop: '<circle cx="12" cy="12" r="11" fill="#d42a20" stroke="#fff" stroke-width="1.3"/><text x="12" y="15.2" font-size="8.6" font-weight="700" font-family="Arial,sans-serif" text-anchor="middle" fill="#fff" stroke="none">stop</text>',
+  orbit: '<rect x="8" y="8" width="8" height="8"/><path d="M20 9a8.5 8.5 0 0 0-13.5-4M4 15a8.5 8.5 0 0 0 13.5 4M6 2v3.5h3.5M18 22v-3.5h-3.5"/>',
+  pan: '<path d="M8 13V5a1.5 1.5 0 0 1 3 0v6M11 11V3.5a1.5 1.5 0 0 1 3 0V11M14 11V5a1.5 1.5 0 0 1 3 0v7M17 9a1.5 1.5 0 0 1 3 0v6a7 7 0 0 1-7 7h-1c-2.5 0-4-1-5.5-3L3 14a1.5 1.5 0 0 1 2.3-2L8 14.5"/>',
+  zoom_out: '<circle cx="10" cy="10" r="7"/><path d="M15 15l6 6M7 10h6"/>',
+  zoom_in: '<circle cx="10" cy="10" r="7"/><path d="M15 15l6 6M7 10h6M10 7v6"/>',
+  zoom_fit: '<path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5"/><rect x="8" y="8" width="8" height="8"/>',
+  eye: '<path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/>',
+  to_start: '<path d="M5 4v16"/><path d="M19 4 8 12l11 8z" fill="currentColor" stroke="none"/>',
+  backward: '<path d="M12 5 2 12l10 7zM22 5l-10 7 10 7z" fill="currentColor" stroke="none"/>',
+  forward: '<path d="M2 5l10 7-10 7zM12 5l10 7-10 7z" fill="currentColor" stroke="none"/>',
+  to_end: '<path d="M19 4v16"/><path d="M5 4l11 8-11 8z" fill="currentColor" stroke="none"/>',
+  move: '<path d="M12 2v20M2 12h20M8.5 5.5 12 2l3.5 3.5M8.5 18.5 12 22l3.5-3.5M5.5 8.5 2 12l3.5 3.5M18.5 8.5 22 12l-3.5 3.5"/>',
+  diagnose: '<circle cx="11" cy="11" r="8.5"/><path d="M17 17l5 5M4.5 11.5h3l1.5-3 2.5 6 1.5-3h3.5"/>',
+  wifi: '<path d="M2 9a15 15 0 0 1 20 0M5.5 12.5a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0"/><circle cx="12" cy="19.5" r="1.3" fill="currentColor"/>',
+  pairing: '<path d="M9 7H6a5 5 0 0 0 0 10h3M15 7h3a5 5 0 0 1 0 10h-3M8 12h8"/>',
+  upgrade: '<path d="M12 21V8M6 13l6-6 6 6M4 3h16"/>',
+  language: '<circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5c3 3 3 16 0 19M12 2.5c-3 3-3 16 0 19"/>',
+  configure: '<circle cx="12" cy="12" r="3.5"/><path d="M10.5 2h3l.6 2.7 2.2 1 2.4-1.5 2.1 2.1-1.5 2.4 1 2.2 2.7.6v3l-2.7.6-1 2.2 1.5 2.4-2.1 2.1-2.4-1.5-2.2 1-.6 2.7h-3l-.6-2.7-2.2-1-2.4 1.5-2.1-2.1 1.5-2.4-1-2.2L2 13.5v-3l2.7-.6 1-2.2-1.5-2.4 2.1-2.1 2.4 1.5 2.2-1z"/>'
+};
+const ico = n => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICO[n]}</svg>`;
+document.querySelectorAll('[data-i]').forEach(e => e.innerHTML = ico(e.dataset.i));
+
 /* ---------- Données conservées ---------- */
 const NOMS = ['plaque-3-axes.nc', 'six-pans-4-axes.nc'];
 function defaut() {
   const progs = {}; K.EXEMPLES.forEach(([, t], i) => progs[NOMS[i]] = t);
-  return { progs, cur: NOMS[0], mode: 3, b3: { ...K.BRUTS.plat }, b4: { forme: 'rond', ...K.BRUTS.rond, c: 30 }, wcs: [0, 0, 0, 0], outils: copy(K.OUTILS), tlo: {}, pos: C.allumage.slice(), a: 0, outil: -1, pieces: 0, pieces4: 0 };
+  return { progs, sd: copy(progs), cur: '', loc: NOMS[0], dates: {}, mode: 3, b3: { ...K.BRUTS.plat }, b4: { forme: 'rond', ...K.BRUTS.rond, c: 30 }, wcs: [0, 0, 0, 0], outils: copy(K.OUTILS), tlo: {}, pos: C.allumage.slice(), a: 0, outil: -1, pieces: 0, pieces4: 0, connu: false, asp: false, ext: false, orig: { anc: 1, dx: 10, dy: 10 } };
 }
 let D = defaut();
-const R = { on: false, ref: false, etat: 'repos', pos: C.allumage.slice(), a: 0, tool: null, broche: 0, S: 10000, alarmes: [], msg: '', capot: false,
-  ev: null, alarmeProg: null, i: 0, l: 0, dw: 0, chg: 0, sbk: false, attente: false, ovF: 100, ovS: 100, vit: 1, jog: null, home: 0, pas: 1, pasA: 15, contact: false, temps: 0, mdi: false };
+// États affichés tels quels par le logiciel (non traduits) ; couleurs de STATECOLOR (Controller.py)
+const COUL = { Idle: '#3498db', Run: '#229954', Tool: '#229954', Alarm: '#e74c3c', Home: '#f7dc6f', Hold: '#229954', Wait: '#f7dc6f', Pause: '#3498db', 'N/A': '#9b9b9b' };
+const R = { on: false, conn: '', ref: false, etat: 'N/A', pos: C.allumage.slice(), a: 0, tool: null, broche: 0, S: 10000, alarme: '', msg: '', capot: false, temp: 25,
+  ev: null, alarmeProg: null, i: 0, l: 0, dw: 0, chg: 0, ovF: 100, ovS: 100, vit: 1, jog: null, home: 0, contact: false, temps: 0, mdi: false, page: 'File', fCour: 0, cible: 0, avReel: 0 };
 const garde = () => { try { D.pos = R.pos.map(v => +v.toFixed(4)); D.a = +R.a.toFixed(4); D.outil = R.tool ? R.tool.n : -1; localStorage.setItem(CLE, JSON.stringify(D)); } catch {} };
 const brut = () => D.mode === 4 ? D.b4 : D.b3;
 const MAG = () => D.outils, outilN = n => MAG().find(t => t.n === n) || null;
@@ -141,7 +282,7 @@ const tip = (p = R.pos) => [p[0], p[1], p[2] - Lout()];
 // Pointe (machine) → repère de la matière : 3 axes, coin avant gauche du dessus du brut ; 4 axes, face du mandrin et axe
 const loc = q => { if (D.mode === 4) return K.local4(q); const c = K.coin(D.b3); return [q[0] - c[0], q[1] - c[1], q[2] - c[2]]; };
 const travail = () => { const t = tip(), w = D.wcs; return [t[0] - w[0], t[1] - w[1], t[2] - w[2], R.a - w[3]]; };
-const enMarche = () => R.etat === 'marche' || R.etat === 'pause';
+const enTache = () => !!R.ev && ['Run', 'Pause', 'Hold', 'Tool'].includes(R.etat);
 let piece = null;
 function brutNeuf() { const b = brut(); piece = D.mode === 4 ? new CNC.Rotatif(b.forme === 'carre' ? { c: b.c, l: b.l } : { d: b.d, l: b.l }) : new CNC.Bloc(b); if (G) { meshMatiere(); G.cop && G.cop.vide(); } sale = true; }
 
@@ -152,16 +293,19 @@ const { M: MT, F: Fi } = RENDU;
 const buf = (l, n, data, dyn) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, dyn ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, 0, 0); return b; };
 const libere = o => RENDU.libere(gl, o), envoie = (m, l) => RENDU.envoie(gl, m, l);
 const ANTH = Fi([.2, .21, .23]), NOIR = Fi([.07, .07, .08], MT.CAOUTCHOUC), BLANC = Fi([.86, .87, .86]), ALU = Fi([.7, .72, .74], MT.ACIER), RECT = Fi([.62, .64, .66], MT.ACIER),
-  BRUNI = Fi([.16, .17, .19], MT.FONTE), CHROME = Fi([.72, .72, .74], MT.CHROME), BOIS = Fi([.42, .3, .2], MT.SOL), VITRE = Fi([.55, .62, .66], MT.VERRE), BLEU = Fi([.15, .45, .7]);
+  BRUNI = Fi([.16, .17, .19], MT.FONTE), CHROME = Fi([.72, .72, .74], MT.CHROME), BOIS = Fi([.42, .3, .2], MT.SOL), VITRE = Fi([.55, .62, .66], MT.VERRE), BLEU = Fi([.15, .45, .7]), ORANGE = Fi([.85, .45, .12]);
 function prepGL() { if (!gl) { $('dro').textContent = 'Vue 3D indisponible : WebGL 2 absent.'; return; } G = { ctx: RENDU.init(gl), cop: new RENDU.Copeaux(gl, 800) }; }
-// Géométrie imaginée (sans relevé) : socle, plateau, portique mobile en Y, chariot X, broche Z, capot vitré, changeur d'outils
+// Géométrie en partie imaginée : socle, plateau, ancres (position relevée), portique mobile en Y, chariot X, broche Z, capot vitré, changeur d'outils
 function scene() {
-  if (!G) return; ['fixe', 'portique', 'chariot', 'broche', 'vitres', 'capot', 'mandrin', 'm4'].forEach(k => { libere(G[k]); G[k] = null; });
+  if (!G) return; ['fixe', 'portique', 'chariot', 'broche', 'vitres', 'capot', 'poignee', 'mandrin', 'm4'].forEach(k => { libere(G[k]); G[k] = null; });
   const z = C.lit.z, x0 = C.lit.x, y0 = C.lit.y, [px, py] = C.plateau, f = new RENDU.Maille();
   f.quad([-2500, -2500, z - 130], [2500, -2500, z - 130], [2500, 2500, z - 130], [-2500, 2500, z - 130], BOIS);
   f.boite([x0 - 70, y0 - 60, z - 128], [x0 + px + 70, y0 + py + 90, z - 14], ANTH, 6);
   f.boite([x0 - 5, y0 - 5, z - 14], [x0 + px + 5, y0 + py + 5, z], ALU, 1.5);
   for (let x = x0 + 30; x < x0 + px; x += 30) for (let y = y0 + 30; y < y0 + py; y += 30) f.tourne([[z + .05, 0], [z + .05, 2.5]], BRUNI, { o: [x, y, 0], N: 8 });
+  // Ancre 1 : équerre d'appui de 15 mm, branches de 100 mm ; le coin intérieur est le point (ancre1_x, ancre1_y) du logiciel
+  const [ax, ay] = C.ancre1, w = C.ancreL, lg = C.ancreLong;
+  if (D.mode === 3) { f.boite([ax - w, ay - w, z], [ax + lg, ay, z + 8], ALU, 1); f.boite([ax - w, ay, z], [ax, ay + lg, z + 8], ALU, 1); }
   // Changeur : 6 postes et le palpeur le long du bord arrière, capteur de longueur d'outil
   for (let k = 0; k <= 6; k++) { const x = x0 + 25 + k * 26, y = y0 + py + 45; f.tourne([[z - 14, 0], [z - 14, 11], [z + 22, 11], [z + 22, 0]], BRUNI, { o: [x, y, 0], N: 16 }); const t = outilN(k); if (t && !(R.tool && R.tool.n === k)) f.tourne([[z + 22, 0], [z + 22, 8], [z + 40, 8], [z + 40, 1.6], [z + 40 + Math.min(t.L - 20, 25), Math.max(.3, t.d / 2)], [z + 40 + Math.min(t.L - 20, 25), 0]], k ? RECT : BLEU, { o: [x, y, 0], N: 12 }); }
   f.tourne([[z - 14, 0], [z - 14, 14], [z + 18, 14], [z + 18, 6], [z + 20, 6], [z + 20, 0]], CHROME, { o: [x0 + px + 40, y0 + py + 45, 0], N: 20 });
@@ -173,21 +317,24 @@ function scene() {
   f.boite([X[0] + 20, Y[0] - 8, z - 110], [X[0] + 110, Y[0] - 2, z - 60], NOIR, 2);
   G.fixe = envoie(f);
   const v = new RENDU.Maille(); v.boite([X[0] - 2, Y[0], Zc[0]], [X[0] + 2, Y[1], Zc[1]], VITRE).boite([X[1] - 2, Y[0], Zc[0]], [X[1] + 2, Y[1], Zc[1]], VITRE).boite([X[0], Y[1] - 2, Zc[0]], [X[1], Y[1] + 2, Zc[1]], VITRE); G.vitres = envoie(v);
-  // Capot : façade et dessus vitrés d'un seul tenant, qui coulissent vers le haut et l'arrière
   const c = new RENDU.Maille(); c.boite([X[0], Y[0] - 3, Zc[0] + 20], [X[1], Y[0] + 1, Zc[1]], VITRE).boite([X[0], Y[0], Zc[1]], [X[1], Y[1], Zc[1] + 3], VITRE); G.capot = envoie(c);
   const cc = new RENDU.Maille(); cc.boite([X[0] + 150, Y[0] - 22, Zc[0] + 40], [X[1] - 150, Y[0] - 3, Zc[0] + 52], ANTH, 4); G.poignee = envoie(cc);
-  // Portique (Y) : flasques et traverse ; chariot (X) ; corps de broche (Z) avec écrou de pince
   const p = new RENDU.Maille(); for (const xx of [X[0] + 20, X[1] - 20]) p.boite([xx - 14, -40, z - 10], [xx + 14, 40, z + 250], ANTH, 4); p.boite([X[0] + 6, -30, z + 160], [X[1] - 6, 30, z + 240], ANTH, 6); p.boite([X[0] + 6, -32, z + 200], [X[1] - 6, -30, z + 206], BLANC); G.portique = envoie(p);
   const h = new RENDU.Maille(); h.boite([-48, -80, z + 140], [48, -32, z + 270], ANTH, 6); h.boite([-30, -82, z + 150], [30, -80, z + 165], BLANC); G.chariot = envoie(h);
   const b = new RENDU.Maille(); b.tourne([[0, 0], [0, 8], [-0.1, 9.5], [12, 9.5], [12, 14], [16, 14], [16, 0]], CHROME, { N: 24 }); b.tourne([[16, 0], [16, 26], [150, 26], [150, 0]], BLANC, { N: 32 }); b.tourne([[150, 0], [150, 22], [175, 22], [175, 0]], NOIR, { N: 24 }); G.broche = envoie(b);
-  // Module 4e axe : socle et carter du mandrin (fixes), mandrin 3 mors (tourne avec A)
-  if (D.mode === 4) { const A = C.axe4, m = new RENDU.Maille(); m.boite([A.x - 95, A.y - 60, z], [A.x - 40, A.y + 60, A.z + 55], BLEU, 6); m.boite([A.x - 105, A.y - 75, z], [A.x - 30, A.y + 75, z + 10], BRUNI, 2); G.m4 = envoie(m); meshMandrin(); }
+  // Module 4e axe (cotes du logiciel) : socle de 330 mm depuis l'origine 4 axes, tête de 7 mm, mandrin Ø50 × 40 à 4 mm, contre-pointe de 70 mm au bout
+  if (D.mode === 4) { const A = C.axe4, [ox] = C.origine4, m = new RENDU.Maille();
+    m.boite([ox, A.y - 51, z], [ox + 330, A.y + 51, z + 10], BRUNI, 2);
+    m.boite([ox - 30, A.y - 45, z + 10], [ox + 7, A.y + 45, A.z + 45], ORANGE, 5);
+    m.boite([A.cp[0], A.y - 15, z + 10], [A.cp[1], A.y + 15, A.z + 18], ORANGE, 4);
+    m.tourne([[0, 0], [0, 9], [-14, 9], [-26, 0]], CHROME, { axe: 'x', o: [A.cp[0], A.y, A.z], N: 20 });
+    G.m4 = envoie(m); meshMandrin(); }
   meshMatiere(); meshOutil(); meshTraj();
 }
 function meshMandrin() {
   libere(G.mandrin); const m = new RENDU.Maille(), b = D.b4, r = b.forme === 'carre' ? b.c / Math.SQRT2 : b.d / 2;
-  m.tourne([[-40, 0], [-40, 50], [-16, 50], [-14, 46], [-14, 0]], RECT, { axe: 'x', N: 40 });
-  for (let k = 0; k < 3; k++) { const q = new RENDU.Maille(RENDU.rotX(k * 2 * Math.PI / 3)); q.p = m.p; q.n = m.n; q.c = m.c; q.s = m.s; q.boite([-16, -8, Math.min(r, 40)], [0, 8, Math.min(r, 40) + 12], BRUNI, 1); }
+  m.tourne([[-47, 0], [-47, 25], [-7, 25], [-7, 0]], RECT, { axe: 'x', N: 40 });
+  for (let k = 0; k < 3; k++) { const q = new RENDU.Maille(RENDU.rotX(k * 2 * Math.PI / 3)); q.p = m.p; q.n = m.n; q.c = m.c; q.s = m.s; q.boite([-12, -6, Math.min(r, 40)], [0, 6, Math.max(Math.min(r, 40) + 8, 27)], BRUNI, 1); }
   G.mandrin = envoie(m);
 }
 function meshOutil() {
@@ -198,7 +345,6 @@ function meshOutil() {
     m.tourne([...p, [lc, r], [lc, 0]], F, { N: 16 }); m.tourne([[lc, 0], [lc, Math.max(r, 1.6)], [lc + 1, 1.6], [L, 1.6], [L, 0]], Q, { N: 16 }); }
   G.outil = envoie(m); sale = true;
 }
-// Matière 3 axes : hauteurs par case (comme le VMC) ; 4 axes : surface reconstruite depuis les rayons, tournée par A
 function meshMatiere() {
   if (!G || !piece) return; libere(G.mat); G.mat = null;
   if (D.mode === 4) return barre(true);
@@ -210,7 +356,7 @@ function meshMatiere() {
   const h = new Float32Array(S.length), b = [buf(0, 4, new Float32Array(P)), buf(1, 1, h, true)], ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(I), gl.STATIC_DRAW); b.push(ib);
   gl.bindVertexArray(null); G.mat = { vao, b, n: I.length, S: new Int32Array(S), h, v: -1, idx: true }; sale = true;
 }
-let barreT = 0;
+let barreT = 0, barreV = -1; const USI = Fi([.78, .79, .8], MT.USINE), BRU = Fi([.55, .5, .45], MT.BRUT);
 function barre(force) {
   if (!force && (piece.v === barreV || performance.now() - barreT < 180)) return; barreT = performance.now(); barreV = piece.v; libere(G.mat);
   const p = piece, m = new RENDU.Maille(), nx = p.nx, na = p.na, si = Math.max(1, Math.round(nx / 160)), sa = 2, b = D.b4, r0 = j => b.forme === 'carre' ? b.c / 2 / Math.max(Math.abs(Math.cos(j * 2 * Math.PI / na)), Math.abs(Math.sin(j * 2 * Math.PI / na))) : b.d / 2;
@@ -218,19 +364,18 @@ function barre(force) {
   const pt = (i, j) => { const jj = j % na, r = p.r[jj * nx + i], t = jj * 2 * Math.PI / na; return [i * p.rx, r * Math.sin(t), r * Math.cos(t)]; };
   const fin = (i, j) => p.r[(j % na) * nx + i] < r0(j % na) - .02 ? USI : BRU;
   for (let a = 0; a < xs.length - 1; a++) for (let j = 0; j < na; j += sa) { const i = xs[a], k = xs[a + 1]; m.quad(pt(i, j), pt(k, j), pt(k, j + sa), pt(i, j + sa), fin(k, j)); }
-  const ic = nx - 1, c = [p.l, 0, 0]; for (let j = 0; j < na; j += sa) m.tri(c, pt(ic, j + sa), pt(ic, j), fin(ic, j) === USI || true ? USI : BRU);
+  const ic = nx - 1, c = [p.l, 0, 0]; for (let j = 0; j < na; j += sa) m.tri(c, pt(ic, j + sa), pt(ic, j), USI);
   G.mat = envoie(m); sale = true;
 }
-let barreV = -1; const USI = Fi([.78, .79, .8], MT.USINE), BRU = Fi([.55, .5, .45], MT.BRUT);
 function majMatiere() {
   if (D.mode === 4) return barre(false);
   const m = G.mat; if (!m || m.v === piece.v) return; m.v = piece.v; const { S, h } = m, H = piece.h, z = -piece.z; for (let i = 0; i < S.length; i++) h[i] = S[i] < 0 ? z : H[S[i]]; gl.bindBuffer(gl.ARRAY_BUFFER, m.b[1]); gl.bufferSubData(gl.ARRAY_BUFFER, 0, h);
 }
-function meshTraj() { if (!G) return; libere(G.lig); G.lig = null; const t = new RENDU.Maille(); let L = Lout(); for (const e of traj) { if (e.t === 'tool') L = (K.reel(outilN(e.n)) || { L: 0 }).L; if (e.t !== 'mv') continue; t.ligne([e.a[0], e.a[1], e.a[2] - L], [e.b[0], e.b[1], e.b[2] - L], e.k === 'G0' ? [.95, .65, .2] : [.25, .85, .95]); } if (t.p.length) G.lig = envoie(t, true); sale = true; }
+function meshTraj() { if (!G) return; libere(G.lig); G.lig = null; const t = new RENDU.Maille(); let L = Lout(); for (const e of traj) { if (e.t === 'tool') L = (K.reel(outilN(e.n)) || { L: 0 }).L; if (e.t !== 'mv') continue; t.ligne([e.a[0], e.a[1], e.a[2] - L], [e.b[0], e.b[1], e.b[2] - L], e.k === 'G0' ? [.95, .3, .2] : [.3, .9, .35]); } if (t.p.length) G.lig = envoie(t, true); sale = true; }
 function dessine() {
   if (!G) return; const dpr = Math.min(devicePixelRatio || 1, 2), W = Math.round(cv.clientWidth * dpr), H = Math.round(cv.clientHeight * dpr); if (!W || !H) return; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
   majMatiere(); const t = tip(), b = brut(), A = C.axe4, z = C.lit.z;
-  let ctr, r; if (cam.m === 'machine') { ctr = [C.lit.x + 180, C.lit.y + 140, z + 120]; r = 420; } else if (cam.m === 'outil') { ctr = t; r = Math.max(25, (R.tool ? R.tool.d : 6) * 6); }
+  let ctr, r; if (cam.m === 'machine') { ctr = [C.lit.x + 190, C.lit.y + 140, z + 120]; r = 430; } else if (cam.m === 'outil') { ctr = t; r = Math.max(25, (R.tool ? R.tool.d : 6) * 6); }
   else if (D.mode === 4) { ctr = [A.x + b.l / 2, A.y, A.z]; r = b.l * .6 + 40; } else { const c = K.coin(b); ctr = [c[0] + b.x / 2, c[1] + b.y / 2, c[2] - b.z / 2]; r = Math.hypot(b.x, b.y) * .6 + 25; }
   const { V, eye } = RENDU.camera(cam, ctr, r, W, H), c3 = K.coin(D.b3), vit = R.on && R.broche ? R.S * R.ovS / 100 : 0, ca = capotA;
   RENDU.image(G.ctx, { W, H, V, eye, ctr, r, ld: [-.45, -.7, 1.2], fond: -D.b3.z, axe: 0, sol: [C.lit.x + 180, C.lit.y + 120, 1400], expo: 1.08, objs: [
@@ -246,14 +391,15 @@ function dessine() {
   cv.addEventListener('pointermove', e => { const q = pts.get(e.pointerId); if (!q) return; if (pts.size === 1) { cam.y -= (e.clientX - q[0]) * .008; cam.p = Math.max(-.1, Math.min(1.57, cam.p + (e.clientY - q[1]) * .008)); } pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 2) { const [a, b] = [...pts.values()], n = Math.hypot(a[0] - b[0], a[1] - b[1]); if (ec) cam.d = Math.max(.15, Math.min(4, cam.d * ec / n)); ec = n; } sale = true; });
   for (const t of ['pointerup', 'pointercancel']) cv.addEventListener(t, e => { pts.delete(e.pointerId); ec = 0; }); cv.addEventListener('wheel', e => { e.preventDefault(); cam.d = Math.max(.15, Math.min(4, cam.d * Math.exp(e.deltaY * .001))); sale = true; }, { passive: false }); }
 
-/* ---------- Messages et alarmes ---------- */
+/* ---------- Messages, journal et alarmes ---------- */
 const msg = s => { R.msg = s; $('msgBox').textContent = s; };
-const journal = (s, k = '') => { const j = $('journal'); const d = document.createElement('div'); d.textContent = (k ? k + ' ' : '') + s; if (k === '!') d.style.color = '#ff9d8f'; j.append(d); while (j.childNodes.length > 200) j.firstChild.remove(); j.scrollTop = j.scrollHeight; };
+const journal = (s, k = '') => { const j = $('journal'), d = document.createElement('div'); d.textContent = s; if (k) d.className = k; j.append(d); while (j.childNodes.length > 300) j.firstChild.remove(); j.scrollTop = j.scrollHeight; };
 function alarme(texte, ligne) {
-  R.alarmes.push(texte); R.etat = 'alarme'; R.ev = null; R.jog = null; R.home = 0; R.broche = 0; R.chg = 0;
-  msg('ALARME : ' + texte + (ligne >= 0 ? ` (ligne ${ligne + 1})` : '') + '. Corrigez, puis « Débloquer ».'); journal(texte + (ligne >= 0 ? ` (ligne ${ligne + 1})` : ''), '!'); SON.bip && SON.bip(); tout();
+  R.alarme = texte; R.etat = 'Alarm'; R.ev = null; R.jog = null; R.home = 0; R.broche = 0; R.chg = 0;
+  const t = 'ALARM: ' + texte + (ligne >= 0 ? ` (ligne ${ligne + 1})` : '');
+  msg(t + '. Corrigez, puis « Déverrouiller ».'); journal(t, 'err'); SON.bip && SON.bip(); tout();
 }
-const refus = () => !R.on ? 'Machine hors tension.' : R.etat === 'alarme' ? 'Alarme en cours : « Débloquer » d’abord.' : enMarche() ? 'Programme en cours : attendez ou « Arrêt ».' : R.home ? 'Prise d’origine en cours.' : R.chg ? 'Changement d’outil en cours.' : '';
+const refus = () => !R.on ? 'Machine hors tension : interrupteur sous la vue 3D.' : !R.conn ? 'Logiciel non connecté : touchez « N/A » (État et Connexion), puis « USB... ».' : R.etat === 'Alarm' ? 'Alarme : « Déverrouiller » d’abord.' : enTache() ? 'Tâche en cours : attendez la fin ou terminez-la (carré).' : R.home ? 'Prise d’origine en cours.' : R.chg ? 'Changement d’outil en cours.' : '';
 
 /* ---------- Déplacement contrôlé ---------- */
 // Va de la position actuelle (nez R.pos, angle R.a) à b, A : courses, chocs de montage, contact du palpeur, enlèvement de matière
@@ -273,8 +419,7 @@ function deplace(b, A, rapide, ligne = -1) {
   if (t && t.type === 'palpeur') R.contact = false;
   return true;
 }
-// Palpeur : bille de Ø d à la pointe ; contact quand elle entre dans la matière
-// Un petit disque plat d'une case sous la bille : le contact sur un dessus plat ne dépend pas de la grille de la matière
+// Palpeur : bille de Ø d à la pointe ; un petit disque plat d'une case sous la bille rend le contact sur un dessus plat indépendant de la grille
 const touche = (q, A) => { const t = reel(), l = loc(q), c = s => (D.mode === 4 ? piece.coupe(s, l[0], l[1], l[2], true, A) : piece.coupe(s, l[0], l[1], l[2], true)) > 1e-4;
   const g = D.mode === 4 ? Math.hypot(piece.rx, 2 * Math.PI * piece.rmax / piece.na) : Math.hypot(piece.rx, piece.ry); return c({ type: 'boule', d: t.d }) || c({ type: 'plate', d: Math.min(t.d, g + .01) }); };
 function contactEntre(a, Aa, b, Ab) { let lo = 0, hi = 1; const P = u => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u]; for (let k = 0; k < 24; k++) { const m = (lo + hi) / 2, p = P(m); if (touche([p[0], p[1], p[2] - Lout()], Aa + (Ab - Aa) * m)) hi = m; else lo = m; } R.pos = P(lo); R.a = Aa + (Ab - Aa) * lo; R.contact = true; R.jog = null; msg('Contact du palpeur : déplacement arrêté.'); tout(); }
@@ -285,144 +430,354 @@ function opts(x) {
     tlo: (n, frais) => { const t = outilN(n); if (!t) return 0; return frais || D.tlo[n] === undefined ? K.reel(t).L : D.tlo[n]; },
     outils: MAG().map(t => ({ n: t.n, d: t.d, type: t.type === 'palpeur' ? 'plate' : t.type })), outil: R.tool ? R.tool.n : -1, etat: { tool: R.tool ? R.tool.n : -1, sdir: R.broche, s: R.S }, ...x };
 }
-function prevoir() { const t = D.progs[D.cur]; if (!t) { traj = []; meshTraj(); return; } const r = CNC.interpret(t, opts({ pos: [0, 0, 0], a: 0, outil: -1, etat: {} })); traj = r.ev; meshTraj(); }
+const fichier = () => D.cur && D.sd[D.cur] !== undefined ? D.sd[D.cur] : null;
+function prevoir() { const t = fichier(); if (t === null) { traj = []; } else { const r = CNC.interpret(t, opts({ pos: [0, 0, 0], a: 0, outil: -1, etat: {} })); traj = r.ev; } meshTraj(); segments(); }
 function lancer(texte, mdi) {
   const e = refus(); if (e) return msg(e);
-  if (!R.ref) return msg('Faites d’abord l’origine machine.');
+  if (!R.ref) return msg('Faites d’abord « Origine » (page Commande).');
   if (R.capot) return msg('Capot ouvert : fermez-le avant de lancer.');
   const r = CNC.interpret(texte, opts({ mdi }));
-  R.ev = r.ev; R.alarmeProg = r.alarm; R.depuis = false; R.i = 0; R.l = 0; R.dw = 0; R.mdi = mdi; R.texte = texte.split(/\r?\n/); R.temps = 0; R.etat = 'marche'; R.attente = false; R.ligneSbk = -2;
-  for (const w of r.warn) journal(`ligne ${w.line + 1} : ${w.msg}`, '?');
-  msg(mdi ? 'Commande envoyée.' : 'Programme lancé.'); tout();
+  R.ev = r.ev; R.alarmeProg = r.alarm; R.depuis = false; R.i = 0; R.l = 0; R.dw = 0; R.mdi = mdi; R.texte = texte.split(/\r?\n/); R.ligne = undefined; R.temps = 0; R.etat = 'Run';
+  for (const w of r.warn) journal(`ligne ${w.line + 1} : ${w.msg}`, 'err');
+  if (!mdi) { msg('Tâche lancée.'); R.page = 'File'; page(); }
+  tout();
 }
 const passe = () => { R.i++; R.l = 0; R.dw = 0; };
 function avance(dt) {
   let reste = dt, garde1 = 0;
-  while (R.etat === 'marche' && R.ev && reste > 0 && garde1++ < 5000) {
-    if (R.i >= R.ev.length) { if (R.alarmeProg) { const a = R.alarmeProg; R.alarmeProg = null; return alarme(`${a.no} ${a.msg}`, a.line); } R.etat = 'repos'; R.ev = null; if (!R.mdi) msg('Programme terminé.'); tout(); return; }
-    const e = R.ev[R.i]; if (e.st) { R.broche = e.st.sdir ? 1 : 0; if (e.st.s) R.S = Math.max(0, Math.min(C.smax, e.st.s)); }
-    if (R.sbk && !R.mdi && e.line !== undefined && e.line !== R.ligneSbk && R.l === 0 && R.dw === 0) { if (R.attente) return; R.ligneSbk = e.line; R.attente = true; R.etat = 'pause'; affiche(); return; }
+  while ((R.etat === 'Run' || R.etat === 'Tool') && R.ev && reste > 0 && garde1++ < 5000) {
+    if (R.i >= R.ev.length) { if (R.alarmeProg) { const a = R.alarmeProg; R.alarmeProg = null; return alarme(`${a.no} ${a.msg}`, a.line); } return finTache(); }
+    const e = R.ev[R.i]; if (e.st) { R.broche = e.st.sdir ? 1 : 0; if (e.st.s) R.S = Math.max(0, Math.min(C.smax, e.st.s)); R.cible = e.st.f || R.cible; }
     R.ligne = e.line;
     if (e.t === 'mv') {
-      // Après un changement d'outil (broche remontée en Z0), le mouvement suivant part de la position réelle
+      // Après un changement d'outil (broche remontée en Z0) ou un déplacement pendant la pause, le mouvement repart de la position réelle
       if (R.depuis && R.l === 0) { R.depuis = false; R.ev[R.i] = { ...e, a: R.pos.slice() }; continue; }
       const L = CNC.dist(e, 'fraise'); if (L < 1e-9) { passe(); continue; }
       const v = (e.k === 'G0' ? C.rapide : CNC.feed(e, 0, 'fraise') * R.ovF / 100) / 60; if (v <= 0) break;
-      const pas = Math.min(L - R.l, v * reste, 0.5); R.l += pas; reste -= pas / v; R.temps += pas / v;
+      const pas = Math.min(L - R.l, v * reste, 0.5); R.l += pas; reste -= pas / v; R.temps += pas / v; R.avReel = v * 60;
       const u = R.l / L, fin = L - R.l < 1e-7, p = fin ? e.b.slice() : e.a.map((q, k) => q + (e.b[k] - q) * u), A = e.aa === undefined ? R.a : e.aa + ((e.ab ?? e.aa) - e.aa) * (fin ? 1 : u) + D.wcs[3];
       if (!deplace(p, A, e.k === 'G0', e.line)) return;
-      if (R.contact && R.tool && R.tool.type === 'palpeur') return alarme('Palpeur en contact pendant le programme (pas de cycle de palpage simulé)', e.line);
+      if (R.contact && R.tool && R.tool.type === 'palpeur') return alarme('Palpeur en contact pendant la tâche (pas de cycle de palpage simulé)', e.line);
       if (fin) passe();
-    } else if (e.t === 'dw') { R.dw += reste; R.temps += reste; if (R.dw >= e.s) { reste = R.dw - e.s; passe(); } else reste = 0; }
-    else if (e.t === 'tool') { if (!R.chg && R.pos[2] < 0) { const v = C.rapide / 60, d = Math.min(-R.pos[2], v * reste); reste -= d / v; if (!deplace([R.pos[0], R.pos[1], R.pos[2] + d], R.a, true, e.line)) return; continue; } R.chg = R.chg || 6; R.chgN = e.n; R.chg -= reste; reste = 0; if (R.chg <= 0) { R.chg = 0; R.chgN = undefined; R.depuis = true; changeOutil(e.n); passe(); } else if (R.chg < 3 && R.tool) { R.tool = null; meshOutil(); } }
-    else if (e.t === 'stop') { passe(); R.etat = 'pause'; msg('Arrêt programmé (M0/M1) : « Reprendre ».'); tout(); return; }
-    else if (e.t === 'end') { passe(); R.broche = 0; R.etat = 'repos'; R.ev = null; if (!R.mdi) { D.mode === 4 ? D.pieces4++ : D.pieces++; } msg(R.mdi ? 'Commande terminée.' : `Programme terminé en ${Math.round(R.temps / 60)} min ${Math.round(R.temps % 60)} s.`); garde(); tout(); return; }
+    } else if (e.t === 'dw') { R.avReel = 0; R.dw += reste; R.temps += reste; if (R.dw >= e.s) { reste = R.dw - e.s; passe(); } else reste = 0; }
+    else if (e.t === 'tool') {
+      R.avReel = 0;
+      if (!R.chg && R.pos[2] < 0) { const v = C.rapide / 60, d = Math.min(-R.pos[2], v * reste); reste -= d / v; if (!deplace([R.pos[0], R.pos[1], R.pos[2] + d], R.a, true, e.line)) return; continue; }
+      if (!R.chg) R.chg = 6; R.etat = 'Tool'; R.chgN = e.n; R.chg -= reste; reste = 0;
+      if (R.chg <= 0) { R.chg = 0; R.chgN = undefined; R.depuis = true; changeOutil(e.n); R.etat = 'Run'; passe(); } else if (R.chg < 3 && R.tool) { R.tool = null; meshOutil(); }
+    }
+    else if (e.t === 'stop') { passe(); R.etat = 'Pause'; msg('Arrêt programmé (M0/M1) : bouton Démarrer pour reprendre.'); tout(); return; }
+    else if (e.t === 'end') { passe(); return finTache(true); }
     else passe();
   }
 }
+function finTache(m30) {
+  R.broche = 0; R.etat = 'Idle'; R.avReel = 0; const mdi = R.mdi; R.ev = null;
+  if (!mdi && m30) { D.mode === 4 ? D.pieces4++ : D.pieces++; }
+  if (mdi) journal('ok', 'rep'); else msg(`Tâche terminée en ${Math.floor(R.temps / 60)} min ${Math.round(R.temps % 60)} s.`);
+  garde(); tout();
+}
 // Changement d'outil : l'outil réel est mesuré par le capteur (longueur gardée jusqu'à la mesure suivante)
-function changeOutil(n) { R.tool = n >= 0 ? outilN(n) : null; if (R.tool) D.tlo[n] = K.reel(R.tool).L; R.broche = 0; R.contact = false; journal(n >= 0 ? `T${n} en broche, longueur ${f3(K.reel(R.tool).L)} mm mesurée` : 'Broche vide (T-1)'); garde(); scene(); tout(); }
+function changeOutil(n) { R.tool = n >= 0 ? outilN(n) : null; if (R.tool) D.tlo[n] = K.reel(R.tool).L; R.broche = 0; R.contact = false; journal(n >= 0 ? `T${n} en broche, TLO ${f3(K.reel(R.tool).L)}` : 'Broche vide (T-1)', 'rep'); garde(); scene(); tout(); }
 
-/* ---------- Commandes manuelles ---------- */
+/* ---------- Commandes du logiciel ---------- */
 function jog(k, s) {
-  const e = refus(); if (e) return msg(e); if (!R.ref) return msg('Faites d’abord l’origine machine (bouton en haut).');
+  if (!R.on || !R.conn) return msg(refus());
+  if (!(R.etat === 'Idle' || (R.etat === 'Pause' && !R.chg))) return msg(R.etat === 'Alarm' ? 'Alarme : « Déverrouiller » d’abord.' : 'Déplacement possible à l’arrêt (Idle) ou en pause seulement.');
+  if (!R.ref) return msg('Faites d’abord « Origine ».');
   if (k === 3 && D.mode !== 4) return msg('Le module 4e axe n’est pas monté (atelier → Montage et outils).');
-  const b = R.pos.slice(); let A = R.a; if (k === 3) A += s * R.pasA; else b[k] += s * R.pas;
+  const pas = k === 3 ? +$('pasA').value : k === 2 ? +$('pasZ').value : +$('pasXY').value;
+  const b = R.pos.slice(); let A = R.a; if (k === 3) A += s * pas; else b[k] += s * pas;
   if (k < 3) { const o = K.course(b); if (o) { b[k] = s > 0 ? C.max[k] : C.min[k]; msg(o.msg + ' : déplacement arrêté à la limite.'); } }
-  R.jog = { b, A, v: k === 3 ? 1800 : Math.min(3000, Math.max(300, R.pas * 600)) }; SON.cran && SON.cran();
+  journal(`G91G0${'XYZA'[k]}${s < 0 ? '-' : ''}${pas}`); R.bouge = true;
+  R.jog = { b, A, v: k === 3 ? 1800 : Math.min(3000, Math.max(300, pas * 300)) }; SON.cran && SON.cran();
 }
-function origineMachine() {
-  const e = refus(); if (e) return msg(e); if (R.contact) return msg('Palpeur en contact : dégagez-le d’abord.'); R.home = 1; msg('Prise d’origine : Z d’abord, puis X et Y.'); tout();
+function origineMachine() { const e = refus(); if (e) return msg(e); if (R.contact) return msg('Palpeur en contact : dégagez-le d’abord.'); journal('$H'); R.home = 1; R.etat = 'Home'; msg('Origine : Z monte d’abord, puis X et Y.'); tout(); }
+// « X = 0 », « X =... » : G10 L20 P0 (la position actuelle prend la valeur) ; « Déf. Orig. » : G10 L2 P0 (origine en coordonnées machine)
+function defPos(k, v) {
+  const e = refus(); if (e) return msg(e); if (k === 3 && D.mode !== 4) return msg('Le module 4e axe n’est pas monté.');
+  const t = tip(); D.wcs[k] = +((k === 3 ? R.a : t[k]) - v).toFixed(4); journal(`G10L20P0${AX[k]}${v}`); journal('ok', 'rep'); garde(); prevoir(); msg(`Origine ${AX[k]} : la position actuelle vaut ${AX[k]}${v}.`); tout();
 }
-function setOrigine() {
-  const e = refus(); if (e) return msg(e); const k = AX.indexOf($('oAxe').value), v = nb($('oVal').value); if (!(v === v)) return msg('Valeur invalide.');
-  if (k === 3 && D.mode !== 4) return msg('Le module 4e axe n’est pas monté.');
-  const t = tip(); D.wcs[k] = +((k === 3 ? R.a : t[k]) - v).toFixed(4); garde(); prevoir(); journal(`G54 ${AX[k]} = ${f3(D.wcs[k])} (machine)`); msg(`Origine ${AX[k]} : la position actuelle vaut ${AX[k]}${v}.`); tout();
+function defOrigine(anc, dx, dy) {
+  const e = refus(); if (e) return msg(e);
+  let x = dx, y = dy; const [a1x, a1y] = C.ancre1;
+  if (D.mode === 4) { x += C.origine4[0]; y += C.origine4[1]; } else if (anc === 1) { x += a1x; y += a1y; } else if (anc === 2) { x += a1x + C.ancre2[0]; y += a1y + C.ancre2[1]; } else { x += R.pos[0]; y += R.pos[1]; }
+  D.wcs[0] = +x.toFixed(4); D.wcs[1] = +y.toFixed(4); journal(`G10L2P0X${f3(x)}Y${f3(y)}`); journal('ok', 'rep'); garde(); prevoir(); msg('Origine de travail X Y définie.'); tout();
+}
+// « Aller à... » : M496.1 à M496.5 (supposé : Z remonte d'abord à la hauteur de dégagement)
+function allerA(cible) {
+  const e = refus(); if (e) return msg(e); if (!R.ref) return msg('Faites d’abord « Origine ».');
+  const [a1x, a1y] = C.ancre1, g = C.degagement; let xy = null, code = '';
+  if (cible === 'Clearance') { xy = [g[0], g[1]]; code = 'M496.1'; }
+  else if (cible === 'Origine de Travail') { xy = [D.wcs[0], D.wcs[1]]; code = 'M496.2'; }
+  else if (cible === 'Ancre1') { xy = [a1x, a1y]; code = 'M496.3'; }
+  else if (cible === 'Ancre2') { xy = [a1x + C.ancre2[0], a1y + C.ancre2[1]]; code = 'M496.4'; }
+  else if (cible === 'Origine du Chemin') { const s = SEG.filter(q => q.k !== 'G0'); if (!s.length) return msg('Sélectionnez d’abord un fichier.'); const mx = Math.min(...s.flatMap(q => [q.a[0], q.b[0]])), my = Math.min(...s.flatMap(q => [q.a[1], q.b[1]])); xy = [mx + D.wcs[0], my + D.wcs[1]]; code = `M496.5 X${f3(mx)}Y${f3(my)}`; }
+  journal(code); lancer(`G53 G0 Z${g[2]}\nG53 G0 X${f3(xy[0])} Y${f3(xy[1])}`, true);
+}
+// Marge : parcourt le contour X Y du fichier à la hauteur actuelle
+function marge() {
+  const e = refus(); if (e) return msg(e); const s = SEG.filter(q => q.k !== 'G0'); if (!s.length) return msg('Sélectionnez d’abord un fichier (icône Fichier en bas).');
+  const xs = s.flatMap(q => [q.a[0], q.b[0]]), ys = s.flatMap(q => [q.a[1], q.b[1]]), X = [Math.min(...xs), Math.max(...xs)], Y = [Math.min(...ys), Math.max(...ys)], w = D.wcs, z = f3(R.pos[2]);
+  const P = [[X[0], Y[0]], [X[1], Y[0]], [X[1], Y[1]], [X[0], Y[1]], [X[0], Y[0]]].map(([x, y]) => `G53 G0 X${f3(x + w[0])} Y${f3(y + w[1])} Z${z}`);
+  journal('Marge'); R.marge = true; lancer(P.join('\n'), true);
+}
+// Console MDI : commandes du micrologiciel interceptées, le reste passe par l'interpréteur
+function envoyer(v) {
+  journal(v); const u = v.toUpperCase().replace(/\s+/g, '');
+  if (u === '$H') { R.home ? 0 : origineMachine(); return; }
+  if (u === '$X') return deverrouiller();
+  if (u === 'RESET') return reinit();
+  let m = u.match(/^G10L(20|2)P0((?:[XYZA]-?[\d.]+)+)$/);
+  if (m) { const e = refus(); if (e) return msg(e); for (const [, a, n] of m[2].matchAll(/([XYZA])(-?[\d.]+)/g)) { const k = AX.indexOf(a); if (m[1] === '20') defPos(k, +n); else { D.wcs[k] = +n - (k === 2 ? 0 : 0); garde(); prevoir(); tout(); } } return; }
+  m = u.match(/^M496\.([1-5])/); if (m) return allerA(['', 'Clearance', 'Origine de Travail', 'Ancre1', 'Ancre2', 'Origine du Chemin'][+m[1]]);
+  m = u.match(/^M493\.2T(-?\d+)$/); if (m) return msg('M493.2 (définir le numéro d’outil sans changer) : non simulé.');
+  if (u === 'M491') { const e = refus(); if (e) return msg(e); if (!R.tool) return msg('Aucun outil en broche.'); if (R.tool.type === 'palpeur') return msg('Le palpeur n’est pas mesuré.'); D.tlo[R.tool.n] = K.reel(R.tool).L; journal(`TLO ${f3(D.tlo[R.tool.n])}`, 'rep'); garde(); prevoir(); tout(); return; }
+  lancer(v.replace(/;/g, '\n'), true);
+}
+function deverrouiller() { if (!R.on || !R.conn) return msg(refus()); journal('$X'); if (R.etat === 'Alarm') { R.alarme = ''; R.etat = 'Idle'; msg('Déverrouillé. Dégagez l’outil avant de reprendre.'); } tout(); }
+function reinit() { if (!R.on || !R.conn) return msg(refus()); journal('reset'); R.ev = null; R.broche = 0; R.jog = null; R.home = 0; R.chg = 0; R.avReel = 0; if (R.etat !== 'Alarm') R.etat = 'Idle'; msg('Réinitialisé : tâche abandonnée, broche arrêtée.'); tout(); }
+
+/* ---------- Bandeau du haut ---------- */
+function bandeau() {
+  const w = travail(), m = R.pos, co = !!R.conn, t = (id, b, s) => { const e = $(id); e.querySelector('b').textContent = b; e.querySelector('small').textContent = s; };
+  t('tEtat', R.conn ? R.etat : 'N/A', R.conn || 'déconnecter'); $('tEtat').querySelector('.s').style.color = COUL[R.conn ? R.etat : 'N/A'] || '#9b9b9b';
+  t('tX', f3(w[0]), f3(m[0])); t('tY', f3(w[1]), f3(m[1])); t('tZ', f3(w[2]), f3(m[2])); t('tA', f3(w[3]), f3(R.a));
+  t('tAv', Math.round(R.ev && R.etat === 'Run' ? R.avReel : 0) + '', R.ovF !== 100 ? R.ovF + ' %' : Math.round(R.cible || 0) + '');
+  const rpm = R.on && R.broche ? Math.round(R.S * R.ovS / 100) : 0; t('tBr', rpm + '', R.ovS !== 100 ? R.ovS + ' %' : R.temp.toFixed(1) + ' °C');
+  const T = R.tool; t('tOu', !T ? 'Aucun' : T.type === 'palpeur' ? 'Sonde' : T.n + '', T && T.type !== 'palpeur' ? 'TLO: ' + f3(D.tlo[T.n] ?? K.reel(T).L) : 'WP: 4.10v');
+  t('tLa', '0.0', '100 %');
+  for (const id of ['tX', 'tY', 'tZ', 'tA', 'tAv', 'tBr', 'tOu', 'tLa']) $(id).disabled = !co;
+  $('tAv').classList.toggle('actif', co && R.avReel > 0 && R.etat === 'Run'); $('tAv').classList.toggle('ech', R.ovF !== 100);
+  $('tBr').classList.toggle('actif', co && rpm > 0); $('tBr').classList.toggle('ech', R.ovS !== 100); $('tOu').classList.toggle('actif', R.chg > 0);
+  $('dro').textContent = `${R.conn ? R.etat : 'N/A'}  T${T ? T.n : '-1'}\nX${f3(w[0]).padStart(9)}\nY${f3(w[1]).padStart(9)}\nZ${f3(w[2]).padStart(9)}${D.mode === 4 ? `\nA${f3(w[3]).padStart(9)}` : ''}${R.capot ? '\nCAPOT OUVERT' : ''}${R.contact ? '\nCONTACT' : ''}`;
+}
+/* ---------- Menus déroulants (contenu relevé dans makera.kv, libellés de fr.po) ---------- */
+let menuDe = '';
+function ouvreMenu(id, el) {
+  const m = $('menu'); if (!m.hidden && menuDe === id) return fermeMenu(); menuDe = id; m.innerHTML = MENUS[id](); m.hidden = false;
+  const c = $('ctl').getBoundingClientRect(), r = el.getBoundingClientRect(), w = Math.min(230, c.width - 10);
+  m.style.width = w + 'px'; m.style.left = Math.max(5, Math.min(r.left - c.left, c.width - w - 5)) + 'px'; m.style.top = (r.bottom - c.top + 2) + 'px';
+}
+const fermeMenu = () => { $('menu').hidden = true; menuDe = ''; };
+const lv = l => `<div class="lv">${l.map(([a, b]) => `<span>${a}</span><span>${b}</span>`).join('')}</div>`;
+const curs = (k, v, a, z) => `<div class="cur"><button data-m="${k}-">-</button><input type="range" min="${a}" max="${z}" step="10" value="${v}" data-m="${k}" aria-label="Échelle"><button data-m="${k}+">+</button></div>`;
+const MENUS = {
+  tEtat: () => `<button data-m="recent"${D.connu ? '' : ' disabled'}>${D.connu ? 'Machine simulée' : 'Connexion Récente'}</button><button data-m="wifi"${R.conn ? ' disabled' : ''}>WIFI...</button><button data-m="usb"${R.conn ? ' disabled' : ''}> USB...</button><button data-m="unlock">Déverrouiller</button><button data-m="deco"${R.conn ? '' : ' disabled'}>Déconnecter</button>`,
+  tX: () => axe('X'), tY: () => axe('Y'), tZ: () => axe('Z') + `<div class="hint">Niv. Auto</div>${lv([['max :', '0.000']])}<button data-m="clear">Effacer</button>`,
+  tA: () => axe('A') + `<button data-m="shrink" title="Réduire les coordonnées mécaniques en fonction du reste de 360">Réduire</button><button data-m="fastA">Dépl. Rapide</button>`,
+  tAv: () => `<div class="hint">État Av.</div>${lv([['Éch.:', R.ovF + ' %'], ['Cible:', Math.round(R.cible || 0)]])}<div class="hint">Éch. Vit.</div>${curs('ovF', R.ovF, 50, 200)}<button data-m="ovF0">Réinitialiser</button>`,
+  tBr: () => `<div class="hint">État Broche</div>${lv([['Éch.:', R.ovS + ' %'], ['Cible:', R.broche ? R.S : 0], ['Temp :', R.temp.toFixed(1) + ' °C']])}<div class="hint">Asp. Auto</div><label class="inter"><span>Aspiration</span><input type="checkbox" data-m="asp"${D.asp ? ' checked' : ''}></label><div class="hint">Auto ExtOut</div><label class="inter"><span>Sortie ext.</span><input type="checkbox" data-m="ext"${D.ext ? ' checked' : ''}></label><div class="hint">Éch. RPM</div>${curs('ovS', R.ovS, 50, 200)}<button data-m="ovS0">Réinitialiser</button>`,
+  tOu: () => `<div class="hint">État Outil</div>${lv([['TLO :  ', R.tool && R.tool.n > 0 ? f3(D.tlo[R.tool.n] ?? K.reel(R.tool).L) : '0.000'], ['Sonde :  ', '4.10v']])}<select data-m="chg" aria-label="Changer"><option>Changer...</option><option value="0">Probe</option>${[1, 2, 3, 4, 5, 6].map(n => `<option value="${n}">Tool: ${n}</option>`).join('')}</select><button data-m="calib">Calibrer</button><button data-m="drop">Libérer</button><select data-m="setT" aria-label="Définir"><option>Définir...</option><option>Empty</option><option>Probe</option>${[1, 2, 3, 4, 5, 6].map(n => `<option>Tool: ${n}</option>`).join('')}</select>`,
+  tLa: () => `<div class="hint">État du Laser</div>${lv([['éch.:', '100 %']])}<div class="hint">Activer le Laser</div><label class="inter"><span>Laser (non simulé)</span><input type="checkbox" disabled></label><div class="hint">Test du Laser</div><label class="inter"><span>Test</span><input type="checkbox" disabled></label><div class="hint">Éch. Puis.</div>${curs('laser', 100, 10, 100)}`,
+  tFn: () => `<div class="icones">${[['file', 'Basculer vers l’interface de prévisualisation des fichiers', 'pFile'], ['move', 'Basculer vers l’interface de contrôle manuel', 'pCtl'], ['diagnose', 'Diagnostic de l’état de l’appareil', 'ns'], ['wifi', 'Configuration WiFi', 'ns'], ['pairing', 'Appariement de la Sonde Sans Fil', 'ns'], ['upgrade', 'Mise à jour du logiciel et du firmware', 'ns'], ['language', 'sélection de la langue', 'ns'], ['configure', 'Réglage des paramètres', 'ns']].map(([i, t, a]) => `<button data-m="${a}" title="${t}" aria-label="${t}">${ico(i)}</button>`).join('')}</div>`
+};
+const axe = a => `<div class="hint">Origine ${a}</div><button data-m="zero" data-a="${a}">${a} = 0</button><button data-m="set" data-a="${a}">${a} =...</button>`;
+$('menu').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; const k = b.dataset.m, a = b.dataset.a;
+  const ech = (r, d) => { R[r] = Math.max(50, Math.min(200, R[r] + d)); journal(r === 'ovF' ? `M220 S${R[r]}` : `M223 S${R[r]}`); $('menu').innerHTML = MENUS[menuDe](); bandeau(); };
+  if (k === 'usb' || k === 'wifi' || k === 'recent') { fermeMenu(); return connecter(k === 'wifi' ? 'WiFi' : 'USB'); }
+  if (k === 'deco') { fermeMenu(); R.conn = ''; R.etat = 'N/A'; msg('Déconnecté.'); return tout(); }
+  if (k === 'unlock') { fermeMenu(); return deverrouiller(); }
+  if (k === 'zero') { fermeMenu(); return defPos(AX.indexOf(a), 0); }
+  if (k === 'set') { fermeMenu(); return fenetreValeur(a); }
+  if (k === 'clear') { fermeMenu(); return msg('Aucune donnée de nivellement (nivellement non simulé).'); }
+  if (k === 'shrink') { fermeMenu(); const e = refus(); if (e) return msg(e); const v = ((R.a % 360) + 360) % 360, d = v - R.a; R.a = v; D.wcs[3] += d; journal('G92.4 A0'); garde(); return tout(); }
+  if (k === 'fastA') { fermeMenu(); return fenetreValeur('A', true); }
+  if (k === 'ovF-' || k === 'ovF+') return ech('ovF', k.endsWith('+') ? 10 : -10); if (k === 'ovS-' || k === 'ovS+') return ech('ovS', k.endsWith('+') ? 10 : -10);
+  if (k === 'ovF0' || k === 'ovS0') return ech(k.slice(0, 3), 100 - R[k.slice(0, 3)]);
+  if (k === 'calib') { fermeMenu(); return envoyer('M491'); }
+  if (k === 'drop') { fermeMenu(); return outilMDI(-1); }
+  if (k === 'pFile' || k === 'pCtl') { fermeMenu(); R.page = k === 'pFile' ? 'File' : 'Control'; return page(); }
+  if (k === 'ns') { fermeMenu(); return msg('Fonction du logiciel non reproduite dans le simulateur.'); }
+});
+$('menu').addEventListener('change', e => { const t = e.target, k = t.dataset.m;
+  if (k === 'ovF' || k === 'ovS') { R[k] = +t.value; journal(k === 'ovF' ? `M220 S${R[k]}` : `M223 S${R[k]}`); bandeau(); }
+  if (k === 'asp' || k === 'ext') { D[k] = t.checked; garde(); msg(k === 'asp' ? 'Aspiration automatique : sans effet dans le simulateur.' : 'Sortie externe : sans effet dans le simulateur.'); }
+  if (k === 'chg' && t.value !== 'Changer...') { fermeMenu(); outilMDI(+t.value); }
+  if (k === 'setT' && t.value !== 'Définir...') { fermeMenu(); msg('« Définir... » (M493.2, numéro d’outil sans changement) : non simulé.'); }
+});
+function outilMDI(n) { const e = refus(); if (e) return msg(e); if (!R.ref) return msg('Faites d’abord « Origine ».'); if ((R.tool ? R.tool.n : -1) === n) return msg(n < 0 ? 'La broche est déjà vide.' : `T${n} est déjà en broche.`); journal(`M6T${n}`); lancer(`M6 T${n}`, true); }
+document.addEventListener('pointerdown', e => { if (!$('menu').hidden && !e.target.closest('#menu') && !e.target.closest('#haut')) fermeMenu(); });
+function connecter(type) {
+  if (!R.on) return msg('Aucune machine détectée : mettez la machine sous tension (interrupteur sous la vue 3D).');
+  R.conn = type; D.connu = true; R.etat = R.alarme ? 'Alarm' : 'Idle'; journal(`Connecté (${type})`, 'rep'); msg(`Connecté en ${type}.${R.ref ? '' : ' Faites « Origine » dans la page Commande.'}`); garde(); tout();
 }
 
-/* ---------- Affichage ---------- */
-function affiche() {
-  const w = travail(), m = R.pos, a4 = D.mode === 4;
-  const lg = (k, v, q) => `${k}${f3(v).padStart(9)} ${f3(q).padStart(9)}`;
-  $('dro').textContent = `  TRAVAIL   MACHINE\n${lg('X', w[0], m[0])}\n${lg('Y', w[1], m[1])}\n${lg('Z', w[2], m[2])}${a4 ? '\n' + lg('A', w[3], R.a) : ''}\nT${R.tool ? R.tool.n : '-1'}  S${R.broche ? Math.round(R.S * R.ovS / 100) : 0}`;
-  $('voyants').innerHTML = [[R.on, 'SOUS TENSION', 'on'], [R.ref, 'ORIGINE', 'on'], [R.broche && R.on, 'BROCHE', 'on'], [R.contact, 'CONTACT', 'ct'], [R.alarmes.length, 'ALARME', 'al'], [R.capot, 'CAPOT OUVERT', 'ct']].map(([c, t, k]) => `<span class="${c ? k : ''}">${t}</span>`).join('');
-  const be = $('bEtat'), et = !R.on ? ['HORS TENSION', ''] : R.etat === 'alarme' ? ['ALARME', 'alarme'] : R.etat === 'pause' ? ['PAUSE', 'pause'] : R.etat === 'marche' ? [R.mdi ? 'MDI' : 'USINAGE', 'marche'] : R.home ? ['ORIGINE…', 'marche'] : R.chg ? ['OUTIL…', 'marche'] : ['PRÊT', ''];
-  be.textContent = et[0]; be.className = 'badge ' + et[1];
-  const l = R.ev && R.texte && R.ligne !== undefined ? R.texte[R.ligne] : null; $('ligne').textContent = l !== null && l !== undefined ? `${String(R.ligne + 1).padStart(4)}  ${l}` : '—';
-  $('bPause').textContent = R.etat === 'pause' ? 'Reprendre' : 'Pause'; $('fSuite').hidden = !(R.sbk && R.attente);
+/* ---------- Fenêtres ---------- */
+const fen = h => { $('modal').querySelector('.boite').innerHTML = h; $('modal').hidden = false; fermeMenu(); const i = $('modal').querySelector('input,button'); i && i.focus(); };
+const fermeFen = () => { $('modal').hidden = true; };
+function fenetreValeur(a, rapide) {
+  fen(`<h3>${rapide ? `Déplacer A (Dépl. Rapide)` : `Définir la Position Actuelle ${a}`}</h3><div class="ch"><span>Value:</span><input id="fv" inputmode="decimal" value="0.0" placeholder="Saisir la Position ${a}"></div><div class="boutons"><button class="mb" data-f="x">Annuler</button><button class="mb" data-f="val" data-a="${a}" data-r="${rapide ? 1 : ''}">Ok</button></div>`);
 }
-function tout() {
-  affiche(); $('bOn').textContent = R.on ? 'Mettre hors tension' : 'Mettre sous tension';
-  document.querySelectorAll('.a4').forEach(x => x.hidden = D.mode !== 4);
-  const sel = $('tSel'), h = MAG().map(t => `<option value="${t.n}"${R.tool && R.tool.n === t.n ? ' selected' : ''}>T${t.n} · ${esc(t.nom)}</option>`).join('') + `<option value="-1"${R.tool ? '' : ' selected'}>T-1 · aucun outil</option>`; if (sel.dataset.h !== h) { sel.innerHTML = h; sel.dataset.h = h; }
-  const fs = $('fSel'), hf = Object.keys(D.progs).sort().map(k => `<option${k === D.cur ? ' selected' : ''}>${esc(k)}</option>`).join(''); if (fs.dataset.h !== hf) { fs.innerHTML = hf; fs.dataset.h = hf; }
-  guide(); sale = true;
+function fenetreOrigine() {
+  const o = D.orig, q = (n, t) => `<label class="r"><input type="radio" name="anc" value="${n}"${(D.mode === 4 ? 3 : o.anc) === n ? ' checked' : ''}${D.mode === 4 ? (n === 3 ? '' : ' disabled') : (n === 3 ? ' disabled' : '')}>${t}</label>`;
+  fen(`<div class="onglets2" role="tablist"><button aria-selected="true" data-f="o1">Réglage Automatique par Décalage</button><button aria-selected="false" data-f="o2">Définir par Sonde XYZ</button></div>
+  <div id="ong1">${q(1, 'Ancre1')}${q(2, 'Ancre2')}${q(3, 'Origine 4 Axes')}${q(4, 'Position Actuelle')}
+  <div class="ch"><span>Décalage X :</span><input id="odx" inputmode="decimal" value="${o.dx}" placeholder="Saisir le Décalage X"></div><div class="ch"><span>Décalage Y :</span><input id="ody" inputmode="decimal" value="${o.dy}" placeholder="Saisir le Décalage Y"></div>
+  <p style="margin:0;font-size:14px;color:#ccc">Note : L'origine de travail sera définie immédiatement en cliquant sur OK.</p>${D.mode === 4 ? '<p style="margin:0;font-size:14px;color:#ccc">4e axe monté : décalages comptés depuis la Tête (le mandrin commence à 11 mm, sa face est à 51 mm).</p>' : ''}
+  <div class="boutons"><button class="mb" data-f="x">Annuler</button><button class="mb" data-f="orig">Ok</button></div></div>
+  <div id="ong2" hidden><div class="ch"><span>Hauteur de la Sonde :</span><input value="9" placeholder="Height Above Workpiece"></div><div class="ch"><span>Diamètre de l'Outil :</span><input value="3.175"></div><p style="margin:0;font-size:14px;color:#ccc">Palpage XYZ automatique non simulé : utilisez le palpeur T0 et les menus X, Y, Z (« X =... »).</p><div class="boutons"><button class="mb" data-f="x">Annuler</button><button class="mb" disabled>Ok</button></div></div>`);
 }
+function fenetreLancer(mode) {
+  const t = mode === 'Run' ? 'Configurer et Exécuter' : ' Configurer et Faire ' + mode;
+  fen(`<h3>${t}</h3><label class="r"><input type="checkbox" id="fAsp"${D.asp ? ' checked' : ''}>Asp. Auto</label><label class="r"><input type="checkbox" disabled>Auto ExtOut</label>
+  <label class="r"><input type="checkbox" id="fOrig">Définir l'Origine de Travail <small style="color:#aaa">(${D.mode === 4 ? 'Origine 4 Axes' : `(${D.orig.dx}, ${D.orig.dy}) depuis Ancre${D.orig.anc === 2 ? 2 : 1}`}, réglage de « Déf. Orig. »)</small></label>
+  <label class="r"><input type="checkbox" id="fMarge"${mode === 'Margin' ? ' checked disabled' : ''}>Marge de Balayage</label><label class="r"><input type="checkbox" disabled>Sonde Z Automatique <small style="color:#aaa">(non simulé)</small></label><label class="r"><input type="checkbox" disabled>Nivellement Automatique <small style="color:#aaa">(non simulé)</small></label>
+  <div class="boutons"><button class="mb" data-f="x">Fermer</button><button class="mb" data-f="run" data-mode="${mode}">${mode === 'Run' ? 'Exécuter' : 'Faire ' + mode}</button></div>`);
+}
+let selD = '', selL = '';
+function fenetreFichiers() {
+  const ls = (o, sel, k) => Object.keys(o).sort().map(n => `<div class="${n === sel ? 'sel' : ''}" data-${k}="${esc(n)}"><span>${esc(n)}</span><small>${(new Blob([o[n]]).size / 1024).toFixed(1)} Ko</small></div>`).join('') || '<div><small>Vide</small></div>';
+  fen(`<div class="fic"><div><div class="titre">${ico('file')}<b>Distant</b><small style="color:#aaa">carte de la machine</small></div><div class="rang2"><button class="mb" data-f="ren">Renommer</button><button class="mb" data-f="supD">Supprimer</button></div><div class="liste">${ls(D.sd, selD, 'd')}</div><div class="rang2"><button class="mb" data-f="x">Fermer</button><button class="mb" data-f="eff">Effacer la Sélection</button><button class="mb" data-f="sel">Sélectionner</button></div></div>
+  <div><div class="titre">${ico('file')}<b>Local</b><small style="color:#aaa">votre ordinateur</small></div><div class="liste">${ls(D.progs, selL, 'l')}</div><div class="rang2"><button class="mb" data-f="envSel">Envoyer&amp;Choisir</button><button class="mb" data-f="env">Téléverser</button><button class="mb" data-f="x">Fermer</button></div></div></div><p id="fInfo" style="margin:0;font-size:14px;color:#ffd98a"></p>`);
+}
+$('modal').addEventListener('click', e => {
+  const d = e.target.closest('[data-d]'), l = e.target.closest('[data-l]'); if (d) { selD = d.dataset.d; return fenetreFichiers(); } if (l) { selL = l.dataset.l; return fenetreFichiers(); }
+  const b = e.target.closest('button'); if (!b || b.disabled) { if (e.target === $('modal')) fermeFen(); return; } const f = b.dataset.f;
+  const info = s => { const i = $('fInfo'); if (i) i.textContent = s; };
+  if (f === 'x') return fermeFen();
+  if (f === 'o1' || f === 'o2') { $('ong1').hidden = f !== 'o1'; $('ong2').hidden = f !== 'o2'; b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-selected', x === b)); return; }
+  if (f === 'val') { const v = nb($('fv').value); if (!(v === v)) return; fermeFen(); if (b.dataset.r) { journal(`G90G0A${v}`); return lancer(`G90 G0 A${v}`, true); } return defPos(AX.indexOf(b.dataset.a), v); }
+  if (f === 'orig') { const anc = +($('modal').querySelector('input[name=anc]:checked') || { value: 1 }).value, dx = nb($('odx').value), dy = nb($('ody').value); if (!(dx === dx && dy === dy)) return; D.orig = { anc: D.mode === 4 ? D.orig.anc : anc, dx, dy }; fermeFen(); return defOrigine(anc, dx, dy); }
+  if (f === 'run') { const o = $('fOrig').checked, mg = $('fMarge').checked, mode = b.dataset.mode; D.asp = $('fAsp').checked; fermeFen(); if (o) defOrigine(D.orig.anc, D.orig.dx, D.orig.dy); if (mode === 'Margin' || mg) { R.apresMarge = mode === 'Run'; return marge(); } return lancerFichier(); }
+  if (f === 'sel') { if (!selD) return info('Choisissez un fichier dans « Distant ».'); if (enTache()) return info('Tâche en cours.'); D.cur = selD; garde(); prevoir(); listeLignes(); fermeFen(); R.page = 'File'; page(); return msg(`Fichier sélectionné : ${D.cur}`); }
+  if (f === 'eff') { selD = ''; return fenetreFichiers(); }
+  if (f === 'supD') { if (!selD) return info('Choisissez un fichier.'); if (selD === D.cur && enTache()) return info('Fichier en cours d’exécution.'); delete D.sd[selD]; if (D.cur === selD) { D.cur = ''; prevoir(); listeLignes(); } selD = ''; garde(); return fenetreFichiers(); }
+  if (f === 'ren') { if (!selD) return info('Choisissez un fichier.'); const i = document.createElement('input'); i.value = selD; i.setAttribute('aria-label', 'Nouveau nom'); const ok = document.createElement('button'); ok.className = 'mb'; ok.textContent = 'Ok'; ok.dataset.f = 'renOk'; const p = $('fInfo'); p.textContent = ''; p.append(i, ok); i.style.cssText = 'height:34px;margin-right:6px'; i.id = 'renNom'; i.focus(); return; }
+  if (f === 'renOk') { const n = $('renNom').value.trim().replace(/[\\/]/g, '-'); if (!n || D.sd[n] !== undefined) return info('Nom invalide ou déjà pris.'); D.sd[n] = D.sd[selD]; delete D.sd[selD]; if (D.cur === selD) D.cur = n; selD = n; garde(); return fenetreFichiers(); }
+  if (f === 'env' || f === 'envSel') { if (!selL) return info('Choisissez un fichier dans « Local ».'); if (f === 'envSel' && enTache()) return info('Tâche en cours.'); D.sd[selL] = D.progs[selL]; selD = selL; if (f === 'envSel' || D.cur === selL) { D.cur = selL; prevoir(); listeLignes(); } garde(); if (f === 'envSel') { fermeFen(); R.page = 'File'; page(); return msg(`${selL} téléversé et sélectionné.`); } return fenetreFichiers(); }
+});
+$('modal').addEventListener('keydown', e => { if (e.key === 'Escape') fermeFen(); });
+function lancerFichier() { const t = fichier(); if (t === null) return msg('Sélectionnez d’abord un fichier (icône Fichier en bas).'); lancer(t, false); }
+
+/* ---------- Page Fichier : lignes, MDI, aperçu du trajet ---------- */
+function listeLignes() {
+  const t = fichier(), el = $('lignes');
+  el.innerHTML = t === null ? '<div class="vide">Aucun fichier sélectionné. Icône Fichier (en bas à gauche) : « Distant » → « Sélectionner ».</div>' : t.split(/\r?\n/).map((l, i) => `<div data-n="${i}"><i>${i + 1}</i>${esc(l)}</div>`).join('');
+  ligneSel = -1;
+}
+let ligneSel = -1;
+function marqueLigne() { const n = R.ev && !R.mdi && R.ligne !== undefined ? R.ligne : -1; if (n === ligneSel) return; const el = $('lignes'), a = el.querySelector('.sel'); a && a.classList.remove('sel'); ligneSel = n; const b = el.querySelector(`[data-n="${n}"]`); if (b) { b.classList.add('sel'); const r = b.offsetTop - el.offsetTop; if (r < el.scrollTop || r > el.scrollTop + el.clientHeight - 20) el.scrollTop = r - el.clientHeight / 2; } }
+$('navG').addEventListener('click', e => { const b = e.target.closest('[data-nav]'); if (!b) return; const el = $('lignes'), h = el.clientHeight; el.scrollTop = { debut: 0, prec: el.scrollTop - h, suiv: el.scrollTop + h, fin: el.scrollHeight }[b.dataset.nav]; });
+$('bMdi').onclick = () => { $('gauche').hidden = true; $('mdi').hidden = false; $('cIn').focus(); };
+$('bFile').onclick = () => { $('mdi').hidden = true; $('gauche').hidden = false; };
+$('console').onsubmit = e => { e.preventDefault(); const v = $('cIn').value.trim(); if (!v) return; $('cIn').value = ''; envoyer(v); };
+// Aperçu : rouge = déplacements rapides, vert = usinage (comme GcodeViewer.py) ; en coordonnées de travail
+let SEG = [];
+const AP = { yaw: -.55, pit: .95, z: 1, px: 0, py: 0, mode: 'orbit', voir: {}, i: 0, jeu: false };
+function segments() {
+  SEG = []; let L = 0, n = -1; for (const e of traj) { if (e.t === 'tool') { n = e.n; L = (K.reel(outilN(e.n)) || { L: 0 }).L; } if (e.t !== 'mv') continue; const w = D.wcs, c = p => [p[0] - w[0], p[1] - w[1], p[2] - L - w[2]]; SEG.push({ a: c(e.a), b: c(e.b), k: e.k, n }); }
+  const ns = [...new Set(SEG.map(s => s.n).filter(n => n > 0))]; $('tT').innerHTML = [1, 2, 3, 4, 5, 6, 7, 8].map(n => `<button class="tb${ns.includes(n) ? (AP.voir[n] === false ? ' eteint' : ' actif') : ''}" data-t="${n}"${ns.includes(n) ? '' : ' disabled'} style="width:34px;font-size:14px">T${n}</button>`).join('');
+  $('curseur').max = SEG.length; AP.i = SEG.length; $('curseur').value = AP.i; apSale = true;
+}
+let apSale = true;
+function apercu() {
+  const c = $('apercu'), dpr = Math.min(devicePixelRatio || 1, 2), W = Math.round(c.clientWidth * dpr), H = Math.round(c.clientHeight * dpr); if (!W || !H) return; if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+  const x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, W, H); if (!SEG.length) return;
+  const cy = Math.cos(AP.yaw), sy = Math.sin(AP.yaw), cp = Math.cos(AP.pit), sp = Math.sin(AP.pit);
+  const pr = p => { const u = cy * p[0] - sy * p[1], v = sy * p[0] + cy * p[1]; return [u, -(v * cp + p[2] * sp)]; };
+  let a = [1e9, 1e9, -1e9, -1e9]; for (const s of SEG) for (const p of [s.a, s.b]) { const q = pr(p); a = [Math.min(a[0], q[0]), Math.min(a[1], q[1]), Math.max(a[2], q[0]), Math.max(a[3], q[1])]; }
+  const k = Math.min(W * .86 / Math.max(1, a[2] - a[0]), H * .7 / Math.max(1, a[3] - a[1])) * AP.z, ox = W / 2 - (a[0] + a[2]) / 2 * k + AP.px * dpr, oy = H / 2 - (a[1] + a[3]) / 2 * k + AP.py * dpr;
+  const P = p => { const q = pr(p); return [ox + q[0] * k, oy + q[1] * k]; };
+  x.lineWidth = Math.max(1, dpr); const axes = [[[10, 0, 0], '#e74c3c'], [[0, 10, 0], '#229954'], [[0, 0, 10], '#3498db']]; for (const [v, col] of axes) { const o = P([0, 0, 0]), q = P(v); x.strokeStyle = col; x.beginPath(); x.moveTo(...o); x.lineTo(...q); x.stroke(); }
+  for (let pass = 0; pass < 2; pass++) { x.globalAlpha = pass ? 1 : .28; for (let i = pass ? 0 : AP.i; i < (pass ? AP.i : SEG.length); i++) { const s = SEG[i]; if (AP.voir[s.n] === false) continue; x.strokeStyle = s.k === 'G0' ? '#ff0000' : '#00ff00'; x.beginPath(); x.moveTo(...P(s.a)); x.lineTo(...P(s.b)); x.stroke(); } }
+  x.globalAlpha = 1; const s = SEG[Math.max(0, Math.min(SEG.length - 1, AP.i - 1))]; if (s) { const q = P(AP.i ? s.b : SEG[0].a); x.fillStyle = '#fff'; x.beginPath(); x.arc(q[0], q[1], 4 * dpr, 0, 7); x.fill(); }
+}
+{ const c = $('apercu'); let d = null; c.addEventListener('pointerdown', e => { c.setPointerCapture(e.pointerId); d = [e.clientX, e.clientY]; });
+  c.addEventListener('pointermove', e => { if (!d) return; const dx = e.clientX - d[0], dy = e.clientY - d[1]; d = [e.clientX, e.clientY]; if (AP.mode === 'pan') { AP.px += dx; AP.py += dy; } else { AP.yaw -= dx * .01; AP.pit = Math.max(0, Math.min(1.57, AP.pit - dy * .01)); } apSale = true; });
+  for (const t of ['pointerup', 'pointercancel']) c.addEventListener(t, () => d = null); c.addEventListener('wheel', e => { e.preventDefault(); AP.z = Math.max(.2, Math.min(20, AP.z * Math.exp(-e.deltaY * .001))); apSale = true; }, { passive: false }); }
+$('outilsA').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.ap;
+  if (b.dataset.t) { const n = +b.dataset.t; AP.voir[n] = AP.voir[n] === false; segments(); return; }
+  if (k === 'orbit' || k === 'pan') { AP.mode = k; document.querySelectorAll('[data-ap=orbit],[data-ap=pan]').forEach(x => x.classList.toggle('actif', x === b)); }
+  if (k === 'plus') AP.z *= 1.25; if (k === 'moins') AP.z /= 1.25; if (k === 'cadre') { AP.z = 1; AP.px = AP.py = 0; AP.yaw = -.55; AP.pit = .95; }
+  if (k === 'oeil') { const tous = Object.values(AP.voir).some(v => v === false); for (let n = 1; n <= 8; n++) AP.voir[n] = tous ? true : false; segments(); }
+  apSale = true; });
+$('lecture').addEventListener('click', e => { const b = e.target.closest('[data-lec]'); if (!b) return; const k = b.dataset.lec, n = SEG.length, pas = Math.max(1, Math.round(n / 50));
+  if (k === 'jouer') { AP.jeu = !AP.jeu; if (AP.jeu && AP.i >= n) AP.i = 0; b.innerHTML = ico(AP.jeu ? 'suspend' : 'start'); }
+  else { AP.i = k === 'debut' ? 0 : k === 'fin' ? n : Math.max(0, Math.min(n, AP.i + (k === 'av' ? pas : -pas))); }
+  $('curseur').value = AP.i; apSale = true; });
+$('curseur').oninput = e => { AP.i = +e.target.value; apSale = true; };
+document.querySelector('[data-ap=orbit]').classList.add('actif');
+
+/* ---------- Pages et barre du bas ---------- */
+function page() { const f = R.page === 'File'; $('pFichier').hidden = !f; $('pCommande').hidden = f; $('bascule').textContent = f ? '<' : '>'; $('bascule').setAttribute('aria-label', f ? 'Aller à la page Commande' : 'Aller à la page Fichier'); apSale = true; }
+$('bascule').onclick = () => { R.page = R.page === 'File' ? 'Control' : 'File'; page(); };
+$('haut').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled) ouvreMenu(b.id, b); });
+$('bFichier').onclick = () => { selD = D.cur; fenetreFichiers(); };
+$('bLancer').onclick = () => { if (R.etat === 'Pause') return reprendre(); const e = refus(); if (e) return msg(e); if (fichier() === null) return msg('Sélectionnez d’abord un fichier : icône Fichier, colonne « Distant », « Sélectionner ».'); fenetreLancer('Run'); };
+function reprendre() { if (R.capot) return msg('Fermez le capot pour reprendre.'); if (R.bouge && R.ev && R.ev[R.i] && R.ev[R.i].t === 'mv') { R.ev[R.i] = { ...R.ev[R.i], a: R.pos.slice(), aa: R.a - D.wcs[3] }; R.l = 0; } R.bouge = false; R.etat = R.chgN !== undefined ? 'Tool' : 'Run'; msg('Reprise.'); tout(); }
+$('bPause').onclick = () => { if (R.etat === 'Run' && R.ev) { R.etat = 'Pause'; R.bouge = false; R.jog = null; msg('Pause : déplacements manuels possibles, Démarrer pour reprendre.'); tout(); } };
+$('bAbandon').onclick = () => { if (!R.ev) return; journal('abort'); R.ev = null; R.broche = 0; R.chg = 0; R.chgN = undefined; R.etat = 'Idle'; R.avReel = 0; msg('Tâche terminée (abandon).'); tout(); };
+$('bMaintien').onclick = () => { if (R.etat === 'Run' && R.ev) { R.etat = 'Hold'; msg('Maintien (Hold) : toucher de nouveau le sablier pour reprendre.'); } else if (R.etat === 'Hold') { R.etat = 'Run'; msg('Reprise.'); } tout(); };
+$('bUrgence').onclick = () => { if (!R.on || !R.conn) return; journal('Arrêt d’urgence', 'err'); alarme('Arrêt d’urgence', -1); };
+$('pCommande').addEventListener('click', e => { const b = e.target.closest('[data-j]'); if (b) { const [k, s] = b.dataset.j.split(',').map(Number); jog(k, s); } });
+$('cUnlock').onclick = deverrouiller; $('cReset').onclick = reinit; $('cHome').onclick = origineMachine; $('cOrig').onclick = () => { const e = refus(); if (e) return msg(e); fenetreOrigine(); };
+$('cMarge').onclick = () => { const e = refus(); if (e) return msg(e); if (fichier() === null) return msg('Sélectionnez d’abord un fichier.'); fenetreLancer('Margin'); };
+$('cNiv').onclick = () => msg(D.mode === 4 ? 'Nivellement indisponible avec le 4e axe.' : 'Nivellement automatique : non simulé.');
+$('cProbe').onchange = e => { msg(`${e.target.value} : palpage automatique non simulé. Utilisez le palpeur T0 et les déplacements pas à pas.`); e.target.selectedIndex = 0; };
+$('cGoto').onchange = e => { const v = e.target.value; e.target.selectedIndex = 0; if (v !== 'Aller à...') allerA(v); };
+function boutons() {
+  const st = R.conn ? R.etat : 'N/A', idle = st === 'Idle';
+  $('bLancer').innerHTML = ico(st === 'Pause' ? 'start' : 'config_start'); $('bMaintien').innerHTML = ico(st === 'Hold' ? 'feedhold2' : 'feedhold1');
+  $('bLancer').disabled = !(idle || st === 'Pause'); $('bPause').disabled = st !== 'Run'; $('bAbandon').disabled = !R.ev; $('bMaintien').disabled = !(st === 'Run' || st === 'Hold'); $('bFichier').disabled = false; $('bUrgence').disabled = !R.conn;
+  const ctl = idle || st === 'Pause'; document.querySelectorAll('#pCommande .rb, #pasXY, #pasZ, #pasA').forEach(b => b.disabled = !ctl);
+  document.querySelectorAll('#pCommande .milieu button, #pCommande .milieu select').forEach(b => b.disabled = !idle); $('cUnlock').disabled = !R.conn; $('cReset').disabled = !R.conn;
+  $('cNiv').disabled = !idle || D.mode === 4 || fichier() === null; $('cMarge').disabled = !idle || fichier() === null;
+}
+function progression() {
+  const n = R.ev && !R.mdi ? R.ev.length : 0, p = n ? Math.min(100, R.i / n * 100) : 0, s = Math.round(R.temps);
+  $('pbP').style.width = p + '%'; $('pbM').style.width = (R.marge && R.ev ? Math.min(100, R.i / R.ev.length * 100) : 0) + '%';
+  $('progInfo').textContent = n ? `${R.i} / ${n}  ${p.toFixed(0)} %  ${String(Math.floor(s / 3600)).padStart(2, '0')}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}` : '';
+  if (n) { const i = Math.round(SEG.length * R.i / n); if (i !== AP.i && !AP.jeu) { AP.i = i; $('curseur').value = i; apSale = true; } }
+}
+function tout() { bandeau(); boutons(); guide(); progression(); marqueLigne(); sale = true; $('vOn').setAttribute('aria-pressed', R.on); }
 
 /* ---------- Boucle ---------- */
-let av = performance.now(), sonP = null, fxV = -1, fxN = 0;
+let av = performance.now(), sonP = null, fxV = -1, fxN = 0, tB = 0;
 function boucle(t) {
   const dt = Math.min(.1, (t - av) / 1000); av = t; const k = Math.max(1, R.vit);
-  if (R.etat === 'marche') { avance(R.vit ? dt * R.vit : 1e6); affiche(); sale = true; }
-  if (R.jog && !refus()) { const j = R.jog, d = Math.hypot(...j.b.map((v, i) => v - R.pos[i])), dA = Math.abs(j.A - R.a), s = j.v / 60 * dt * k; if (d < 1e-9 && dA < 1e-9) R.jog = null; else { const u = Math.min(1, s / Math.max(d, dA)); if (!deplace(R.pos.map((v, i) => v + (j.b[i] - v) * u), R.a + (j.A - R.a) * u, false)) R.jog = null; if (u >= 1) { R.jog = null; garde(); } } affiche(); sale = true; }
-  if (R.home && !refus().startsWith('Alarme') && R.on) { const s = C.ref / 60 * dt * k, b = R.pos.slice(); if (R.home === 1) { b[2] = Math.min(0, b[2] + s); if (b[2] >= 0) R.home = 2; } else { b[0] = Math.min(0, b[0] + s); b[1] = Math.min(0, b[1] + s); if (b[0] >= 0 && b[1] >= 0) { R.home = 0; R.ref = true; msg('Origine machine faite.'); journal('Origine machine faite'); garde(); tout(); } }
-    if (R.home !== 0 || R.ref) { const ok = deplace(b, R.a, true); if (!ok) R.home = 0; } affiche(); sale = true; }
-  if (R.chg && !R.ev && R.chgN !== undefined) { R.chg -= dt * k; if (R.chg < 3 && R.tool && R.chgN !== undefined) { R.tool = null; meshOutil(); } if (R.chg <= 0) { R.chg = 0; changeOutil(R.chgN); R.chgN = undefined; } }
+  if (R.etat === 'Run' || R.etat === 'Tool') { avance(R.vit ? dt * R.vit : 1e6); sale = true; if (!R.ev && R.marge) { R.marge = false; if (R.apresMarge) { R.apresMarge = false; lancerFichier(); } } }
+  if (R.jog && R.on && R.conn && (R.etat === 'Idle' || R.etat === 'Pause')) { const j = R.jog, d = Math.hypot(...j.b.map((v, i) => v - R.pos[i])), dA = Math.abs(j.A - R.a), s = j.v / 60 * dt * k; if (d < 1e-9 && dA < 1e-9) R.jog = null; else { const u = Math.min(1, s / Math.max(d, dA)); if (!deplace(R.pos.map((v, i) => v + (j.b[i] - v) * u), R.a + (j.A - R.a) * u, false)) R.jog = null; if (u >= 1) { R.jog = null; garde(); } } sale = true; }
+  if (R.home && R.on && R.etat === 'Home') { const s = C.ref / 60 * dt * k, b = R.pos.slice(); if (R.home === 1) { b[2] = Math.min(0, b[2] + s); if (b[2] >= 0) R.home = 2; } else { b[0] = Math.min(0, b[0] + s); b[1] = Math.min(0, b[1] + s); if (b[0] >= 0 && b[1] >= 0) { R.home = 0; R.ref = true; R.etat = 'Idle'; msg('Origine faite.'); journal('ok', 'rep'); garde(); } }
+    if (!deplace(b, R.a, true)) R.home = 0; sale = true; }
   { const c = R.capot ? 1 : 0; if (capotA !== c) { capotA = c > capotA ? Math.min(1, capotA + dt * 1.5) : Math.max(0, capotA - dt * 1.5); sale = true; } }
   if (R.on && R.broche) { rotB += Math.min(R.S, 400) / 60 * 2 * Math.PI * dt * .15; sale = true; }
+  R.temp += ((R.on && R.broche ? 38 : 25) - R.temp) * Math.min(1, dt * .02);
+  if (AP.jeu) { AP.i = Math.min(SEG.length, AP.i + Math.max(1, Math.round(SEG.length * dt / 8))); $('curseur').value = AP.i; apSale = true; if (AP.i >= SEG.length) { AP.jeu = false; document.querySelector('[data-lec=jouer]').innerHTML = ico('start'); } }
   effets(dt); sonImage(dt);
-  if (sale) { sale = false; dessine(); } requestAnimationFrame(boucle);
+  if (t - tB > 120) { tB = t; tout(); }
+  if (sale) { sale = false; dessine(); } if (apSale && !$('pFichier').hidden) { apSale = false; apercu(); }
+  requestAnimationFrame(boucle);
 }
 function effets(dt) {
   if (!G) return; const pv = piece ? piece.v : 0, coupe = fxV !== -1 && pv !== fxV && R.broche && R.tool; fxV = pv;
   if (coupe) { const t = tip(), r = R.tool.d / 2, n = Math.floor(fxN += Math.min(dt, .05) * 120); fxN -= n; for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, v = 200 + Math.random() * 500; G.cop.emet([t[0] + Math.cos(a) * r, t[1] + Math.sin(a) * r, t[2] + 1], [-Math.sin(a) * v, Math.cos(a) * v, 150 + Math.random() * 500], D.mode === 4 ? [.8, .72, .55] : [.75, .76, .78], .6 + Math.random() * .8); } }
   const z = C.lit.z; if (G.cop.pas(Math.min(dt, .05), (x, y, h) => x > C.lit.x - 60 && x < C.lit.x + C.plateau[0] + 60 && y > C.lit.y - 50 && y < C.lit.y + C.plateau[1] + 80 && h > z - 20 ? z : h < z - 200 ? null : -1e9)) sale = true;
 }
-function sonImage(dt) { const p = R.pos, v = sonP && dt > 0 ? Math.hypot(p[0] - sonP[0], p[1] - sonP[1], p[2] - sonP[2]) / dt * 60 : 0; sonP = p.slice(); SON.maj({ on: R.on, rpm: R.on && R.broche ? R.S * R.ovS / 100 : 0, v, coupe: piece && fxV !== piece.v, arros: false, alarmes: R.alarmes.length, outil: R.tool ? R.tool.n : -1 }); }
+function sonImage(dt) { const p = R.pos, v = sonP && dt > 0 ? Math.hypot(p[0] - sonP[0], p[1] - sonP[1], p[2] - sonP[2]) / dt * 60 : 0; sonP = p.slice(); SON.maj({ on: R.on, rpm: R.on && R.broche ? R.S * R.ovS / 100 : 0, v, coupe: piece && fxV !== piece.v, arros: false, alarmes: R.etat === 'Alarm' ? 1 : 0, outil: R.tool ? R.tool.n : -1 }); }
 
-/* ---------- Événements ---------- */
-const clic = (id, f) => $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (b) f(b, e); });
-$('bOn').onclick = () => { if (R.on) { if (enMarche()) return msg('Arrêtez d’abord le programme.'); R.on = false; R.ref = false; R.broche = 0; R.jog = null; R.home = 0; msg('Machine hors tension.'); } else { R.on = true; R.alarmes = []; R.etat = 'repos'; msg('Sous tension. Faites l’origine machine.'); } garde(); tout(); };
-$('bHome').onclick = origineMachine;
-$('bPause').onclick = () => { if (R.etat === 'marche') { R.etat = 'pause'; msg('Pause.'); } else if (R.etat === 'pause') { if (R.capot) return msg('Fermez le capot pour reprendre.'); R.etat = 'marche'; R.attente = false; msg('Reprise.'); } tout(); };
-$('fSuite').onclick = () => { if (R.etat === 'pause' && R.attente) { R.attente = false; R.etat = 'marche'; tout(); } };
-$('bStop').onclick = () => { if (!R.on) return; R.ev = null; R.etat = R.etat === 'alarme' ? 'alarme' : 'repos'; R.broche = 0; R.jog = null; R.home = 0; R.chg = 0; msg('Arrêt : programme abandonné, broche arrêtée.'); journal('Arrêt'); tout(); };
-$('bDebloque').onclick = () => { if (!R.on) return; if (R.etat !== 'alarme') return msg('Aucune alarme.'); R.alarmes = []; R.etat = 'repos'; R.ev = null; msg('Débloqué. Dégagez l’outil avant de reprendre.'); tout(); };
-clic('pilote', (b) => {
-  if (b.dataset.p) { document.querySelectorAll('#pilote .onglets button').forEach(x => x.setAttribute('aria-selected', x === b)); ['cmd', 'prog', 'cons'].forEach(p => $('p-' + p).hidden = p !== b.dataset.p); return; }
-  if (b.dataset.j) { const [k, s] = b.dataset.j.split(',').map(Number); return jog(k, s); }
-  if (b.dataset.s) { R.pas = +b.dataset.s; document.querySelectorAll('#pas [data-s]').forEach(x => x.setAttribute('aria-pressed', x === b)); return; }
-  if (b.dataset.a) { R.pasA = +b.dataset.a; document.querySelectorAll('#pas [data-a]').forEach(x => x.setAttribute('aria-pressed', x === b)); return; }
-});
-$('oSet').onclick = setOrigine;
-$('oAller').onclick = () => lancer(D.mode === 4 ? 'G90 G0 Z30.\nX0 Y0 A0' : 'G90 G0 Z10.\nX0 Y0', true);
-$('sMarche').onclick = () => { const e = refus(); if (e) return msg(e); const s = Math.round(nb($('sVal').value)); if (!(s >= C.smin && s <= C.smax)) return msg(`Vitesse de ${C.smin} à ${C.smax} tr/min.`); if (!R.tool || R.tool.type === 'palpeur') return msg(R.tool ? 'Jamais de rotation avec le palpeur.' : 'Aucun outil en broche.'); if (R.capot) return msg('Fermez le capot avant de démarrer la broche.'); R.S = s; R.broche = 1; msg(`Broche à ${s} tr/min.`); tout(); };
-$('sArret').onclick = () => { R.broche = 0; tout(); };
-$('tChg').onclick = () => { const e = refus(); if (e) return msg(e); if (!R.ref) return msg('Faites d’abord l’origine machine.'); const n = +$('tSel').value; if (R.tool && R.tool.n === n) return msg(`T${n} est déjà en broche.`); lancer(`M6 T${n}`, true); };
-$('tMes').onclick = () => { const e = refus(); if (e) return msg(e); if (!R.tool) return msg('Aucun outil en broche.'); D.tlo[R.tool.n] = K.reel(R.tool).L; journal(`M491 : T${R.tool.n} mesuré, ${f3(D.tlo[R.tool.n])} mm`); garde(); prevoir(); msg('Longueur mesurée.'); };
-$('fSel').onchange = e => { D.cur = e.target.value; $('texte').value = D.progs[D.cur]; garde(); prevoir(); };
-let tEd = 0; $('texte').addEventListener('input', () => { if (enMarche() && !R.mdi) return; D.progs[D.cur] = $('texte').value; clearTimeout(tEd); tEd = setTimeout(() => { garde(); prevoir(); }, 400); });
-$('fNouveau').onclick = () => { let k = 1; while (D.progs[`programme-${k}.nc`]) k++; D.cur = `programme-${k}.nc`; D.progs[D.cur] = '(NOUVEAU PROGRAMME)\nG21 G90 G54\nM6 T1\nM3 S12000\nG0 Z5.\n\nM5\nG0 Z30.\nM30\n'; $('texte').value = D.progs[D.cur]; garde(); tout(); prevoir(); };
-$('fSuppr').onclick = e => { const b = e.target; if (Object.keys(D.progs).length < 2) return msg('Gardez au moins un fichier.'); if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = 'Confirmer ?'; setTimeout(() => { delete b.dataset.ok; b.textContent = 'Supprimer'; }, 3000); return; } delete b.dataset.ok; b.textContent = 'Supprimer'; delete D.progs[D.cur]; D.cur = Object.keys(D.progs).sort()[0]; $('texte').value = D.progs[D.cur]; garde(); tout(); prevoir(); };
-$('fVerif').onclick = () => { const r = CNC.interpret(D.progs[D.cur], opts({ pos: [0, 0, 0], a: 0, outil: -1, etat: {} })); msg(r.alarm ? `Erreur ligne ${r.alarm.line + 1} : ${r.alarm.no} ${r.alarm.msg}` : r.warn.length ? `Syntaxe correcte, ${r.warn.length} avertissement(s) : ${r.warn.map(w => `ligne ${w.line + 1} ${w.msg}`).join(' ; ')}` : `Syntaxe correcte. Durée estimée : ${Math.round(CNC.duration(r.ev, 'fraise') / 60)} min.`); };
-$('fLancer').onclick = () => lancer(D.progs[D.cur], false);
-$('fSbk').onclick = e => { R.sbk = !R.sbk; e.target.setAttribute('aria-pressed', R.sbk); R.ligneSbk = -2; };
-for (const [id, k] of [['ovF', 'ovF'], ['ovS', 'ovS']]) $(id).oninput = e => { R[k] = +e.target.value; $(id + 'v').textContent = R[k] + ' %'; };
-$('console').onsubmit = e => { e.preventDefault(); const v = $('cIn').value.trim(); if (!v) return; journal(v, '>'); $('cIn').value = ''; if (/^\$?H$/i.test(v) || /^G28\.?1?$/i.test(v) && !R.ref) return origineMachine(); lancer(v.replace(/;/g, '\n'), true); };
-clic('vues', b => { if (b.id === 'vCapot') { R.capot = !R.capot; b.setAttribute('aria-pressed', R.capot); if (R.capot && R.etat === 'marche') { R.etat = 'pause'; msg('Capot ouvert : pause.'); } if (R.capot) R.broche = enMarche() ? R.broche : 0; tout(); return; }
-  if (b.dataset.c) { cam.m = b.dataset.c; cam.d = 1; if (cam.m === 'piece' && D.mode === 4) { cam.y = .7; cam.p = .45; } sale = true; return; } if (b.id === 'vTraj') { voirTraj = !voirTraj; b.setAttribute('aria-pressed', voirTraj); sale = true; } if (b.id === 'vVit') { const v = [1, 5, 20, 0]; R.vit = v[(v.indexOf(R.vit) + 1) % 4]; b.textContent = R.vit ? '×' + R.vit : 'Max'; } });
+/* ---------- Machine (interrupteur, capot, vues) ---------- */
+$('vOn').onclick = () => {
+  if (R.on) { R.on = false; R.conn = ''; R.etat = 'N/A'; R.ref = false; R.broche = 0; R.jog = null; R.home = 0; R.ev = null; R.chg = 0; R.alarme = ''; msg('Machine hors tension.'); }
+  else { R.on = true; msg('Machine sous tension. Connectez le logiciel : touchez « N/A » puis « USB... ».'); }
+  garde(); tout();
+};
+$('vues').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.id === 'vOn' || b.id === 'vSon') return;
+  if (b.id === 'vCapot') { R.capot = !R.capot; b.setAttribute('aria-pressed', R.capot); if (R.capot && R.etat === 'Run') { R.etat = 'Pause'; msg('Capot ouvert : pause.'); } tout(); return; }
+  if (b.dataset.c) { cam.m = b.dataset.c; cam.d = 1; if (cam.m === 'piece' && D.mode === 4) { cam.y = .7; cam.p = .45; } sale = true; return; }
+  if (b.id === 'vTraj') { voirTraj = !voirTraj; b.setAttribute('aria-pressed', voirTraj); sale = true; }
+  if (b.id === 'vVit') { const v = [1, 5, 20, 0]; R.vit = v[(v.indexOf(R.vit) + 1) % 4]; b.textContent = R.vit ? '×' + R.vit : 'Max'; } });
 $('vSon').setAttribute('aria-pressed', SON.actif); $('vSon').onclick = () => $('vSon').setAttribute('aria-pressed', SON.bascule());
 
 /* ---------- Atelier : montage et outils ---------- */
 let outEd = 0;
 function pageBrut() {
-  const m = D.mode, b3 = D.b3, b4 = D.b4, L = K.LIMITES, ch = (k, l, v, a, z) => `<label>${l}<input id="b-${k}" data-a="${a}" data-z="${z}" inputmode="decimal" value="${v}"></label>`;
+  const m = D.mode, b3 = D.b3, b4 = D.b4, ch = (k, l, v, a, z) => `<label>${l}<input id="b-${k}" data-a="${a}" data-z="${z}" inputmode="decimal" value="${v}"></label>`;
   $('o-brut').innerHTML = `<h2>Montage</h2><div class="rang"><button id="m3" aria-pressed="${m === 3}">3 axes : brut sur le plateau</button><button id="m4" aria-pressed="${m === 4}">4 axes : module rotatif monté</button></div>
-  ${m === 3 ? `<div class="grille" style="margin-top:8px">${ch('x', 'Longueur X (mm)', b3.x, 10, 300)}${ch('y', 'Largeur Y (mm)', b3.y, 10, 200)}${ch('z', 'Épaisseur Z (mm)', b3.z, 2, 60)}</div><p><small>Le brut est fixé au centre du plateau. Origine conseillée : coin avant gauche du dessus.</small></p>`
-    : `<div class="grille" style="margin-top:8px"><label>Forme<select id="b-forme"><option value="rond"${b4.forme === 'rond' ? ' selected' : ''}>Ronde</option><option value="carre"${b4.forme === 'carre' ? ' selected' : ''}>Carrée</option></select></label>${b4.forme === 'carre' ? ch('c', 'Côté (mm)', b4.c, 5, 65) : ch('d', 'Diamètre (mm)', b4.d, 5, C.axe4.dmax)}${ch('l', 'Longueur hors mors (mm)', b4.l, 20, 200)}</div><p><small>Barre serrée dans le mandrin 3 mors, axe parallèle à X, sans contre-pointe. Origine conseillée : bout libre de la barre, Y0 Z0 sur l’axe, A0. Pièce de Ø${C.axe4.dmax} au plus.</small></p>`}
+  ${m === 3 ? `<div class="grille" style="margin-top:8px">${ch('x', 'Longueur X (mm)', b3.x, 10, 300)}${ch('y', 'Largeur Y (mm)', b3.y, 10, 200)}${ch('z', 'Épaisseur Z (mm)', b3.z, 2, 60)}</div><p><small>Le brut est posé contre l’ancre 1 avec un jeu de 10 mm en X et en Y : « Déf. Orig. », Ancre1, décalages 10 et 10 met l’origine sur son coin avant gauche. Mettez ensuite Z = 0 sur le dessus.</small></p>`
+    : `<div class="grille" style="margin-top:8px"><label>Forme<select id="b-forme"><option value="rond"${b4.forme === 'rond' ? ' selected' : ''}>Ronde</option><option value="carre"${b4.forme === 'carre' ? ' selected' : ''}>Carrée</option></select></label>${b4.forme === 'carre' ? ch('c', 'Côté (mm)', b4.c, 5, 65) : ch('d', 'Diamètre (mm)', b4.d, 5, C.axe4.dmax)}${ch('l', 'Longueur hors mors (mm)', b4.l, 20, C.axe4.lmax)}</div><p><small>Barre serrée dans le mandrin, axe parallèle à X. La face du mandrin est à 51 mm de l’origine 4 axes : « Déf. Orig. », Origine 4 Axes, décalage X = 51 + longueur (${51 + b4.l} ici) et Y = 0 place X0 au bout libre, sur l’axe. Puis Z = 0 sur l’axe (palpeur sur le dessus : « Z =... » rayon).</small></p>`}
   <p class="rang"><button id="neuf">Remettre un brut neuf</button><button id="auto">Faire les réglages à ma place</button><button id="usine">Réinitialiser tout</button></p>
   <div id="outils"></div>`; pageOutils();
-  document.querySelectorAll('#o-brut button').forEach(x => x.style.cssText = '');
 }
 function pageOutils(note = '') {
   const t = outEd && outilN(outEd), L = K.LIMITES;
@@ -434,63 +789,76 @@ function pageOutils(note = '') {
   <label style="grid-column:1/-1">Désignation<input id="o-nom" maxlength="40" value="${esc(t.nom)}"></label>
   <label>Rayon de coin (mm)<input id="o-rc" inputmode="decimal" value="${t.rc || 0}"></label><label>Usure au rayon (mm)<input id="o-ur" inputmode="decimal" value="${t.ur || 0}"></label><label>Usure en longueur (mm)<input id="o-ul" inputmode="decimal" value="${t.ul || 0}"></label></div>
   <p class="rang"><button id="outOk">Enregistrer</button><button id="outAnn">Annuler</button></p>
-  <p><small>Ø de ${L.d[0]} à ${L.d[1]} mm, L de ${L.L[0]} à ${L.L[1]} mm. La longueur est mesurée par le capteur à chaque changement d’outil (M6) ou par M491 : une usure en longueur est donc rattrapée à la mesure suivante, pas une usure au rayon.</small></p></div>` : ''}
+  <p><small>Ø de ${L.d[0]} à ${L.d[1]} mm, L de ${L.L[0]} à ${L.L[1]} mm. La longueur est mesurée par le capteur à chaque changement d’outil (M6) ou par « Calibrer » (M491) : une usure en longueur est rattrapée à la mesure suivante, pas une usure au rayon.</small></p></div>` : ''}
   <p id="outMsg" role="status">${esc(note)}</p>
-  <p><small>T0 : palpeur sans fil (Ø2), jamais en rotation. T-1 : broche vide. Changement : <code>M6 T2</code>.</small></p>`;
+  <p><small>T0 : palpeur sans fil (Ø2), jamais en rotation. T-1 : broche vide. Changement : menu Outil → « Changer... », ou <code>M6 T2</code> en MDI.</small></p>`;
 }
 $('atelier').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.o) { document.querySelectorAll('#atelier .onglets button').forEach(x => x.setAttribute('aria-selected', x === b)); ['guide', 'brut', 'aide'].forEach(o => $('o-' + o).hidden = o !== b.dataset.o); return; }
-  const occupe = () => { const r = enMarche() || R.home || R.chg || R.jog; if (r) msg('Attendez la fin du mouvement en cours.'); return r; };
-  if (b.id === 'm3' || b.id === 'm4') { if (occupe()) return; const m = b.id === 'm4' ? 4 : 3; if (m === D.mode) return; D.mode = m; R.a = 0; D.wcs = [0, 0, 0, 0]; if (R.pos[2] < 0) R.pos[2] = 0; garde(); brutNeuf(); scene(); prevoir(); pageBrut(); msg(m === 4 ? 'Broche remontée, module 4e axe monté : refaites l’origine pièce (X au bout de la barre, Y Z sur l’axe).' : 'Module 4e axe démonté : brut sur le plateau.'); tout(); return; }
+  if (b.dataset.o) { document.querySelectorAll('#atelier .onglets button').forEach(x => x.setAttribute('aria-selected', x === b)); ['guide', 'brut', 'fic', 'aide'].forEach(o => $('o-' + o).hidden = o !== b.dataset.o); return; }
+  const occupe = () => { const r = enTache() || R.home || R.chg || R.jog; if (r) msg('Attendez la fin du mouvement en cours.'); return r; };
+  if (b.id === 'm3' || b.id === 'm4') { if (occupe()) return; const m = b.id === 'm4' ? 4 : 3; if (m === D.mode) return; D.mode = m; R.a = 0; D.wcs = [0, 0, 0, 0]; if (R.pos[2] < 0) R.pos[2] = 0; garde(); brutNeuf(); scene(); prevoir(); pageBrut(); msg(m === 4 ? 'Broche remontée, module 4e axe monté : refaites l’origine de travail (« Déf. Orig. », Origine 4 Axes).' : 'Module 4e axe démonté : brut sur le plateau.'); tout(); return; }
   if (b.id === 'neuf') { if (occupe()) return; brutNeuf(); msg('Brut neuf en place.'); return; }
-  if (b.id === 'auto') { D.wcs = K.reglageIdeal(D.mode, brut()); garde(); prevoir(); msg(D.mode === 4 ? 'Origine G54 : bout libre de la barre, sur l’axe, A0.' : 'Origine G54 : coin avant gauche du dessus du brut.'); tout(); return; }
-  if (b.id === 'usine') { if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = 'Confirmer : tout effacer ?'; setTimeout(() => { if (b.isConnected) { delete b.dataset.ok; b.textContent = 'Réinitialiser tout'; } }, 4000); return; } if (occupe()) return; try { localStorage.removeItem(CLE); } catch {} D = defaut(); R.pos = D.pos.slice(); R.a = 0; R.tool = null; R.on = false; R.ref = false; R.etat = 'repos'; $('texte').value = D.progs[D.cur]; brutNeuf(); scene(); prevoir(); pageBrut(); tout(); return; }
+  if (b.id === 'auto') { D.wcs = K.reglageIdeal(D.mode, brut()); garde(); prevoir(); msg(D.mode === 4 ? 'Origine de travail : bout libre de la barre, sur l’axe, A0.' : 'Origine de travail : coin avant gauche du dessus du brut.'); tout(); return; }
+  if (b.id === 'usine') { if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = 'Confirmer : tout effacer ?'; setTimeout(() => { if (b.isConnected) { delete b.dataset.ok; b.textContent = 'Réinitialiser tout'; } }, 4000); return; } if (occupe()) return; try { localStorage.removeItem(CLE); } catch {} D = defaut(); R.pos = D.pos.slice(); R.a = 0; R.tool = null; R.on = false; R.conn = ''; R.etat = 'N/A'; R.ref = false; brutNeuf(); scene(); prevoir(); listeLignes(); pageBrut(); pageFic(); tout(); return; }
   if (b.dataset.ed) { outEd = +b.dataset.ed; pageOutils(); $('outForm').scrollIntoView({ block: 'nearest' }); return; }
   if (b.id === 'outAnn') { outEd = 0; pageOutils(); return; }
   if (b.id === 'outOrig') { if (occupe()) return; D.outils = copy(K.OUTILS); D.tlo = {}; R.tool = R.tool && outilN(R.tool.n); outEd = 0; garde(); scene(); prevoir(); pageOutils('Outils d’origine remis.'); tout(); return; }
   if (b.id === 'outOk') { if (occupe()) return; const v = k => $('o-' + k).value, t = K.outilValide({ n: outEd, nom: v('nom'), type: v('type'), d: nb(v('d')), L: nb(v('L')), rc: nb(v('rc')) || 0, ur: nb(v('ur')) || 0, ul: nb(v('ul')) || 0 });
     if (typeof t === 'string') { $('outMsg').textContent = t; return msg(t); }
     D.outils[D.outils.findIndex(q => q.n === t.n)] = t; if (R.tool && R.tool.n === t.n) R.tool = t; outEd = 0; garde(); scene(); prevoir();
-    const n = R.tool && R.tool.n === t.n ? `T${t.n} enregistré. Il est en broche : mesurez sa longueur (M491) pour en tenir compte.` : `T${t.n} enregistré ; sa longueur sera mesurée au prochain M6.`; pageOutils(n); msg(n); tout(); }
+    const n = R.tool && R.tool.n === t.n ? `T${t.n} enregistré. Il est en broche : « Calibrer » (M491) pour mesurer sa longueur.` : `T${t.n} enregistré ; sa longueur sera mesurée au prochain M6.`; pageOutils(n); msg(n); tout(); }
+  if (b.id === 'lNouveau') { let k = 1; while (D.progs[`programme-${k}.nc`] !== undefined) k++; D.loc = `programme-${k}.nc`; D.progs[D.loc] = '(NOUVEAU PROGRAMME)\nG21 G90 G54\nM6 T1\nM3 S12000\nG0 Z5.\n\nM5\nG0 Z30.\nM30\n'; garde(); pageFic(); return; }
+  if (b.id === 'lSuppr') { if (Object.keys(D.progs).length < 2) return fic('Gardez au moins un fichier.'); if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = 'Confirmer ?'; setTimeout(() => { if (b.isConnected) { delete b.dataset.ok; b.textContent = 'Supprimer'; } }, 3000); return; } delete b.dataset.ok; b.textContent = 'Supprimer'; delete D.progs[D.loc]; D.loc = Object.keys(D.progs).sort()[0]; garde(); pageFic(); return; }
+  if (b.id === 'lVerif') { const r = CNC.interpret(D.progs[D.loc], opts({ pos: [0, 0, 0], a: 0, outil: -1, etat: {} })); return fic(r.alarm ? `Erreur ligne ${r.alarm.line + 1} : ${r.alarm.no} ${r.alarm.msg}` : r.warn.length ? `Syntaxe correcte, ${r.warn.length} avertissement(s) : ${r.warn.map(w => `ligne ${w.line + 1} ${w.msg}`).join(' ; ')}` : `Syntaxe correcte. Durée estimée : ${Math.round(CNC.duration(r.ev, 'fraise') / 60)} min.`); }
+  if (b.id === 'lEnvoi') { if (D.cur === D.loc && enTache()) return fic('Ce fichier est en cours d’exécution.'); D.sd[D.loc] = D.progs[D.loc]; if (D.cur === D.loc) { prevoir(); listeLignes(); } garde(); return fic(`${D.loc} envoyé sur la carte de la machine. Sélectionnez-le avec l’icône Fichier (colonne « Distant »).`); }
 });
-$('o-brut').addEventListener('change', e => { const i = e.target; if (!i.id || !i.id.startsWith('b-')) return; if (enMarche()) { pageBrut(); return; } const k = i.id.slice(2), b = brut();
+const fic = s => { $('fMsg').textContent = s; };
+function pageFic() { const s = $('lSel'); if (D.progs[D.loc] === undefined) D.loc = Object.keys(D.progs).sort()[0]; s.innerHTML = Object.keys(D.progs).sort().map(k => `<option${k === D.loc ? ' selected' : ''}>${esc(k)}</option>`).join(''); $('texte').value = D.progs[D.loc] ?? ''; fic(''); }
+$('lSel').onchange = e => { D.loc = e.target.value; garde(); pageFic(); };
+let tEd = 0; $('texte').addEventListener('input', () => { D.progs[D.loc] = $('texte').value; clearTimeout(tEd); tEd = setTimeout(garde, 400); });
+$('o-brut').addEventListener('change', e => { const i = e.target; if (!i.id || !i.id.startsWith('b-')) return; if (enTache()) { pageBrut(); return; } const k = i.id.slice(2), b = brut();
   if (k === 'forme') b.forme = i.value; else { const v = nb(i.value); if (!(v >= +i.dataset.a && v <= +i.dataset.z)) { pageBrut(); return msg(`Entre ${i.dataset.a} et ${i.dataset.z} mm.`); } b[k] = v; }
   garde(); brutNeuf(); scene(); prevoir(); pageBrut(); tout(); });
 
 /* ---------- Guide et aide ---------- */
+const ideal = k => Math.abs(D.wcs[k] - K.reglageIdeal(D.mode, brut())[k]) < .05;
 const GUIDE = [
-  ['Mettre sous tension', 'Bouton <b>Mettre sous tension</b> en haut du logiciel.', () => R.on],
-  ['Origine machine', 'Bouton <b>Origine machine</b> : Z monte d’abord, puis X et Y vont au point de référence (arrière droit). Sans elle, les déplacements et programmes sont refusés.', () => R.ref],
-  ['Monter un outil', 'Choisissez <b>T5</b> dans « Broche et outils » puis <b>Changer d’outil (M6)</b>. Le changeur dépose l’outil en broche, prend T5 et mesure sa longueur sur le capteur.', () => R.tool && R.tool.n === 5],
-  ['Origine pièce 3 axes', 'Atelier → Montage et outils → <b>Faire les réglages à ma place</b>, ou au palpeur (T0) : approchez la face gauche en X+ par pas de 1 puis 0,1 et 0,01 jusqu’au <b>CONTACT</b>, puis « Définir ici » X = −1 (rayon de la bille). Même chose en Y, puis Z = 0 sur le dessus (la pointe est le bas de la bille).', () => D.mode === 3 && Math.abs(D.wcs[0] - K.reglageIdeal(3, D.b3)[0]) < .05 && Math.abs(D.wcs[1] - K.reglageIdeal(3, D.b3)[1]) < .05 && Math.abs(D.wcs[2] - K.reglageIdeal(3, D.b3)[2]) < .05 || D.pieces > 0],
-  ['Usiner la plaque', 'Onglet <b>Programme</b> : fichier <code>plaque-3-axes.nc</code>, <b>Vérifier</b>, puis <b>Lancer le programme</b> (capot fermé). « Bloc à bloc » permet de suivre ligne par ligne.', () => D.pieces > 0],
-  ['Monter le 4e axe', 'Atelier → Montage et outils → <b>4 axes : module rotatif monté</b>. Une barre Ø40 × 100 est serrée dans le mandrin, axe parallèle à X. Les touches A+ et A− apparaissent.', () => D.mode === 4],
-  ['Origine pièce 4 axes', 'X0 au bout libre de la barre, Y0 et Z0 sur l’axe de rotation, A0 : <b>Faire les réglages à ma place</b>, ou au palpeur (dessus de la barre : Z = rayon ; flancs en Y : ±(rayon + 1)).', () => D.mode === 4 && Math.abs(D.wcs[0] - K.reglageIdeal(4, D.b4)[0]) < .05 && Math.abs(D.wcs[2] - K.reglageIdeal(4, D.b4)[2]) < .05 || D.pieces4 > 0],
-  ['Usiner en 4 axes', 'Fichier <code>six-pans-4-axes.nc</code> : six plats indexés tous les 60°, une gorge sur un tour complet (A seul), puis une rainure hélicoïdale où X et A bougent ensemble.', () => D.pieces4 > 0]
+  ['Mettre sous tension et connecter', 'Bouton <b>Interrupteur</b> sous la vue 3D, puis dans le logiciel : touchez la première case du bandeau (<b>N/A</b>, « État et Connexion ») et choisissez <b> USB...</b>. L’état passe à <b>Idle</b> (bleu).', () => !!R.conn],
+  ['Origine machine', 'Flèche <b>&lt;</b> à droite : page Commande, bouton <b>Origine</b> (commande <code>$H</code>). Z monte, puis X et Y vont au point de référence en haut à l’arrière droit.', () => R.ref],
+  ['Monter un outil', 'Case <b>Outil</b> du bandeau → « Changer... » → <b>Tool: 5</b> (<code>M6T5</code>). Le changeur prend la fraise Ø6 et mesure sa longueur (TLO).', () => R.tool && R.tool.n === 5 || D.pieces > 0],
+  ['Origine de travail 3 axes', 'Page Commande → <b>Déf. Orig.</b> → Ancre1, décalages 10 et 10 → Ok : X0 Y0 au coin avant gauche du brut. Pour Z : palpeur (Changer... → Probe) posé sur le dessus, puis case <b>Z</b> → « Z = 0 ». Raccourci : atelier → « Faire les réglages à ma place ».', () => D.mode === 3 && ideal(0) && ideal(1) && ideal(2) || D.pieces > 0],
+  ['Usiner la plaque', 'Icône <b>Fichier</b> en bas à gauche → colonne « Distant » → <code>plaque-3-axes.nc</code> → <b>Sélectionner</b>. Capot fermé, bouton <b>Démarrer</b> (engrenage) → <b>Exécuter</b>. Suivez la ligne en cours et l’aperçu (rouge : rapide, vert : usinage).', () => D.pieces > 0],
+  ['Monter le 4e axe', 'Atelier → Montage et outils → <b>4 axes : module rotatif monté</b>. Barre Ø40 × 100 dans le mandrin, axe parallèle à X.', () => D.mode === 4],
+  ['Origine de travail 4 axes', '<b>Déf. Orig.</b> → Origine 4 Axes, décalage X = 151 (51 jusqu’à la face du mandrin + 100 de barre), Y = 0 → Ok. Z : palpeur sur le dessus de la barre, case <b>Z</b> → « Z =... » 20 (le rayon). Case <b>A</b> → « A = 0 ».', () => D.mode === 4 && ideal(0) && ideal(1) && ideal(2) || D.pieces4 > 0],
+  ['Usiner en 4 axes', 'Fichier <code>six-pans-4-axes.nc</code> : six plats tous les 60°, une gorge sur un tour complet (A seul), puis une rainure hélicoïdale où X et A bougent ensemble.', () => D.pieces4 > 0]
 ];
 function guide() { const el = $('guide'); const h = GUIDE.map(([t, d, f]) => `<li class="${f() ? 'ok' : ''}"><b>${t}</b><p>${d}</p></li>`).join(''); if (el.dataset.h !== h) { el.innerHTML = '<ol>' + h + '</ol>'; el.dataset.h = h; } }
 function pageAide() {
-  $('o-aide').innerHTML = `<h2>Machine et logiciel</h2><dl style="display:grid;grid-template-columns:minmax(90px,auto) 1fr;gap:6px 12px">${[
-    ['Pilotage', 'Pas de pupitre : la machine se commande depuis un logiciel (ordinateur ou tablette). Ici : état, origine, pause, arrêt et déblocage en haut ; onglets Commande, Programme et Console.'],
-    ['Repère machine', 'Positions du nez de broche, 0 au point de référence en haut à l’arrière droit, courses de −360 (X), −240 (Y) et −140 mm (Z). Supposé, non relevé sur la machine.'],
-    ['Origine pièce', 'G54 seulement. « Définir ici » donne la valeur tapée à la position actuelle de la pointe. Longueur d’outil : mesurée par le capteur à chaque M6, appliquée sans G43.'],
-    ['Changeur', 'T1 à T6 au changeur, T0 palpeur sans fil, T-1 aucun outil. <code>M6 T3</code> change d’outil et mesure sa longueur ; <code>M491</code> remesure l’outil en broche.'],
-    ['4e axe', 'A en degrés, rotation autour d’un axe parallèle à X. <code>G0 A90</code> indexe ; <code>G1 X-40 A360 F1200</code> bouge X et A ensemble (hélice). Avance : les degrés comptent comme des millimètres (supposé). Barre ronde ou carrée, Ø92 au plus, sans contre-pointe.'],
-    ['Codes', 'G0 G1 G2 G3 G4 G17 à G19 G20 G21 G28 G53 G54 G90 G91, G81 à G83, M3 M5 M6 M30 M491, S F T. Les autres codes de la machine (aspiration, laser, palpage automatique) ne sont pas simulés.'],
-    ['Sécurité', 'Capot ouvert : pas de démarrage ; ouvert pendant l’usinage : pause. Jamais de broche avec le palpeur.']].map(([a, b]) => `<dt><b>${a}</b></dt><dd style="margin:0">${b}</dd>`).join('')}</dl>
-    <h3>Limites du simulateur</h3><p><small>La barre du 4e axe est décrite par son rayon dans chaque direction depuis l’axe : les flancs d’une rainure profonde sont dessinés rayonnants. Pas de collision du porte-outil hors broche et pince, pas de contre-pointe, pas de cycle de palpage automatique.</small></p>`;
+  const d = (a, b) => `<dt><b>${a}</b></dt><dd style="margin:0">${b}</dd>`;
+  $('o-aide').innerHTML = `<h2>Le logiciel de pilotage</h2><dl style="display:grid;grid-template-columns:minmax(90px,auto) 1fr;gap:6px 12px">${[
+    ['Bandeau', 'État et connexion, X Y Z A (grand : coordonnée de travail ; petit : coordonnée machine), avance (mm/min et échelle), broche (tr/min, échelle ou température), outil (numéro et TLO), laser. Chaque case ouvre son menu. L’icône liste, à droite, ouvre les autres fonctions.'],
+    ['Page Fichier', 'À gauche, les lignes du fichier sélectionné (la ligne en cours est surlignée) ; <b>MDI</b> ouvre la console (<b>FILE</b> revient). À droite, l’aperçu du trajet : orbite, déplacement, zoom, filtres par outil, lecture.'],
+    ['Page Commande', 'Pavé rond X Y (Y− en haut, comme dans le logiciel) avec le pas, boutons du milieu, pavé Z et A avec leurs pas. Flèche à droite : changement de page.'],
+    ['Barre du bas', 'Fichier, Démarrer (engrenage ; flèche pendant une pause), Pause, Terminer (carré), Maintien (sablier), progression (marge, sonde Z, nivellement, tâche) et arrêt d’urgence (rouge).'],
+    ['Commandes envoyées', '<code>$H</code> Origine, <code>$X</code> Déverrouiller, <code>M6T1</code> Changer, <code>M6T-1</code> Libérer, <code>M491</code> Calibrer, <code>G10L20P0X0</code> « X = 0 », <code>G10L2P0</code> Déf. Orig., <code>M496.1</code> à <code>M496.5</code> Aller à, <code>M220</code> et <code>M223</code> échelles d’avance et de broche. Elles s’affichent dans la console MDI.'],
+    ['Codes G', 'G0 G1 G2 G3 G4 G17 à G19 G20 G21 G28 G53 G54 G90 G91, G81 à G83, M3 M5 M6 M30 M491, S F T, A en degrés.'],
+    ['4e axe', 'A tourne autour d’un axe parallèle à X. <code>G0 A90</code> indexe ; <code>G1 X-40 A360 F1200</code> bouge X et A ensemble (hélice). Avance : les degrés comptent comme des millimètres (supposé).']].map(([a, b]) => d(a, b)).join('')}</dl>
+    <h3>États affichés (en anglais, comme dans le logiciel)</h3><table class="etats">${[['N/A', 'non connecté'], ['Idle', 'à l’arrêt, prêt'], ['Home', 'prise d’origine'], ['Run', 'tâche en cours'], ['Tool', 'changement d’outil'], ['Pause', 'tâche en pause'], ['Hold', 'maintien d’avance'], ['Alarm', 'alarme : Déverrouiller']].map(([a, b]) => `<tr><td><b style="color:${COUL[a]};text-shadow:0 0 1px #000">${a}</b></td><td>${b}</td></tr>`).join('')}</table>
+    <h3>Ce qui vient du logiciel du constructeur</h3><p><small>Disposition, couleurs et libellés relevés dans le code source de CarveraController (makera.kv, Controller.py, CNC.py) et sa traduction française (fr.po). Certains libellés ne sont pas traduits dans le logiciel et restent en anglais (« Probe... », « Clearance », « Tool: 1 »…). Icônes redessinées. Positions des ancres, de la zone « Clearance » et du 4e axe : valeurs par défaut du logiciel.</small></p>
+    <h3>Ce qui est supposé ou absent</h3><p><small>Machine en 3D, hauteur du plateau et de l’axe A, changeur, prise d’origine obligatoire avant de travailler, comportement de « Réinitialiser » et de « Aller à... » (Z remonte d’abord), capot obligatoire. Non simulés : laser, aspiration, palpage automatique (Sonde Z, 3D Probe), nivellement, appariement de la sonde, Wi-Fi, mises à jour, réglages. La barre du 4e axe est décrite par son rayon dans chaque direction : les flancs d’une rainure profonde sont dessinés rayonnants.</small></p>`;
 }
 
 /* ---------- Démarrage ---------- */
-const obs = new ResizeObserver(() => { sale = true; }); obs.observe(cv);
+const obs = new ResizeObserver(() => { sale = true; apSale = true; }); obs.observe(cv); obs.observe($('apercu'));
 cv.addEventListener('webglcontextlost', e => e.preventDefault()); cv.addEventListener('webglcontextrestored', () => { prepGL(); scene(); });
-window.__carvera = { R, D: () => D, cam, piece: () => piece, vue: () => { sale = true; }, lancer, avance, jog, tout };
+window.__carvera = { R, D: () => D, cam, AP, piece: () => piece, vue: () => { sale = true; }, lancer, avance, jog, tout, envoyer };
 function demarre() {
   try { const x = JSON.parse(localStorage.getItem(CLE)); if (x && x.progs && x.wcs) D = { ...D, ...x }; } catch {}
-  D.outils = K.changeurValide(D.outils) || copy(K.OUTILS); if (!D.progs[D.cur]) D.cur = Object.keys(D.progs).sort()[0];
+  if (!D.sd) D.sd = copy(D.progs); if (D.cur && D.sd[D.cur] === undefined) D.cur = ''; if (!D.orig) D.orig = { anc: 1, dx: 10, dy: 10 }; if (D.progs[D.loc] === undefined) D.loc = Object.keys(D.progs).sort()[0];
+  D.outils = K.changeurValide(D.outils) || copy(K.OUTILS);
   R.pos = (D.pos || C.allumage).slice(); R.a = D.a || 0; R.tool = outilN(D.outil);
-  $('texte').value = D.progs[D.cur]; try { prepGL(); } catch (e) { G = null; $('dro').textContent = 'Vue 3D indisponible.'; console.warn(e); }
-  brutNeuf(); scene(); prevoir(); pageBrut(); pageAide(); tout(); requestAnimationFrame(boucle);
+  try { prepGL(); } catch (e) { G = null; $('dro').textContent = 'Vue 3D indisponible.'; console.warn(e); }
+  brutNeuf(); scene(); prevoir(); listeLignes(); pageBrut(); pageFic(); pageAide(); page(); tout(); requestAnimationFrame(boucle);
 }
 demarre();
 }

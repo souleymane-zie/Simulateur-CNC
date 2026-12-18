@@ -48,7 +48,7 @@ Site public : Vercel, relié au dépôt, déploie `main` (branche par défaut du
 | `src/vmc.html` | VMC : rendu 3D (la table bouge en X Y), écran, clavier MDI, pupitre, manivelle, guide |
 | `src/tour-core.js` | Tour GSK sans DOM : repère machine, tourelle, courses, mandrin, pied à coulisse, éditeur plein écran |
 | `src/carvera-core.js` | Fraiseuse de bureau type Carvera sans DOM : courses, montage 3 et 4 axes, changeur, outils, exemples |
-| `src/carvera.html` | Fraiseuse de bureau 4 axes pilotée par logiciel : rendu 3D, commande, programme, console, guide |
+| `src/carvera.html` | Fraiseuse de bureau 4 axes : rendu 3D, reproduction du logiciel de pilotage du constructeur (CarveraController), atelier, guide |
 | `tests/carvera.test.js` | Axe A, matière `Rotatif`, M6/M491, plaque 3 axes et six pans 4 axes complets |
 | `src/tour.html` | Tour GSK 980TDc : rendu 3D (tourelle avant), écran, clavier, pupitre, manivelle, guide |
 | `src/son.js` | Effets sonores synthétisés (Web Audio) : broche, axes, coupe, arrosage, touches, alarmes, outils |
@@ -122,12 +122,17 @@ Conventions :
 Demande : « Ajoute la machine Makera CNC de bureau Carvera avec l'option 4 axes » (18/12/2026). Aucun logo, avertissement « sans lien avec Makera ».
 
 - Vérifié sur la fiche du constructeur et des revendeurs : zone 360 × 240 × 140 mm, broche 200 W de 1 000 à 15 000 tr/min, changeur 6 outils, palpeur sans fil T0, T-1 = broche vide, `M6 T1`, mesure de longueur M491, module 4e axe Ø92 × 240 mm, micrologiciel dérivé de Smoothieware.
-- Supposé (sites makera.com et gitbook bloqués par le réseau de la session) : sens et zéro des axes (zéro en haut à l'arrière droit, courses négatives), A autour d'un axe parallèle à X, positions du changeur, du capteur et du module (`CARVERA.CONF`), mesure automatique de la longueur à chaque M6, avance des degrés comptés comme des mm, capot obligatoire pour lancer, logiciel de pilotage (écran imaginé, pas celui de Makera).
+- Logiciel de pilotage reproduit (18/12/2026, demande « fait des recherches pour avoir l'interface de contrôle ») d'après le code source du logiciel du constructeur, **CarveraController** (dépôts GitHub `MakeraInc/CarveraController` et `Carvera-Community/Carvera_Controller`, licence GPL v3) : `makera.kv` (disposition, tailles, couleurs), `makera.py` et `Controller.py` (commandes envoyées), `CNC.py` (ancres, dégagement, module 4 axes), `locales/fr/LC_MESSAGES/fr.po` (libellés français exacts ; ceux que le logiciel laisse en anglais restent en anglais : Probe..., Clearance, Value:…).
+  Bandeau de tuiles (état, X Y Z A avec coordonnées de travail et machine, avance, broche, outil, laser, menu), page Fichier (lignes G-code, MDI, aperçu : rouge = rapide, vert = coupe, filtre T1–T8, lecture), page Commande (cercle XY, 3 × 3 du milieu, cercle Z/A, pas), barre du bas (fichier, Configurer et Exécuter, pause, arrêt, progression, stop rouge), fenêtres Déf. Orig. (Ancre1, Ancre2, Origine 4 Axes, Position Actuelle) et Distant/Local.
+  Commandes interprétées : `$H`, `$X`, `reset`, `M6T#`, `M6T-1`, `M491`, `M493.2T#`, `G10L20P0`, `G10L2P0`, `M496.1` à `.5`, `M220 S`, `M223 S`, avance manuelle `G91G0`. États en anglais comme dans le logiciel (Idle, Run, Tool, Alarm, Home, Hold, Wait, Pause, N/A) avec les couleurs `STATECOLOR`.
+  Les icônes sont **redessinées** (SVG propres) : celles du logiciel sont sous GPL v3 et le projet n'a pas de licence. Le logiciel n'a pas pu être lancé (exécution refusée dans la session) : rien n'a été comparé à une capture d'écran réelle. Ancienne page imaginée gardée dans l'historique git.
+- Valeurs de `CNC.py` reprises dans `CARVERA.CONF` : ancre 1 (−360,158 ; −234,568), ancre 2 à (+90 ; +45), dégagement (−75 ; −3 ; −3), origine 4 axes = ancre 1 + (−8 ; +37,5), mandrin à 11 mm et face à 51 mm de l'origine 4 axes, contre-pointe. Le brut 3 axes est posé à 10 × 10 mm de l'ancre 1 (décalages par défaut du logiciel).
+- Supposé (sites makera.com et gitbook bloqués par le réseau de la session) : sens des axes (zéro en haut à l'arrière droit, courses négatives), A autour d'un axe parallèle à X, positions du changeur et du capteur, mesure automatique de la longueur à chaque M6, avance des degrés comptés comme des mm, capot obligatoire pour lancer, liaison USB/WiFi simulée.
 - Repère machine : nez de broche ; pointe = nez − L. Le moteur reçoit `tlo(n, frais)` (longueur mesurée, appliquée sans G43) et `axeA` ; ses événements portent `aa`/`ab` (A de travail, la page ajoute `wcs[3]`).
 - Matière 4 axes : `CNC.Rotatif`, rayon par case de 0,5 mm en X et 288 angles. Repère : x depuis la face du mandrin, A en degrés. Les flancs d'une rainure sont rayonnants (limite du modèle). `coupe` renvoie 99 pour un choc avec le mandrin.
 - Le changement d'outil remonte Z à 0 ; le mouvement suivant part de la position réelle (`R.depuis`).
 - Sauvegarde : `localStorage`, clé `simu-carvera-v1`.
-- Absents : laser, aspiration, cycles de palpage automatique (le palpeur T0 s'utilise à la main), contre-pointe, collision du porte-outil hors pince, autres codes M propres à la machine.
+- Absents : laser, aspiration, cycles de palpage automatique (le palpeur T0 s'utilise à la main), usinage avec contre-pointe (seule sa collision est contrôlée), Niv. Auto. et sondes 3D (messages), collision du porte-outil hors pince, autres codes M propres à la machine.
 
 ## Effets sonores (son.js, VMC et tour)
 
