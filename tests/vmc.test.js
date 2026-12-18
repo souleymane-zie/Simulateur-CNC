@@ -68,4 +68,16 @@ ok(V.magasinValide([...V.MAGASIN, { ...V.MAGASIN[0] }]) === null && V.magasinVal
   ok(!q.alarm, 'rainure sans alarme', q.alarm);
   for (const ev of q.ev) { if (ev.t !== 'mv') continue; const l = x => [x[0] - c[0], x[1] - c[1], x[2] - t1.L - c[2]], le = { ...ev, a: l(ev.a), b: l(ev.b) }, L = CNC.dist(le, 'fraise'); if (L > 1e-9) CNC.usiner(p, 'fraise', t1, le, 0, L, L); }
   near(p.mesure(40, 20), -3, .01, 'outil modifié : profondeur 3'); near(p.mesure(40, 25.6), -3, .01, 'outil modifié : Ø12 coupe à 5,6 mm de l’axe'); near(p.mesure(40, 26.8), 0, .01, 'outil modifié : pas de coupe à 6,8 mm'); }
+
+/* Rayon de coin et usure */
+ok(/Rayon de coin/.test(V.outilValide({ n: 7, type: 'plate', d: 10, L: 100, rc: 6 })) && V.outilValide({ n: 7, type: 'boule', d: 10, L: 100, rc: 2 }).rc === undefined, 'rayon de coin : au plus Ø/2, fraise plate seulement');
+ok(/Usure au rayon/.test(V.outilValide({ n: 7, type: 'plate', d: 2, L: 100, ur: 0.6 })) && /Usure en longueur/.test(V.outilValide({ n: 7, type: 'plate', d: 10, L: 100, ul: 3 })), 'usure contrôlée');
+{ const t = V.reel({ n: 1, type: 'plate', d: 10, L: 100, ur: 0.05, ul: 0.2 }); ok(t.d === 9.9 && Math.abs(t.L - 99.8) < 1e-9, 'outil réel usé : Ø et L diminués', t); ok(V.reel(V.MAGASIN[0]) === V.MAGASIN[0], 'outil neuf inchangé'); }
+{ const p = new CNC.Bloc(b); p.coupe({ type: 'plate', d: 10, rc: 2 }, 60, 40, -5);
+  near(p.mesure(60, 40), -5, 1e-6, 'fraise torique : fond plat au centre'); near(p.mesure(64.4, 40), -5 + 2 - Math.sqrt(4 - 1.4 ** 2), 1e-4, 'fraise torique : arrondi du coin'); }
+// Usure : T1 Ø12 L150 usée de 0,05 au rayon et 0,1 en longueur ; H et D réglés sur l'outil neuf
+{ const mag = V.MAGASIN.map(q => q.n === 1 ? V.outilValide({ ...q, d: 12, L: 150, ur: 0.05, ul: 0.1 }) : q), rg = V.reglageIdeal(b, mag), t1 = V.reel(mag.find(q => q.n === 1)), p = new CNC.Bloc(b);
+  const q = CNC.interpret('G90 G54 G00 X20. Y20.\nG43 H1 Z5.\nM03 S2000\nG01 Z-3. F200\nX60.\nG00 Z50.', { ...o, decal: { 54: rg.g54 }, hofs: h => rg.h[h] || 0, outils: mag.map(m => ({ n: m.n, d: m.d, type: m.type })), outil: 1, pos: [-100, -100, -50] });
+  for (const ev of q.ev) { if (ev.t !== 'mv') continue; const l = x => [x[0] - c[0], x[1] - c[1], x[2] - t1.L - c[2]], le = { ...ev, a: l(ev.a), b: l(ev.b) }, L = CNC.dist(le, 'fraise'); if (L > 1e-9) CNC.usiner(p, 'fraise', t1, le, 0, L, L); }
+  near(p.mesure(40, 20), -2.9, .01, 'usure en longueur 0,1 : rainure de 2,9 au lieu de 3'); near(p.mesure(40, 25.6), -2.9, .01, 'usure au rayon : coupe encore à 5,6'); near(p.mesure(40, 26), 0, .01, 'usure au rayon : rien à 6 mm (rayon réel 5,95)'); }
 console.log(ko ? `${ko} échec(s)` : 'Tous les tests VMC passent');

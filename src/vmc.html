@@ -125,9 +125,9 @@ small{font-size:14px;color:var(--doux)}
 .onglets{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px}.onglets button{background:#dedbd2}.onglets button[aria-selected=true]{background:#16202a;color:#fff}
 #guide ol{padding-left:22px;margin:0}#guide li{margin:0 0 12px}#guide li.ok{color:#0d6b33}#guide li.ok::marker{content:"✓  ";font-weight:700}
 #guide li p{margin:2px 0}code,kbd{font-family:var(--mono);font-size:14px;background:#e4e1d8;padding:0 4px;border-radius:3px}
-.grille{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.grille label{display:grid;gap:2px}.grille input{width:100%;min-height:44px;border:1px solid #8b949c;border-radius:4px;padding:4px 8px}
+.grille{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:end}.grille label{display:grid;gap:2px}.grille input{width:100%;min-height:44px;border:1px solid #8b949c;border-radius:4px;padding:4px 8px}
 #tOut{border-collapse:collapse;width:100%}#tOut td,#tOut th{padding:4px 6px;text-align:left;border-bottom:1px solid #ddd}#tOut tr.sel td{background:#fff3c4}#tOut button{min-height:36px;padding:2px 8px}
-.grille select{width:100%;min-height:44px;border:1px solid #8b949c;border-radius:4px;padding:4px 8px;background:#fff}#outMsg{color:#7a4300;min-height:1em}
+.grille select{width:100%;min-height:44px;border:1px solid #8b949c;border-radius:4px;padding:4px 8px;background:#fff}#outMsg{color:#7a4300;min-height:1em}small.use{color:#a33a00}
 .avert{font-size:14px;color:var(--doux);margin-top:16px}
 </style></head><body>
 <header><h1>Simulateur VMC-850 · commande type FANUC 0i-MF</h1><a href="tour.html">Tour GSK 980TDc →</a><a href="index.html">Accueil</a></header>
@@ -204,7 +204,8 @@ const machAff = () => R.pos.map((p, k) => R.ref[k] ? p : p - R.zeroOn[k]);
 const base = () => R.virt || machAff(); // pendant un cycle MLK ou ZLK, les positions affichées suivent le programme
 const absAff = () => { const o = offActif(), m = base(); return m.map((p, k) => p - o[k]); };
 const relAff = () => base().map((p, k) => p - R.rel[k]);
-const Lout = () => R.tool ? R.tool.L : 0;
+const reel = () => VMC.reel(R.tool); // outil réel, usure comprise
+const Lout = () => R.tool ? reel().L : 0;
 const loc = (p, L = Lout()) => { const c = VMC.coin(D.brut); return [p[0] - c[0], p[1] - c[1], p[2] - L - c[2]]; };
 const enMarche = () => R.etat === 'marche' || R.etat === 'pause';
 
@@ -277,7 +278,7 @@ function scene() {
 // Outil et porte-outil BT40 ; profil depuis la pointe (0) jusqu'au nez de broche (L)
 function meshOutil() {
   if (!G) return; libere(G.outil); G.outil = null; const t = R.tool; if (!t) { sale = true; return; }
-  const m = new RENDU.Maille(), r = t.d / 2, L = t.L, lc = Math.min(L * .45, Math.max(t.d * 2.5, 18));
+  const m = new RENDU.Maille(), r = VMC.reel(t).d / 2, L = VMC.reel(t).L, lc = Math.min(L * .45, Math.max(t.d * 2.5, 18));
   const COUPE = t.type === 'foret' || t.type === 'pointe' ? Fi([.86, .68, .3], MT.CARBURE) : Fi([.36, .34, .4], MT.CARBURE), QUEUE = Fi([.6, .61, .63], MT.ACIER), CORPS = Fi([.5, .52, .55], MT.ACIER);
   let p, rs = Math.max(3, Math.min(r, 10)), ln = Math.max(lc + 8, L - 78);
   if (t.type === 'palpeur') { const k = Fi(R.contact ? [.95, .2, .15] : [.2, .8, .4], MT.CHROME); p = [...Array(9)].map((_, i) => [r - r * Math.cos(i * Math.PI / 8), r * Math.sin(i * Math.PI / 8), k]); p.push([r * 2.2, 2.5, QUEUE], [L - 62, 2.5, QUEUE], [L - 62, 19, Fi([.75, .76, .78], MT.ACIER)], [L - 40, 19]); rs = 19; ln = L - 40; }
@@ -298,7 +299,7 @@ function meshMatiere() {
   gl.bindVertexArray(null); G.mat = { vao, b, n: I.length, S: new Int32Array(S), h, v: -1, idx: true }; sale = true;
 }
 function majMatiere() { const m = G.mat; if (!m || m.v === piece.v) return; m.v = piece.v; const { S, h } = m, H = piece.h, z = -piece.z; for (let i = 0; i < S.length; i++) h[i] = S[i] < 0 ? z : H[S[i]]; gl.bindBuffer(gl.ARRAY_BUFFER, m.b[1]); gl.bufferSubData(gl.ARRAY_BUFFER, 0, h); }
-function meshTraj() { if (!G) return; libere(G.lig); G.lig = null; const t = new RENDU.Maille(); let L = Lout(); for (const e of traj) { if (e.t === 'tool') L = (MAG.find(q => q.n === e.n) || { L: 0 }).L; if (e.t !== 'mv') continue; const k = e.k === 'G0' ? [.95, .65, .2] : [.25, .85, .95]; t.ligne([e.a[0], e.a[1], e.a[2] - L], [e.b[0], e.b[1], e.b[2] - L], k); } if (t.p.length) G.lig = envoie(t, true); sale = true; }
+function meshTraj() { if (!G) return; libere(G.lig); G.lig = null; const t = new RENDU.Maille(); let L = Lout(); for (const e of traj) { if (e.t === 'tool') L = (VMC.reel(MAG.find(q => q.n === e.n)) || { L: 0 }).L; if (e.t !== 'mv') continue; const k = e.k === 'G0' ? [.95, .65, .2] : [.25, .85, .95]; t.ligne([e.a[0], e.a[1], e.a[2] - L], [e.b[0], e.b[1], e.b[2] - L], k); } if (t.p.length) G.lig = envoie(t, true); sale = true; }
 function dessine() {
   if (!G) return; const dpr = Math.min(devicePixelRatio || 1, 2), W = Math.round(cv.clientWidth * dpr), H = Math.round(cv.clientHeight * dpr); if (!W || !H) return; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
   const b = D.brut, c = VMC.coin(b), dep = [-R.pos[0], -R.pos[1], 0], tip = [0, 0, R.pos[2] - Lout()], tz = Z0();
@@ -350,7 +351,7 @@ function refus(k, s) {
 function va(b, rapide) {
   const a = R.pos.slice(), d = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]); if (d < 1e-9) return true;
   const o = VMC.course(b, R.ref); if (o) { const q = b.slice(); q[o.k] = o.s > 0 ? C.max[o.k] : C.min[o.k]; if (Math.abs(q[o.k] - a[o.k]) > 1e-6) va(q, rapide); alarme(o.no, o.msg, -1, { k: o.k, s: o.s, ot: true, dur: !R.ref[o.k] }); return false; }
-  const t = R.tool, n = Math.max(1, Math.ceil(d / 0.25)); let prec = a;
+  const t = reel(), n = Math.max(1, Math.ceil(d / 0.25)); let prec = a;
   for (let i = 1; i <= n; i++) {
     const p = a.map((v, k) => v + (b[k] - v) * i / n), lp = loc(p), m = VMC.montage(D.brut, t, lp, Lout());
     if (m) { R.pos = prec; alarme('SIM', m); return false; }
@@ -363,7 +364,7 @@ function va(b, rapide) {
   }
   R.pos = b.slice(); contact(); sale = true; return true;
 }
-function contact() { const t = R.tool, g = t && piece ? VMC.jeu(piece, t, loc(R.pos)) : Infinity, c = g <= 0.005 && g > -1; if (c !== R.contact) { R.contact = c; if (t && t.type === 'palpeur') meshOutil(); } }
+function contact() { const t = reel(), g = t && piece ? VMC.jeu(piece, t, loc(R.pos)) : Infinity, c = g <= 0.005 && g > -1; if (c !== R.contact) { R.contact = c; if (t && t.type === 'palpeur') meshOutil(); } }
 function manuel(k, d, rapide) { const e = refus(k, Math.sign(d)); if (e) return msg(e); const b = R.pos.slice(); b[k] += d; va(b, rapide); affiche(); }
 const vJog = () => R.rapide ? C.rapide * RAP[R.rov] : VMC.JOG[R.ovr];
 
@@ -409,7 +410,7 @@ function avance(dt) {
       if (R.l === 0) { const o = VMC.course(e.b, R.ref); if (o) return alarme(o.no, o.msg, e.line, { k: o.k, s: o.s, ot: true, dur: false }); }
       const v = (e.k === 'G0' ? C.rapide * RAP[R.rov] : R.drn ? VMC.JOG[R.ovr] : CNC.feed(e, 0, 'fraise') * VMC.OVR[R.ovr] / 100) / 60;
       if (v <= 0) break;
-      const pas = Math.min(L - R.l, v * reste, 1), t = R.tool; R.l += pas; reste -= pas / v; R.temps += pas / v;
+      const pas = Math.min(L - R.l, v * reste, 1), t = reel(); R.l += pas; reste -= pas / v; R.temps += pas / v;
       const fin = L - R.l < 1e-7, p = fin ? e.b.slice() : e.a.map((q, k) => q + (e.b[k] - q) * R.l / L), a = R.pos.slice(), b = R.mlk ? a : R.zlk ? [p[0], p[1], R.zl] : p;
       if (!R.mlk) {
         const lp = loc(b), m = VMC.montage(D.brut, t, lp, Lout()); if (m) return alarme('SIM', m, e.line);
@@ -858,16 +859,19 @@ function pageOutils(note = '') {
   const el = $('outils'); if (!el) return; const e = outEd, t = e && e.n ? MAG.find(q => q.n === e.n) : null;
   const libre = () => { for (let n = 1; n <= C.poches; n++) if (!MAG.some(q => q.n === n)) return n; return ''; };
   const v = t || { n: libre(), nom: '', type: 'plate', d: 10, L: 100 }, [dA, dZ] = VMC.LIMITES.d, [lA, lZ] = VMC.LIMITES.L;
-  el.innerHTML = `<h2>Magasin d’outils</h2><table id="tOut"><tr><th>T</th><th>Outil</th><th>Ø</th><th>L</th><th></th></tr>${MAG.map(q => `<tr${e && e.n === q.n ? ' class="sel"' : ''}><td>T${q.n}</td><td>${esc(q.nom)}${R.tool && R.tool.n === q.n ? ' <small>(en broche)</small>' : ''}</td><td>${q.d}</td><td>${q.L}</td><td><button data-ed="${q.n}" data-keep="1" aria-label="Modifier l’outil T${q.n}">Modifier</button></td></tr>`).join('')}</table>
+  el.innerHTML = `<h2>Magasin d’outils</h2><table id="tOut"><tr><th>T</th><th>Outil</th><th>Ø</th><th>L</th><th></th></tr>${MAG.map(q => `<tr${e && e.n === q.n ? ' class="sel"' : ''}><td>T${q.n}</td><td>${esc(q.nom)}${q.rc ? ` <small>R${q.rc}</small>` : ''}${q.ur || q.ul ? ` <small class="use">usé${q.ur ? ' r−' + q.ur : ''}${q.ul ? ' L−' + q.ul : ''}</small>` : ''}${R.tool && R.tool.n === q.n ? ' <small>(en broche)</small>' : ''}</td><td>${q.d}</td><td>${q.L}</td><td><button data-ed="${q.n}" data-keep="1" aria-label="Modifier l’outil T${q.n}">Modifier</button></td></tr>`).join('')}</table>
   <p class="rang" style="margin-top:8px"><button id="outAj" data-keep="1"${MAG.length >= C.poches ? ' disabled' : ''}>Ajouter un outil</button><button id="outOrig" data-keep="1">Remettre les outils d’origine</button></p>
   ${e ? `<div class="cadre" id="outForm"><h3 style="margin-top:0">${t ? 'Modifier l’outil T' + t.n : 'Nouvel outil'}</h3><div class="grille">
   <label>Numéro T<input id="o-n" inputmode="numeric" value="${v.n}"${t ? ' disabled' : ''}></label>
   <label>Type<select id="o-type">${Object.entries(VMC.TYPES).map(([k, l]) => `<option value="${k}"${k === v.type ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
   <label>Diamètre (mm)<input id="o-d" inputmode="decimal" value="${v.d}"></label>
   <label style="grid-column:1/-1">Désignation<input id="o-nom" maxlength="40" value="${esc(v.nom)}" placeholder="(automatique)"></label>
-  <label>Longueur L (mm)<input id="o-L" inputmode="decimal" value="${v.L}"></label></div>
+  <label>Longueur L (mm)<input id="o-L" inputmode="decimal" value="${v.L}"></label>
+  <label>Rayon de coin (mm)<input id="o-rc" inputmode="decimal" value="${v.rc || 0}"></label>
+  <label>Usure au rayon (mm)<input id="o-ur" inputmode="decimal" value="${v.ur || 0}"></label>
+  <label>Usure en longueur (mm)<input id="o-ul" inputmode="decimal" value="${v.ul || 0}"></label></div>
   <p class="rang" style="margin-top:10px"><button id="outOk" data-keep="1">Enregistrer</button>${t ? '<button id="outSup" data-keep="1">Retirer du magasin</button>' : ''}<button id="outAnn" data-keep="1">Annuler</button></p>
-  <p><small>Ø de ${dA} à ${dZ} mm, L de ${lA} à ${lZ} mm, numéro de 1 à ${C.poches}.</small></p></div>` : ''}
+  <p><small>Ø de ${dA} à ${dZ} mm, L de ${lA} à ${lZ} mm, numéro de 1 à ${C.poches}. Rayon de coin : fraise à bout plat seulement (fraise torique), 0 pour une arête vive. Usure : l’outil réel est plus petit (au rayon) et plus court que ses cotes neuves ; la pièce sort hors cote tant que les correcteurs d’usure (OFS/SET → OFFSET, colonnes WEAR) ne la compensent pas.</small></p></div>` : ''}
   <p id="outMsg" role="status">${esc(note)}</p>
   <p><small>L est la longueur de jauge, du nez de broche à la pointe. Elle est différente pour chaque outil : c’est pourquoi on mesure un correcteur H par outil. Après avoir changé L ou le diamètre, refaites la mesure de H et mettez le nouveau rayon dans D (OFS/SET → OFFSET), ou utilisez « Faire les réglages à ma place ». Changement d’outil : en MDI, <code>T1 M06 ;</code>.</small></p>`;
 }
@@ -884,13 +888,14 @@ function clicOutils(b) {
   const n = outEd && outEd.n;
   if (b.id === 'outSup') { if (R.tool && R.tool.n === n) return dit(`T${n} est en broche : montez un autre outil avant de le retirer.`), true; if (MAG.length <= 1) return dit('Le magasin doit garder au moins un outil.'), true;
     MAG.splice(MAG.findIndex(t => t.n === n), 1); outilsChanges(`T${n} retiré du magasin.`); return true; }
-  const val = k => $('o-' + k).value, t = VMC.outilValide({ n: n || nb(val('n')), nom: val('nom'), type: val('type'), d: nb(val('d')), L: nb(val('L')) }, MAG.filter(q => q.n !== n));
+  const val = k => $('o-' + k).value, t = VMC.outilValide({ n: n || nb(val('n')), nom: val('nom'), type: val('type'), d: nb(val('d')), L: nb(val('L')), rc: nb(val('rc')) || 0, ur: nb(val('ur')) || 0, ul: nb(val('ul')) || 0 }, MAG.filter(q => q.n !== n));
   if (typeof t === 'string') { dit(t); return true; }
   const avant = n && MAG.find(q => q.n === n), i = MAG.indexOf(avant);
   if (avant && val('nom').trim() === avant.nom && avant.d !== t.d) t.nom = t.nom.replace('Ø' + avant.d, 'Ø' + t.d); // désignation non retouchée : suit le diamètre
   if (avant) MAG[i] = t; else { MAG.push(t); MAG.sort((a, b) => a.n - b.n); }
   if (R.tool && R.tool.n === t.n) R.tool = t;
-  outilsChanges(avant && (avant.L !== t.L || avant.d !== t.d) ? `T${t.n} enregistré. Refaites son correcteur H${avant.d !== t.d ? ' et son rayon D' : ''}.` : `T${t.n} enregistré.`); return true;
+  const use = avant && ((avant.ur || 0) !== (t.ur || 0) || (avant.ul || 0) !== (t.ul || 0)) ? ' Usure modifiée : mesurez la pièce et compensez avec les correcteurs d’usure (WEAR).' : '';
+  outilsChanges((avant && (avant.L !== t.L || avant.d !== t.d) ? `T${t.n} enregistré. Refaites son correcteur H${avant.d !== t.d ? ' et son rayon D' : ''}.` : `T${t.n} enregistré.`) + use); return true;
 }
 function pageAide() {
   $('o-aide').innerHTML = `<h2>Pupitre et écran</h2><dl style="display:grid;grid-template-columns:minmax(90px,auto) 1fr;gap:6px 12px">${[

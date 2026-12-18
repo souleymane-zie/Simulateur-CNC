@@ -77,7 +77,8 @@ function arc(u0, v0, u1, v1, cw, c, line) {
 /* ---------- Interpréteur ---------- */
 // o : {machine, profil, outils, decal, pos, outil, broche, micron, saut}
 // Options du centre d'usinage : home (origine machine), hofs(n) / dofs(n) (registres H et D), offInit (décalage actif dès le départ)
-// Option du tour à correcteurs : tofs(n) renvoie [X, Z] du correcteur n (géométrie + usure), en coordonnées machine
+// Option du tour à correcteurs : tofs(n) renvoie [X, Z] du correcteur n (géométrie + usure), en coordonnées machine ;
+// tnr(n) renvoie [R, T] : rayon de bec et position de la pointe fictive, pour G41/G42 au tour
 function interpret(text, o) {
   const HM = o.home || HOME[o.machine], M = o.machine, lathe = M === 'tour', ev = [], warn = [], warned = new Set();
   const raw = text.split(/\r?\n/);
@@ -107,11 +108,13 @@ function interpret(text, o) {
     const a = S.pos.slice();
     if (k !== 'G0' && !(S.f > 0) && !(x && x.f)) A('PS0011', 'Avance F non programmée ou nulle');
     if (!capture && !lathe && M === 'fraise' && !S.len && b[2] < a[2] - EPS && S.tool) once('g43' + S.tool, `T${S.tool} descend sans correction de longueur (G43 H${S.tool}) : sur une vraie machine, risque de choc`);
-    ev.push({ t: 'mv', k, a: add(a, S.off), b: add(b, S.off), line, st: st(), comp: S.comp !== 40 && !lathe ? S.comp : 0, r: S.d, plane: S.plane, ...x });
+    ev.push({ t: 'mv', k, a: add(a, S.off), b: add(b, S.off), line, st: st(), comp: S.comp !== 40 && (!lathe || (!sansComp && k !== 'TH')) ? S.comp : 0, r: lathe ? S.rn : S.d, tip: S.tip, plane: S.plane, ...x });
     S.pos = b.slice();
     if (ev.length > 400000) A('SIM', 'Programme trop long pour le simulateur');
   }
   const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+  let sansComp = 0; // > 0 pendant les cycles de tournage (G71 à G76, G90, G92, G94) : pas de correction de rayon de bec
+  S.rn = 0; S.tip = 0;
   const rap = b => push('G0', b), cut = (b, x) => push('G1', b, x);
   function setOff(nw) { const d = S.off; S.pos = S.pos.map((v, i) => v + d[i] - nw[i]); S.off = nw; dirty(); }
   function calcOff() {
@@ -218,9 +221,9 @@ function interpret(text, o) {
       if (M === 'coupe') { /* sans outil */ }
       else if (lathe) {
         const tn = t < 100 ? t : Math.floor(t / 100), of = t < 100 ? t : t % 100;
-        if (t === 0 || tn === 0) { S.d = 0; } else {
+        if (t === 0 || tn === 0) { S.d = 0; S.rn = 0; S.tip = 0; } else {
           if (!o.outils.find(q => q.n === tn)) A('SIM', `Outil T${tn} absent de la tourelle`);
-          S.d = of; if (S.tool !== tn) { S.tool = tn; dirty(); ev.push({ t: 'tool', n: tn, line, st: st() }); }
+          S.d = of; [S.rn, S.tip] = o.tnr && of ? o.tnr(of) : [0, 0]; if (S.tool !== tn) { S.tool = tn; dirty(); ev.push({ t: 'tool', n: tn, line, st: st() }); }
         }
         setOff(calcOff());
       } else S.next = t;
@@ -246,7 +249,7 @@ function interpret(text, o) {
       if (isCode.has(43)) { if (!has('H')) A('PS0010', 'G43 sans numéro H'); S.h = val('H'); S.len = true; setOff(calcOff()); if (S.h !== S.tool) once('h' + S.tool, `G43 H${S.h} utilisé avec l’outil T${S.tool}`); }
       if (has('D') && M !== 'tour') { const t = (o.outils || []).find(q => q.n === val('D')); S.d = M === 'coupe' ? (o.saignee || 1.5) / 2 : o.dofs ? o.dofs(val('D')) : t ? t.d / 2 + (t.ur || 0) : 0; }
       for (const x of g) if (x >= 40 && x <= 42) { S.comp = x; dirty(); if (x > 40 && S.plane !== 17) A('PS0010', 'G41/G42 géré seulement dans le plan G17'); if (x > 40 && M === 'coupe' && !has('D')) S.d = (o.saignee || 1.5) / 2; }
-    } else for (const x of g) if (x === 40 || x === 41 || x === 42) { S.comp = x; dirty(); if (x > 40) once('rn', 'G41/G42 lu mais sans effet en tournage : le rayon de bec n’est pas simulé'); }
+    } else for (const x of g) if (x === 40 || x === 41 || x === 42) { S.comp = x; dirty(); if (x > 40 && !(S.rn > 0)) once('rn' + S.d, `G${x} sans rayon de bec : le correcteur ${S.d || 0} a R = 0`); }
 
     // Mouvements
     const tgt = () => {
@@ -284,7 +287,8 @@ function interpret(text, o) {
         for (const t of arc(a[u], a[w2] / hf, p[u], p[w2] / hf, S.mot === 2, ce, line)) { const b = []; b[u] = t[0]; b[w2] = t[1] * hf; b[q] = a[q] + (p[q] - a[q]) * t[2]; cut(b, { arc: 1 }); }
       }
     }
-    function single() { // G90, G92, G94 tournage
+    function single() { sansComp++; try { simple(); } finally { sansComp--; } }
+    function simple() { // G90, G92, G94 tournage
       const c = S.cyc, s0 = S.pos.slice(), p = tgt(); c.x = has('X') || has('U') ? p[0] : c.x ?? p[0]; c.z = has('Z') || has('W') ? p[2] : c.z ?? p[2];
       if (has('R')) c.r = len('R'); if (has('F') && c.g === 92) c.f = val('F') * unit();
       if (c.g === 94) { rap([s0[0], 0, c.z + c.r]); cut([c.x, 0, c.z]); cut([c.x, 0, s0[2]]); rap(s0); }
@@ -336,8 +340,10 @@ function interpret(text, o) {
   function latheCycle(g, v, has, len, val, idx, end) {
     const A0 = S.pos.slice(), R0 = S.cfg || (S.cfg = {});
     if (g === 70) {
-      const [a, b] = range(); const f = S.f; exec(a, b); line = idx; rap(A0); S.f = f; dirty(); return;
+      const [a, b] = range(); const f = S.f; exec(a, b); line = idx; sansComp++; try { rap(A0); } finally { sansComp--; } S.f = f; dirty(); return; // retour au point de départ hors correction de bec
     }
+    sansComp++; try { return cycle(); } finally { sansComp--; }
+    function cycle() {
     if (g >= 71 && g <= 73) {
       if (!has('P')) {
         if (g === 71) { R0.ap = len('U'); R0.e = has('R') ? len('R') : 0.5; } else if (g === 72) { R0.apz = len('W'); R0.e = has('R') ? len('R') : 0.5; }
@@ -388,6 +394,7 @@ function interpret(text, o) {
       for (const d of list) { const x = X + s * 2 * (k - d), sh = (k - d) * Math.tan(R0.a / 2 * RAD); rap([A0[0], 0, A0[2] + sh]); rap([x + 2 * tp, 0, A0[2] + sh]); push('TH', [x, 0, Z], { f: pitch, pitch, ph: A0[2] + sh + S.off[2] }); rap([A0[0], 0, Z]); }
       rap(A0); return;
     }
+    }
     function range() { const a = findN(val('P'), idx), b = findN(val('Q'), idx); if (a < 0) A('PS0060', `Bloc N${val('P')} introuvable`); if (b < 0) A('PS0060', `Bloc N${val('Q')} introuvable`); if (b < a) A('PS0060', 'P doit précéder Q'); return [a, b]; }
   }
 
@@ -397,7 +404,7 @@ function interpret(text, o) {
     let first = 0; if (seq.length) { const p = seq.find(q => q.prg !== null); if (p) first = prog[p.prg]; let end = first; while (end + 1 < L.length && seq[end + 1].prg === seq[first].prg) end++; const r = exec(first, end); if (r !== 'fin' && !o.mdi) { if (!ev.length || ev[ev.length - 1].t !== 'end') warn.push({ line: end, msg: 'Programme sans M30' }); } }
   } catch (e) { if (!(e instanceof Alarm)) throw e; alarm = { no: e.no, msg: e.message, line: e.line ?? line }; }
   let evs = ev;
-  if (!lathe) try { evs = compensate(ev); } catch (e) { if (!(e instanceof Alarm)) throw e; alarm = { no: e.no, msg: e.message, line: e.line }; evs = e.ev; }
+  try { evs = lathe ? compTour(ev) : compensate(ev); } catch (e) { if (!(e instanceof Alarm)) throw e; alarm = { no: e.no, msg: e.message, line: e.line }; evs = e.ev; }
   return { ev: evs, alarm, warn, etat: { ...S, shift: S.shift } };
 }
 
@@ -435,6 +442,24 @@ function compensate(ev) {
   return out;
 }
 
+/* ---------- Correction de rayon de bec G41/G42 (tour, plan ZX) ---------- */
+// Pointe fictive par rapport au centre du bec, en rayons de bec : [Z, X au rayon], selon T (X vers le haut, Z vers la droite).
+// T3 : outil extérieur (pointe en bas à gauche du bec), T2 : outil intérieur. T0 et T9 : centre du bec.
+const POINTE = { 0: [0, 0], 1: [1, 1], 2: [-1, 1], 3: [-1, -1], 4: [1, -1], 5: [1, 0], 6: [0, 1], 7: [-1, 0], 8: [0, -1], 9: [0, 0] };
+// Le trajet programmé est le profil fini. On calcule le trajet du centre du bec (même calcul qu'en fraisage, dans le plan Z, X/2),
+// puis la commande déplace la pointe fictive : centre + POINTE[T] × R.
+function compTour(ev) {
+  if (!ev.some(e => e.t === 'mv' && e.comp)) return ev;
+  const to = p => [p[2], p[0] / 2, p[1]], de = p => [p[1] * 2, p[2], p[0]];
+  const retour = out => { const r = []; let prec = null, decale = false;
+    for (const e of out) { if (e.t !== 'mv') { r.push(e); continue; }
+      const v = POINTE[e.tip] || [0, 0], b = de(e.b); if (e.comp) { b[0] += 2 * v[1] * e.r; b[2] += v[0] * e.r; }
+      r.push({ ...e, a: prec && (e.comp || decale) ? prec : de(e.a), b }); prec = b; decale = !!e.comp; }
+    return r; };
+  try { return retour(compensate(ev.map(e => e.t === 'mv' ? { ...e, a: to(e.a), b: to(e.b) } : e))); }
+  catch (e) { if (e instanceof Alarm && e.ev) e.ev = retour(e.ev); throw e; }
+}
+
 const rpm = (st, x) => { let n = st.css ? 1000 * st.s / (Math.PI * Math.max(Math.abs(x), 0.5)) : st.s; n = Math.min(n, 6000); return st.css && st.smax ? Math.min(n, st.smax) : n; };
 const feed = (e, x, M) => e.k === 'G0' ? RAPID[M] : e.k === 'TH' ? e.pitch * Math.max(rpm(e.st, x), 1) : e.st.fpm ? (e.f || e.st.f) : (e.f || e.st.f) * Math.max(rpm(e.st, x), 1);
 const dist = (e, M) => Math.hypot((e.b[0] - e.a[0]) / (M === 'tour' ? 2 : 1), e.b[1] - e.a[1], e.b[2] - e.a[2]);
@@ -443,14 +468,18 @@ function duration(ev, M) { let s = 0; for (const e of ev) if (e.t === 'mv') s +=
 /* ---------- Matière : tour ---------- */
 class Barre {
   constructor(b) { Object.assign(this, b); this.res = 0.1; this.z0 = -b.l; this.n = Math.round((b.l + b.sur) / this.res) + 1; this.r = new Float32Array(this.n).fill(b.d / 2); this.ri = new Float32Array(this.n).fill((b.di || 0) / 2); this.v = 0; }
-  // forme : distance radiale du bec à l'arête pour un décalage dz
+  // forme : distance radiale de la pointe fictive à l'arête pour un décalage dz (t.rb : rayon de bec).
+  // La pointe fictive est le coin des tangentes au bec parallèles aux axes (celle qu'on règle en touchant face et diamètre).
+  // Arête secondaire de pente m tangente au bec ; arête principale verticale en dz = 0.
   static forme(t, dz) {
+    const rb = Math.max(0, t.rb || 0), arc = x => rb - Math.sqrt(Math.max(0, rb * rb - (Math.min(Math.max(x, 0), rb) - rb) ** 2));
+    const bec = m => { if (!rb) return Math.max(0, dz) * m; const k = Math.sqrt(1 + m * m); return dz < rb + rb * m / k ? (dz < rb ? arc(dz) : rb - Math.sqrt(Math.max(0, rb * rb - (dz - rb) ** 2))) : m * dz + rb * (1 - m - k); };
     switch (t.type) {
-      case 'ebauche': return dz >= -0.01 && dz <= 11 ? Math.max(0, dz) * 0.087 : 1e9;
-      case 'finition': return dz >= -0.01 && dz <= 9 ? Math.max(0, dz) * 1.28 : 1e9;
-      case 'gorge': return dz >= -0.01 && dz <= t.w + 0.01 ? 0 : 1e9;
+      case 'ebauche': return dz >= -0.01 && dz <= 11 ? bec(0.087) : 1e9;
+      case 'finition': return dz >= -0.01 && dz <= 9 ? bec(1.28) : 1e9;
+      case 'gorge': { const r = Math.min(rb, t.w / 2), a = x => r - Math.sqrt(Math.max(0, r * r - (Math.min(Math.max(x, 0), r) - r) ** 2)); return dz >= -0.01 && dz <= t.w + 0.01 ? Math.max(a(dz), a(t.w - dz)) : 1e9; }
       case 'filetage': return Math.abs(dz) < 1.6 ? Math.max(0, Math.abs(dz) - 0.06) * 1.732 : 1e9;
-      case 'alesage': return dz >= -0.01 && dz <= 9 ? Math.max(0, dz) * 0.4 : 1e9;
+      case 'alesage': return dz >= -0.01 && dz <= 9 ? bec(0.4) : 1e9;
     }
     return 1e9;
   }
@@ -489,7 +518,7 @@ class Bloc {
     const R = t.d / 2, i0 = Math.max(0, Math.ceil((x - R) / this.rx)), i1 = Math.min(this.nx - 1, Math.floor((x + R) / this.rx)), j0 = Math.max(0, Math.ceil((y - R) / this.ry)), j1 = Math.min(this.ny - 1, Math.floor((y + R) / this.ry)); let mx = 0;
     for (let j = j0; j <= j1; j++) { const dy = j * this.ry - y; for (let i = i0; i <= i1; i++) {
       const dx = i * this.rx - x, q = dx * dx + dy * dy; if (q > R * R + 1e-6) continue;
-      let h = z; if (t.type === 'boule') h += R - Math.sqrt(Math.max(0, R * R - q)); else if (t.type === 'foret') h += Math.sqrt(q) * 0.6; else if (t.type === 'pointe') h += Math.sqrt(q);
+      let h = z; if (t.type === 'boule') h += R - Math.sqrt(Math.max(0, R * R - q)); else if (t.type === 'plate' && t.rc > 0) { const rc = Math.min(t.rc, R), e = Math.sqrt(q) - (R - rc); if (e > 0) h += rc - Math.sqrt(Math.max(0, rc * rc - e * e)); } else if (t.type === 'foret') h += Math.sqrt(q) * 0.6; else if (t.type === 'pointe') h += Math.sqrt(q);
       const k = j * this.nx + i; if (h < this.h[k] - 1e-4 && this.h[k] > -this.z) { mx = Math.max(mx, this.h[k] - Math.max(h, -this.z)); if (!test) this.h[k] = Math.max(h, -this.z); }
     } }
     if (mx && !test) this.v++; return mx;

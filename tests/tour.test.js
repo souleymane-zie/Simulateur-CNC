@@ -29,7 +29,7 @@ e.c = 6; e.suppr(); ok(e.L[1] === 'G01 Z5 X10.', 'DELETE efface le caractère du
 
 /* Moteur : correcteurs en coordonnées machine */
 const tofs = n => R[n] || [0, 0], outils = T.TOURELLE.map(t => ({ n: t.n, type: t.type, w: t.w }));
-const opts = x => ({ machine: 'tour', profil: 'gsk', home: [0, 0, 0], pos: [0, 0, 0], outils, outil: 1, tofs, ...x });
+const tnr = n => [(T.TOURELLE[n - 1] || {}).rb || 0, 3], opts = x => ({ machine: 'tour', profil: 'gsk', home: [0, 0, 0], pos: [0, 0, 0], outils, outil: 1, tofs, tnr, ...x });
 let r = CNC.interpret('O1\nT0202\nG00 X30. Z2.\nG28 U0 W0\nM30', opts());
 const mv = r.ev.filter(x => x.t === 'mv'); ok(!r.alarm, 'pas d’alarme', r.alarm);
 near(mv[0].b[0], 30 + R[2][0], 1e-9, 'G00 X30 avec T0202 : X machine'); near(mv[0].b[2], 2 + R[2][1], 1e-9, 'Z machine');
@@ -50,7 +50,8 @@ for (const ev of r.ev) {
 }
 ok(!choc, 'O0001 sans collision', choc);
 near(piece.mesure(-35).ext, 32, 0.02, 'Ø32 à Z-35'); near(piece.mesure(-55).ext, 40, 0.02, 'Ø40 à Z-55');
-near(piece.mesure(-23.5).ext, 16, 0.02, 'gorge Ø16 à Z-23.5'); near(piece.mesure(-0.5).ext, 17, 0.25, 'chanfrein en bout (Ø17 à Z-0.5)');
+near(piece.mesure(-23.5).ext, 16, 0.02, 'gorge Ø16 à Z-23.5'); near(piece.mesure(-0.5).ext, 17, 0.03, 'chanfrein en bout avec G42 (Ø17 à Z-0.5)');
+near(piece.mesure(-42.5).ext, 32.5, 0.03, 'cône avec G42 (Ø32,5 à Z-42.5)'); near(piece.mesure(-27).ext, 26 + 2 * Math.sqrt(8), 0.03, 'rayon R3 avec G42 (Z-27)');
 const fond = Math.min(...[...Array(40)].map((_, i) => piece.mesure(-5 - i * 0.05).ext)); near(fond, 17.546, 0.03, 'fond de filet M20×2');
 const ms = T.mesure(piece); ok(ms.some(x => Math.abs(x.d - 32) < 0.01) && ms.some(x => Math.abs(x.d - 40) < 0.01), 'pied à coulisse : Ø32 et Ø40', ms);
 
@@ -73,5 +74,27 @@ ok(T.tourelleValide(T.TOURELLE.slice(0, 3)) === null && T.tourelleValide([T.TOUR
   ok(!q.alarm, 'gorge sans alarme', q.alarm);
   for (const ev of q.ev) { if (ev.t !== 'mv') continue; const le = { ...ev, a: T.pointe(ev.a, o3, b), b: T.pointe(ev.b, o3, b) }, L = CNC.dist(le, 'tour'); if (L > 1e-9) CNC.usiner(pc, 'tour', o3, le, 0, L, L); }
   near(pc.mesure(-18).ext, 30, 0.01, 'gorge de 4 mm : Ø30 au milieu'); near(pc.mesure(-16.2).ext, 30, 0.01, 'gorge de 4 mm : Ø30 à Z-16,2'); near(pc.mesure(-15.5).ext, b.d, 0.01, 'gorge de 4 mm : brut à Z-15,5'); near(pc.mesure(-20.5).ext, b.d, 0.01, 'gorge : brut à Z-20,5'); }
+
+/* Rayon de bec, G41/G42 et usure */
+{ const B = CNC.Barre, t = { type: 'ebauche', rb: 0.8 };
+  near(B.forme(t, 0), 0.8, 1e-9, 'bec : arête verticale tangente en dz = 0'); near(B.forme(t, 0.8), 0, 1e-9, 'bec : point bas à dz = R'); near(B.forme(t, 0.4), 0.8 - Math.sqrt(0.64 - 0.16), 1e-9, 'bec : arc entre les deux');
+  ok(B.forme({ type: 'ebauche' }, 0) === 0 && B.forme({ type: 'gorge', w: 3, rb: 0.2 }, 1.5) === 0 && B.forme({ type: 'gorge', w: 3, rb: 0.2 }, 0) > 0.19, 'arête vive sans rayon ; gorge à deux becs'); }
+ok(/Rayon de bec/.test(T.outilValide({ ...T.TOURELLE[0], rb: 3 })) && /moitié/.test(T.outilValide({ ...T.TOURELLE[2], rb: 2 })) && T.outilValide({ ...T.TOURELLE[3], rb: 0.4 }).rb === undefined, 'rayon de bec contrôlé, sans objet pour le filetage');
+ok(/Usure en X/.test(T.outilValide({ ...T.TOURELLE[0], ux: 2 })) && /Usure en Z/.test(T.outilValide({ ...T.TOURELLE[0], uz: -0.1 })), 'usure contrôlée');
+// Chanfrein 45° de 2 mm avec l'outil 2 (bec 0,4) : juste avec G42, faux sans
+const chanfrein = (g, r) => { const pc = new CNC.Barre(b), o2 = T.TOURELLE[1];
+  const q = CNC.interpret(`O1\nT0202\nM03 S800\nG00 ${g} X52. Z2.\nG00 X16. Z1.\nG01 X20. Z-1. F0.1\nZ-10.\nX52.\nG00 G40 X54.\nM30`, opts({ tnr: () => [r, 3] }));
+  for (const ev of q.ev) { if (ev.t !== 'mv') continue; const le = { ...ev, a: T.pointe(ev.a, o2, b), b: T.pointe(ev.b, o2, b) }, L = CNC.dist(le, 'tour'); if (L > 1e-9) CNC.usiner(pc, 'tour', o2, le, 0, L, L); }
+  return { pc, q }; };
+{ const a = chanfrein('G42', 0.4), z = chanfrein('', 0.4), w = chanfrein('G42', 0);
+  ok(!a.q.alarm, 'G42 sans alarme', a.q.alarm); near(a.pc.mesure(0).ext, 18, 0.03, 'G42 : chanfrein juste (Ø18 à Z0)'); near(a.pc.mesure(-5).ext, 20, 0.01, 'G42 : diamètre inchangé');
+  ok(z.pc.mesure(0).ext - 18 > 0.2, 'sans G42 : chanfrein trop gros (matière laissée par le bec)', z.pc.mesure(0).ext); near(z.pc.mesure(-5).ext, 20, 0.01, 'sans G42 : diamètre juste');
+  ok(w.q.warn.some(x => /R = 0/.test(x.msg)), 'G42 avec R = 0 : avertissement', w.q.warn); }
+// Usure : pointe reculée de 0,05 au rayon et 0,1 en Z ; correcteurs réglés sur l'outil neuf
+{ const o1 = T.outilValide({ ...T.TOURELLE[0], ux: 0.05, uz: 0.1 }), pc = new CNC.Barre(b);
+  const q = CNC.interpret('O1\nT0101\nM03 S800\nG00 X52. Z0.\nG01 X-2. F0.1\nG00 X30. Z2.\nG01 Z-20.\nX52.\nM30', opts({ tnr: () => [0, 0] }));
+  for (const ev of q.ev) { if (ev.t !== 'mv') continue; const le = { ...ev, a: T.pointe(ev.a, o1, b), b: T.pointe(ev.b, o1, b) }, L = CNC.dist(le, 'tour'); if (L > 1e-9) CNC.usiner(pc, 'tour', o1, le, 0, L, L); }
+  near(pc.mesure(-10).ext, 30.1, 0.01, 'usure X 0,05 : Ø30,1 au lieu de 30'); ok(pc.mesure(0.05).ext > 1 && pc.mesure(0.15).ext < 1e-6, 'usure Z 0,1 : face à Z+0,1', [pc.mesure(0.05).ext, pc.mesure(0.15).ext]);
+  near(T.pointe(T.machine([30, 0, -5], o1, b), o1, b)[0], 30, 1e-9, 'machine() inverse de pointe() avec usure'); }
 
 if (!ko) console.log('Tous les tests du tour passent');

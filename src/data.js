@@ -28,7 +28,7 @@ T0101 (EBAUCHE)
 G50 S2500
 G96 S180 M03
 G00 X54. Z0. M08
-G01 X-1. F0.15 (DRESSAGE)
+G01 X-2. F0.15 (DRESSAGE : 2 FOIS LE RAYON DE BEC SOUS L AXE)
 G00 X52. Z2.
 G71 U2. R0.5
 G71 P10 Q20 U0.4 W0.1 F0.25
@@ -44,8 +44,9 @@ N20 Z-60.
 G28 U0 W0
 T0202 (FINITION)
 G96 S220 M03
-G00 X52. Z2.
+G00 G42 X52. Z2. (CORRECTION DU RAYON DE BEC)
 G70 P10 Q20
+G00 G40 X54.
 G28 U0 W0
 T0303 (GORGE 3 MM)
 G97 S800 M03
@@ -314,7 +315,7 @@ M30`]
 ]
 };
 const CODES = {
-tour: [['G00','Déplacement rapide'],['G01','Avance en ligne droite'],['G02 / G03','Arc horaire / anti-horaire, avec R ou I K'],['G04','Temporisation : X ou U en secondes, P en ms'],['G20 / G21','Pouces / millimètres'],['G28','Retour à l’origine machine'],['G32','Filetage simple passe'],['G50','Limite de vitesse (S) ou décalage d’origine'],['G54 à G59','Origines pièce'],['G70','Finition du profil P à Q'],['G71 / G72','Ébauche en chariotage / en dressage'],['G73','Ébauche par répétition du profil'],['G74 / G75','Débourrage en Z / en X (gorges)'],['G76','Filetage en plusieurs passes'],['G90 / G94','Cycle simple de chariotage / dressage'],['G92','Cycle simple de filetage'],['G96 / G97','Vitesse de coupe constante / tr/min'],['G98 / G99','Avance en mm/min / mm/tr'],['T0101','Outil 1 avec correcteur 1'],['U, W','Déplacements relatifs en X et Z']],
+tour: [['G00','Déplacement rapide'],['G01','Avance en ligne droite'],['G02 / G03','Arc horaire / anti-horaire, avec R ou I K'],['G40 G41 G42','Correction du rayon de bec : annulée, à gauche, à droite (R et T du correcteur ; G42 pour un outil extérieur qui va vers le mandrin)'],['G04','Temporisation : X ou U en secondes, P en ms'],['G20 / G21','Pouces / millimètres'],['G28','Retour à l’origine machine'],['G32','Filetage simple passe'],['G50','Limite de vitesse (S) ou décalage d’origine'],['G54 à G59','Origines pièce'],['G70','Finition du profil P à Q'],['G71 / G72','Ébauche en chariotage / en dressage'],['G73','Ébauche par répétition du profil'],['G74 / G75','Débourrage en Z / en X (gorges)'],['G76','Filetage en plusieurs passes'],['G90 / G94','Cycle simple de chariotage / dressage'],['G92','Cycle simple de filetage'],['G96 / G97','Vitesse de coupe constante / tr/min'],['G98 / G99','Avance en mm/min / mm/tr'],['T0101','Outil 1 avec correcteur 1'],['U, W','Déplacements relatifs en X et Z']],
 fraise: [['G00','Déplacement rapide'],['G01','Avance en ligne droite'],['G02 / G03','Arc ou hélice, avec R ou I J K'],['G17 G18 G19','Choix du plan XY, ZX, YZ'],['G28','Retour à l’origine machine'],['G40 G41 G42','Correction de rayon : annulée, à gauche, à droite (D)'],['G43 / G49','Correction de longueur (H) / annulée'],['G54 à G59','Origines pièce'],['G73 / G83','Perçage brise-copeaux / débourrage (Q)'],['G81 / G82','Perçage / avec temporisation P'],['G84 / G85','Taraudage / alésage'],['G80','Annule le cycle'],['G90 / G91','Cotes absolues / relatives'],['G98 / G99','Retour au plan initial / au plan R'],['T1 M06','Change l’outil']],
 coupe: [['M03 / M05','Torche ou faisceau allumé / éteint'],['G04 P500','Temps de perçage de la tôle, en ms'],['G00 / G01','Rapide / coupe en ligne droite'],['G02 / G03','Arcs et cercles'],['G41 / G42','Compense la largeur de saignée, à gauche / à droite'],['G40','Annule la compensation']],
 commun: [['M00 / M01','Arrêt programmé / optionnel'],['M03 M04 M05','Broche sens horaire, anti-horaire, arrêt'],['M08 / M09','Arrosage marche / arrêt'],['M98 P… L…','Appel de sous-programme'],['M99 / M30','Retour / fin de programme'],['#1=…','Variable Macro B'],['IF […] GOTO n','Saut conditionnel'],['WHILE […] DO1 … END1','Boucle'],['G65 P… A… B…','Appel de macro avec arguments']]

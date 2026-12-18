@@ -15,15 +15,15 @@ const CONF = {
 // Tourelle : poste, désignation, type d'arête (moteur), position de la pointe par rapport au centre de tourelle :
 // tx = 2 × distance radiale (en diamètre), tz = décalage en Z (négatif : côté mandrin ; la pointe dépasse la tourelle de 15 à 20 mm)
 const TOURELLE = [
-  { n: 1, nom: 'Ébauche extérieure 80° (CNMG)', type: 'ebauche', tx: 190, tz: -80 },
-  { n: 2, nom: 'Finition extérieure 35° (VNMG)', type: 'finition', tx: 186.4, tz: -83.2 },
-  { n: 3, nom: 'Gorge / tronçonnage 3 mm', type: 'gorge', w: 3, tx: 196.8, tz: -78.5 },
+  { n: 1, nom: 'Ébauche extérieure 80° (CNMG)', type: 'ebauche', tx: 190, tz: -80, rb: 0.8 },
+  { n: 2, nom: 'Finition extérieure 35° (VNMG)', type: 'finition', tx: 186.4, tz: -83.2, rb: 0.4 },
+  { n: 3, nom: 'Gorge / tronçonnage 3 mm', type: 'gorge', w: 3, tx: 196.8, tz: -78.5, rb: 0.2 },
   { n: 4, nom: 'Filetage extérieur 60°', type: 'filetage', tx: 192.2, tz: -86 }
 ];
 // Paramétrage des outils : 4 postes fixes ; type d'arête, largeur de gorge et position de la pointe modifiables.
 // Limites : la plaquette doit sortir de la tourelle (tx) et rester devant sa face (tz).
 const TYPES = { ebauche: 'Ébauche extérieure 80° (CNMG)', finition: 'Finition extérieure 35° (VNMG)', gorge: 'Gorge / tronçonnage', filetage: 'Filetage extérieur 60°' };
-const LIMITES = { tx: [160, 220], tz: [-100, -60], w: [1, 6] };
+const LIMITES = { tx: [160, 220], tz: [-100, -60], w: [1, 6], rb: [0, 2.4], ux: [0, 1], uz: [0, 1] };
 // Contrôle un outil saisi : renvoie l'outil nettoyé, ou une chaîne (message d'erreur)
 function outilValide(o) {
   const n = +o.n, tx = +o.tx, tz = +o.tz, w = +o.w, nom = String(o.nom || '').trim().slice(0, 40);
@@ -33,6 +33,12 @@ function outilValide(o) {
   if (!(tz >= LIMITES.tz[0] && tz <= LIMITES.tz[1])) return `Position Z de la pointe : de ${LIMITES.tz[0]} à ${LIMITES.tz[1]} mm.`;
   const t = { n, nom: nom || TYPES[o.type], type: o.type, tx: +tx.toFixed(3), tz: +tz.toFixed(3) };
   if (o.type === 'gorge') { if (!(w >= LIMITES.w[0] && w <= LIMITES.w[1])) return `Largeur de gorge : de ${LIMITES.w[0]} à ${LIMITES.w[1]} mm.`; t.w = +w.toFixed(3); }
+  // Facultatifs : rayon de bec (sans objet pour l'outil à fileter), usure en X (au rayon) et en Z
+  const v = k => o[k] === undefined || o[k] === '' ? 0 : +o[k], rb = o.type === 'filetage' ? 0 : v('rb'), ux = v('ux'), uz = v('uz'), rbMax = o.type === 'gorge' ? Math.min(LIMITES.rb[1], t.w / 2) : LIMITES.rb[1];
+  if (!(rb >= 0 && rb <= rbMax)) return `Rayon de bec : de 0 à ${+rbMax.toFixed(3)} mm${o.type === 'gorge' ? ' (au plus la moitié de la largeur)' : ''}.`;
+  if (!(ux >= 0 && ux <= LIMITES.ux[1])) return `Usure en X : de 0 à ${LIMITES.ux[1]} mm (au rayon).`;
+  if (!(uz >= 0 && uz <= LIMITES.uz[1])) return `Usure en Z : de 0 à ${LIMITES.uz[1]} mm.`;
+  if (rb) t.rb = +rb.toFixed(3); if (ux) t.ux = +ux.toFixed(3); if (uz) t.uz = +uz.toFixed(3);
   return t;
 }
 // Contrôle la tourelle entière (sauvegarde) : un outil par poste, triés ; null si invalide
@@ -44,10 +50,11 @@ function tourelleValide(liste) {
 const JOG = [0, 2, 3.2, 5, 7.9, 12.6, 20, 32, 50, 79, 126, 200, 320, 500, 790, 1260];
 const OVR = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150];
 
-// Pointe de l'outil dans le repère de la pièce (moteur : X diamètre, Z0 sur la face finie, mors à Z = −l)
-const pointe = (p, t, b) => [p[0] + CONF.XR - t.tx, 0, p[2] + CONF.ZR + t.tz - b.l];
+// Pointe réelle de l'outil dans le repère de la pièce (moteur : X diamètre, Z0 sur la face finie, mors à Z = −l).
+// L'usure recule la pointe : ux l'éloigne de l'axe (au rayon), uz l'éloigne du mandrin.
+const pointe = (p, t, b) => [p[0] + CONF.XR - t.tx + 2 * (t.ux || 0), 0, p[2] + CONF.ZR + t.tz - b.l + (t.uz || 0)];
 // Position machine qui met la pointe au point q du repère pièce
-const machine = (q, t, b) => [q[0] - CONF.XR + t.tx, 0, q[2] - CONF.ZR - t.tz + b.l];
+const machine = (q, t, b) => [q[0] - CONF.XR + t.tx - 2 * (t.ux || 0), 0, q[2] - CONF.ZR - t.tz + b.l - (t.uz || 0)];
 // Correcteurs exacts : X = X machine quand la pointe est sur l'axe, Z = Z machine quand la pointe est sur la face Z0
 const reglageIdeal = (b, outils) => Object.fromEntries(outils.map(t => [t.n, [+(t.tx - CONF.XR).toFixed(3), +(b.l - CONF.ZR - t.tz).toFixed(3)]]));
 

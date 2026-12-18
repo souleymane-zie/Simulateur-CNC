@@ -26,7 +26,7 @@ const MAGASIN = [
 ];
 // Paramétrage des outils par l'utilisateur : types reconnus par le moteur et limites de saisie
 const TYPES = { plate: 'Fraise à bout plat', boule: 'Fraise boule', foret: 'Foret', pointe: 'Foret à pointer 90°', palpeur: 'Palpeur d’arête' };
-const LIMITES = { d: [0.5, 80], L: [60, 250] };
+const LIMITES = { d: [0.5, 80], L: [60, 250], rc: [0, 10], ur: [0, 1], ul: [0, 2] };
 // Contrôle un outil saisi : renvoie l'outil nettoyé, ou une chaîne (message d'erreur). autres : outils déjà au magasin.
 function outilValide(o, autres = []) {
   const n = +o.n, d = +o.d, L = +o.L, nom = String(o.nom || '').trim().slice(0, 40);
@@ -35,8 +35,17 @@ function outilValide(o, autres = []) {
   if (!TYPES[o.type]) return 'Type d’outil inconnu.';
   if (!(d >= LIMITES.d[0] && d <= LIMITES.d[1])) return `Diamètre : de ${LIMITES.d[0]} à ${LIMITES.d[1]} mm.`;
   if (!(L >= LIMITES.L[0] && L <= LIMITES.L[1])) return `Longueur L : de ${LIMITES.L[0]} à ${LIMITES.L[1]} mm.`;
-  return { n, nom: nom || `${TYPES[o.type]} Ø${+d.toFixed(3)}`, type: o.type, d: +d.toFixed(3), L: +L.toFixed(3) };
+  // Facultatifs : rayon de coin (fraise à bout plat), usure au rayon et en longueur (l'outil réel est plus petit et plus court)
+  const v = k => o[k] === undefined || o[k] === '' ? 0 : +o[k], rc = o.type === 'plate' ? v('rc') : 0, ur = v('ur'), ul = v('ul');
+  if (!(rc >= 0 && rc <= Math.min(LIMITES.rc[1], d / 2))) return `Rayon de coin : de 0 à ${+Math.min(LIMITES.rc[1], d / 2).toFixed(3)} mm (au plus la moitié du diamètre).`;
+  if (!(ur >= 0 && ur <= Math.min(LIMITES.ur[1], d / 4))) return `Usure au rayon : de 0 à ${+Math.min(LIMITES.ur[1], d / 4).toFixed(3)} mm.`;
+  if (!(ul >= 0 && ul <= LIMITES.ul[1])) return `Usure en longueur : de 0 à ${LIMITES.ul[1]} mm.`;
+  const t = { n, nom: nom || `${TYPES[o.type]} Ø${+d.toFixed(3)}`, type: o.type, d: +d.toFixed(3), L: +L.toFixed(3) };
+  if (rc) t.rc = +rc.toFixed(3); if (ur) t.ur = +ur.toFixed(3); if (ul) t.ul = +ul.toFixed(3);
+  return t;
 }
+// Outil réel, usure comprise : c'est lui qui coupe et qui touche (le magasin garde les cotes neuves)
+const reel = t => t && (t.ur || t.ul) ? { ...t, d: t.d - 2 * (t.ur || 0), L: t.L - (t.ul || 0), rc: t.rc ? Math.min(t.rc, t.d / 2 - (t.ur || 0)) : t.rc } : t;
 // Contrôle une liste entière (sauvegarde) : renvoie la liste triée par numéro, ou null si un outil est invalide
 function magasinValide(liste) {
   if (!Array.isArray(liste) || !liste.length || liste.length > CONF.poches) return null;
@@ -164,6 +173,6 @@ function aLancer(progs, cur, ligne = 0) {
   return [debut.join('\n'), ...Object.keys(progs).filter(k => k !== cur).map(k => progs[k])].join('\n');
 }
 
-return { CONF, MAGASIN, TYPES, LIMITES, outilValide, magasinValide, JOG, OVR, coin, brides, reglageIdeal, hautSous, jeu, montage, course, mots, Editeur, numero, nomProg, aLancer, distRect };
+return { CONF, MAGASIN, TYPES, LIMITES, outilValide, magasinValide, reel, JOG, OVR, coin, brides, reglageIdeal, hautSous, jeu, montage, course, mots, Editeur, numero, nomProg, aLancer, distRect };
 })();
 if (typeof module !== 'undefined') module.exports = VMC;

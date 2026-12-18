@@ -94,9 +94,9 @@ small{font-size:14px;color:var(--doux)}
 .onglets{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px}.onglets button{background:#dedbd2}.onglets button[aria-selected=true]{background:#16202a;color:#fff}
 #guide ol{padding-left:22px;margin:0}#guide li{margin:0 0 12px}#guide li.ok{color:#0d6b33}#guide li.ok::marker{content:"✓  ";font-weight:700}
 #guide li p{margin:2px 0}code{font-family:var(--mono);font-size:14px;background:#e4e1d8;padding:0 4px;border-radius:3px}
-.grille{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.grille label{display:grid;gap:2px}.grille input{width:100%;min-height:44px;border:1px solid #8b949c;border-radius:4px;padding:4px 8px}
+.grille{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:end}.grille label{display:grid;gap:2px}.grille input{width:100%;min-height:44px;border:1px solid #8b949c;border-radius:4px;padding:4px 8px}
 #tOut{border-collapse:collapse;width:100%}#tOut td,#tOut th{padding:4px 6px;text-align:left;border-bottom:1px solid #ddd}#tOut tr.sel td{background:#fff3c4}#tOut button{min-height:36px;padding:2px 8px}
-.grille select{width:100%;min-height:44px;border:1px solid #8b949c;border-radius:4px;padding:4px 8px;background:#fff}#outMsg{color:#7a4300;min-height:1em}
+.grille select{width:100%;min-height:44px;border:1px solid #8b949c;border-radius:4px;padding:4px 8px;background:#fff}#outMsg{color:#7a4300;min-height:1em}small.use{color:#a33a00}
 .avert{font-size:14px;color:var(--doux);margin-top:16px}
 </style></head><body>
 <header><h1>Simulateur de tour · commande type GSK 980TDc</h1><a href="vmc.html">Centre d’usinage VMC-850 →</a><a href="index.html">Accueil</a></header>
@@ -206,7 +206,8 @@ function arc(u0, v0, u1, v1, cw, c, line) {
 /* ---------- Interpréteur ---------- */
 // o : {machine, profil, outils, decal, pos, outil, broche, micron, saut}
 // Options du centre d'usinage : home (origine machine), hofs(n) / dofs(n) (registres H et D), offInit (décalage actif dès le départ)
-// Option du tour à correcteurs : tofs(n) renvoie [X, Z] du correcteur n (géométrie + usure), en coordonnées machine
+// Option du tour à correcteurs : tofs(n) renvoie [X, Z] du correcteur n (géométrie + usure), en coordonnées machine ;
+// tnr(n) renvoie [R, T] : rayon de bec et position de la pointe fictive, pour G41/G42 au tour
 function interpret(text, o) {
   const HM = o.home || HOME[o.machine], M = o.machine, lathe = M === 'tour', ev = [], warn = [], warned = new Set();
   const raw = text.split(/\r?\n/);
@@ -236,11 +237,13 @@ function interpret(text, o) {
     const a = S.pos.slice();
     if (k !== 'G0' && !(S.f > 0) && !(x && x.f)) A('PS0011', 'Avance F non programmée ou nulle');
     if (!capture && !lathe && M === 'fraise' && !S.len && b[2] < a[2] - EPS && S.tool) once('g43' + S.tool, `T${S.tool} descend sans correction de longueur (G43 H${S.tool}) : sur une vraie machine, risque de choc`);
-    ev.push({ t: 'mv', k, a: add(a, S.off), b: add(b, S.off), line, st: st(), comp: S.comp !== 40 && !lathe ? S.comp : 0, r: S.d, plane: S.plane, ...x });
+    ev.push({ t: 'mv', k, a: add(a, S.off), b: add(b, S.off), line, st: st(), comp: S.comp !== 40 && (!lathe || (!sansComp && k !== 'TH')) ? S.comp : 0, r: lathe ? S.rn : S.d, tip: S.tip, plane: S.plane, ...x });
     S.pos = b.slice();
     if (ev.length > 400000) A('SIM', 'Programme trop long pour le simulateur');
   }
   const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+  let sansComp = 0; // > 0 pendant les cycles de tournage (G71 à G76, G90, G92, G94) : pas de correction de rayon de bec
+  S.rn = 0; S.tip = 0;
   const rap = b => push('G0', b), cut = (b, x) => push('G1', b, x);
   function setOff(nw) { const d = S.off; S.pos = S.pos.map((v, i) => v + d[i] - nw[i]); S.off = nw; dirty(); }
   function calcOff() {
@@ -347,9 +350,9 @@ function interpret(text, o) {
       if (M === 'coupe') { /* sans outil */ }
       else if (lathe) {
         const tn = t < 100 ? t : Math.floor(t / 100), of = t < 100 ? t : t % 100;
-        if (t === 0 || tn === 0) { S.d = 0; } else {
+        if (t === 0 || tn === 0) { S.d = 0; S.rn = 0; S.tip = 0; } else {
           if (!o.outils.find(q => q.n === tn)) A('SIM', `Outil T${tn} absent de la tourelle`);
-          S.d = of; if (S.tool !== tn) { S.tool = tn; dirty(); ev.push({ t: 'tool', n: tn, line, st: st() }); }
+          S.d = of; [S.rn, S.tip] = o.tnr && of ? o.tnr(of) : [0, 0]; if (S.tool !== tn) { S.tool = tn; dirty(); ev.push({ t: 'tool', n: tn, line, st: st() }); }
         }
         setOff(calcOff());
       } else S.next = t;
@@ -375,7 +378,7 @@ function interpret(text, o) {
       if (isCode.has(43)) { if (!has('H')) A('PS0010', 'G43 sans numéro H'); S.h = val('H'); S.len = true; setOff(calcOff()); if (S.h !== S.tool) once('h' + S.tool, `G43 H${S.h} utilisé avec l’outil T${S.tool}`); }
       if (has('D') && M !== 'tour') { const t = (o.outils || []).find(q => q.n === val('D')); S.d = M === 'coupe' ? (o.saignee || 1.5) / 2 : o.dofs ? o.dofs(val('D')) : t ? t.d / 2 + (t.ur || 0) : 0; }
       for (const x of g) if (x >= 40 && x <= 42) { S.comp = x; dirty(); if (x > 40 && S.plane !== 17) A('PS0010', 'G41/G42 géré seulement dans le plan G17'); if (x > 40 && M === 'coupe' && !has('D')) S.d = (o.saignee || 1.5) / 2; }
-    } else for (const x of g) if (x === 40 || x === 41 || x === 42) { S.comp = x; dirty(); if (x > 40) once('rn', 'G41/G42 lu mais sans effet en tournage : le rayon de bec n’est pas simulé'); }
+    } else for (const x of g) if (x === 40 || x === 41 || x === 42) { S.comp = x; dirty(); if (x > 40 && !(S.rn > 0)) once('rn' + S.d, `G${x} sans rayon de bec : le correcteur ${S.d || 0} a R = 0`); }
 
     // Mouvements
     const tgt = () => {
@@ -413,7 +416,8 @@ function interpret(text, o) {
         for (const t of arc(a[u], a[w2] / hf, p[u], p[w2] / hf, S.mot === 2, ce, line)) { const b = []; b[u] = t[0]; b[w2] = t[1] * hf; b[q] = a[q] + (p[q] - a[q]) * t[2]; cut(b, { arc: 1 }); }
       }
     }
-    function single() { // G90, G92, G94 tournage
+    function single() { sansComp++; try { simple(); } finally { sansComp--; } }
+    function simple() { // G90, G92, G94 tournage
       const c = S.cyc, s0 = S.pos.slice(), p = tgt(); c.x = has('X') || has('U') ? p[0] : c.x ?? p[0]; c.z = has('Z') || has('W') ? p[2] : c.z ?? p[2];
       if (has('R')) c.r = len('R'); if (has('F') && c.g === 92) c.f = val('F') * unit();
       if (c.g === 94) { rap([s0[0], 0, c.z + c.r]); cut([c.x, 0, c.z]); cut([c.x, 0, s0[2]]); rap(s0); }
@@ -465,8 +469,10 @@ function interpret(text, o) {
   function latheCycle(g, v, has, len, val, idx, end) {
     const A0 = S.pos.slice(), R0 = S.cfg || (S.cfg = {});
     if (g === 70) {
-      const [a, b] = range(); const f = S.f; exec(a, b); line = idx; rap(A0); S.f = f; dirty(); return;
+      const [a, b] = range(); const f = S.f; exec(a, b); line = idx; sansComp++; try { rap(A0); } finally { sansComp--; } S.f = f; dirty(); return; // retour au point de départ hors correction de bec
     }
+    sansComp++; try { return cycle(); } finally { sansComp--; }
+    function cycle() {
     if (g >= 71 && g <= 73) {
       if (!has('P')) {
         if (g === 71) { R0.ap = len('U'); R0.e = has('R') ? len('R') : 0.5; } else if (g === 72) { R0.apz = len('W'); R0.e = has('R') ? len('R') : 0.5; }
@@ -517,6 +523,7 @@ function interpret(text, o) {
       for (const d of list) { const x = X + s * 2 * (k - d), sh = (k - d) * Math.tan(R0.a / 2 * RAD); rap([A0[0], 0, A0[2] + sh]); rap([x + 2 * tp, 0, A0[2] + sh]); push('TH', [x, 0, Z], { f: pitch, pitch, ph: A0[2] + sh + S.off[2] }); rap([A0[0], 0, Z]); }
       rap(A0); return;
     }
+    }
     function range() { const a = findN(val('P'), idx), b = findN(val('Q'), idx); if (a < 0) A('PS0060', `Bloc N${val('P')} introuvable`); if (b < 0) A('PS0060', `Bloc N${val('Q')} introuvable`); if (b < a) A('PS0060', 'P doit précéder Q'); return [a, b]; }
   }
 
@@ -526,7 +533,7 @@ function interpret(text, o) {
     let first = 0; if (seq.length) { const p = seq.find(q => q.prg !== null); if (p) first = prog[p.prg]; let end = first; while (end + 1 < L.length && seq[end + 1].prg === seq[first].prg) end++; const r = exec(first, end); if (r !== 'fin' && !o.mdi) { if (!ev.length || ev[ev.length - 1].t !== 'end') warn.push({ line: end, msg: 'Programme sans M30' }); } }
   } catch (e) { if (!(e instanceof Alarm)) throw e; alarm = { no: e.no, msg: e.message, line: e.line ?? line }; }
   let evs = ev;
-  if (!lathe) try { evs = compensate(ev); } catch (e) { if (!(e instanceof Alarm)) throw e; alarm = { no: e.no, msg: e.message, line: e.line }; evs = e.ev; }
+  try { evs = lathe ? compTour(ev) : compensate(ev); } catch (e) { if (!(e instanceof Alarm)) throw e; alarm = { no: e.no, msg: e.message, line: e.line }; evs = e.ev; }
   return { ev: evs, alarm, warn, etat: { ...S, shift: S.shift } };
 }
 
@@ -564,6 +571,24 @@ function compensate(ev) {
   return out;
 }
 
+/* ---------- Correction de rayon de bec G41/G42 (tour, plan ZX) ---------- */
+// Pointe fictive par rapport au centre du bec, en rayons de bec : [Z, X au rayon], selon T (X vers le haut, Z vers la droite).
+// T3 : outil extérieur (pointe en bas à gauche du bec), T2 : outil intérieur. T0 et T9 : centre du bec.
+const POINTE = { 0: [0, 0], 1: [1, 1], 2: [-1, 1], 3: [-1, -1], 4: [1, -1], 5: [1, 0], 6: [0, 1], 7: [-1, 0], 8: [0, -1], 9: [0, 0] };
+// Le trajet programmé est le profil fini. On calcule le trajet du centre du bec (même calcul qu'en fraisage, dans le plan Z, X/2),
+// puis la commande déplace la pointe fictive : centre + POINTE[T] × R.
+function compTour(ev) {
+  if (!ev.some(e => e.t === 'mv' && e.comp)) return ev;
+  const to = p => [p[2], p[0] / 2, p[1]], de = p => [p[1] * 2, p[2], p[0]];
+  const retour = out => { const r = []; let prec = null, decale = false;
+    for (const e of out) { if (e.t !== 'mv') { r.push(e); continue; }
+      const v = POINTE[e.tip] || [0, 0], b = de(e.b); if (e.comp) { b[0] += 2 * v[1] * e.r; b[2] += v[0] * e.r; }
+      r.push({ ...e, a: prec && (e.comp || decale) ? prec : de(e.a), b }); prec = b; decale = !!e.comp; }
+    return r; };
+  try { return retour(compensate(ev.map(e => e.t === 'mv' ? { ...e, a: to(e.a), b: to(e.b) } : e))); }
+  catch (e) { if (e instanceof Alarm && e.ev) e.ev = retour(e.ev); throw e; }
+}
+
 const rpm = (st, x) => { let n = st.css ? 1000 * st.s / (Math.PI * Math.max(Math.abs(x), 0.5)) : st.s; n = Math.min(n, 6000); return st.css && st.smax ? Math.min(n, st.smax) : n; };
 const feed = (e, x, M) => e.k === 'G0' ? RAPID[M] : e.k === 'TH' ? e.pitch * Math.max(rpm(e.st, x), 1) : e.st.fpm ? (e.f || e.st.f) : (e.f || e.st.f) * Math.max(rpm(e.st, x), 1);
 const dist = (e, M) => Math.hypot((e.b[0] - e.a[0]) / (M === 'tour' ? 2 : 1), e.b[1] - e.a[1], e.b[2] - e.a[2]);
@@ -572,14 +597,18 @@ function duration(ev, M) { let s = 0; for (const e of ev) if (e.t === 'mv') s +=
 /* ---------- Matière : tour ---------- */
 class Barre {
   constructor(b) { Object.assign(this, b); this.res = 0.1; this.z0 = -b.l; this.n = Math.round((b.l + b.sur) / this.res) + 1; this.r = new Float32Array(this.n).fill(b.d / 2); this.ri = new Float32Array(this.n).fill((b.di || 0) / 2); this.v = 0; }
-  // forme : distance radiale du bec à l'arête pour un décalage dz
+  // forme : distance radiale de la pointe fictive à l'arête pour un décalage dz (t.rb : rayon de bec).
+  // La pointe fictive est le coin des tangentes au bec parallèles aux axes (celle qu'on règle en touchant face et diamètre).
+  // Arête secondaire de pente m tangente au bec ; arête principale verticale en dz = 0.
   static forme(t, dz) {
+    const rb = Math.max(0, t.rb || 0), arc = x => rb - Math.sqrt(Math.max(0, rb * rb - (Math.min(Math.max(x, 0), rb) - rb) ** 2));
+    const bec = m => { if (!rb) return Math.max(0, dz) * m; const k = Math.sqrt(1 + m * m); return dz < rb + rb * m / k ? (dz < rb ? arc(dz) : rb - Math.sqrt(Math.max(0, rb * rb - (dz - rb) ** 2))) : m * dz + rb * (1 - m - k); };
     switch (t.type) {
-      case 'ebauche': return dz >= -0.01 && dz <= 11 ? Math.max(0, dz) * 0.087 : 1e9;
-      case 'finition': return dz >= -0.01 && dz <= 9 ? Math.max(0, dz) * 1.28 : 1e9;
-      case 'gorge': return dz >= -0.01 && dz <= t.w + 0.01 ? 0 : 1e9;
+      case 'ebauche': return dz >= -0.01 && dz <= 11 ? bec(0.087) : 1e9;
+      case 'finition': return dz >= -0.01 && dz <= 9 ? bec(1.28) : 1e9;
+      case 'gorge': { const r = Math.min(rb, t.w / 2), a = x => r - Math.sqrt(Math.max(0, r * r - (Math.min(Math.max(x, 0), r) - r) ** 2)); return dz >= -0.01 && dz <= t.w + 0.01 ? Math.max(a(dz), a(t.w - dz)) : 1e9; }
       case 'filetage': return Math.abs(dz) < 1.6 ? Math.max(0, Math.abs(dz) - 0.06) * 1.732 : 1e9;
-      case 'alesage': return dz >= -0.01 && dz <= 9 ? Math.max(0, dz) * 0.4 : 1e9;
+      case 'alesage': return dz >= -0.01 && dz <= 9 ? bec(0.4) : 1e9;
     }
     return 1e9;
   }
@@ -618,7 +647,7 @@ class Bloc {
     const R = t.d / 2, i0 = Math.max(0, Math.ceil((x - R) / this.rx)), i1 = Math.min(this.nx - 1, Math.floor((x + R) / this.rx)), j0 = Math.max(0, Math.ceil((y - R) / this.ry)), j1 = Math.min(this.ny - 1, Math.floor((y + R) / this.ry)); let mx = 0;
     for (let j = j0; j <= j1; j++) { const dy = j * this.ry - y; for (let i = i0; i <= i1; i++) {
       const dx = i * this.rx - x, q = dx * dx + dy * dy; if (q > R * R + 1e-6) continue;
-      let h = z; if (t.type === 'boule') h += R - Math.sqrt(Math.max(0, R * R - q)); else if (t.type === 'foret') h += Math.sqrt(q) * 0.6; else if (t.type === 'pointe') h += Math.sqrt(q);
+      let h = z; if (t.type === 'boule') h += R - Math.sqrt(Math.max(0, R * R - q)); else if (t.type === 'plate' && t.rc > 0) { const rc = Math.min(t.rc, R), e = Math.sqrt(q) - (R - rc); if (e > 0) h += rc - Math.sqrt(Math.max(0, rc * rc - e * e)); } else if (t.type === 'foret') h += Math.sqrt(q) * 0.6; else if (t.type === 'pointe') h += Math.sqrt(q);
       const k = j * this.nx + i; if (h < this.h[k] - 1e-4 && this.h[k] > -this.z) { mx = Math.max(mx, this.h[k] - Math.max(h, -this.z)); if (!test) this.h[k] = Math.max(h, -this.z); }
     } }
     if (mx && !test) this.v++; return mx;
@@ -688,7 +717,7 @@ T0101 (EBAUCHE)
 G50 S2500
 G96 S180 M03
 G00 X54. Z0. M08
-G01 X-1. F0.15 (DRESSAGE)
+G01 X-2. F0.15 (DRESSAGE : 2 FOIS LE RAYON DE BEC SOUS L AXE)
 G00 X52. Z2.
 G71 U2. R0.5
 G71 P10 Q20 U0.4 W0.1 F0.25
@@ -704,8 +733,9 @@ N20 Z-60.
 G28 U0 W0
 T0202 (FINITION)
 G96 S220 M03
-G00 X52. Z2.
+G00 G42 X52. Z2. (CORRECTION DU RAYON DE BEC)
 G70 P10 Q20
+G00 G40 X54.
 G28 U0 W0
 T0303 (GORGE 3 MM)
 G97 S800 M03
@@ -974,7 +1004,7 @@ M30`]
 ]
 };
 const CODES = {
-tour: [['G00','Déplacement rapide'],['G01','Avance en ligne droite'],['G02 / G03','Arc horaire / anti-horaire, avec R ou I K'],['G04','Temporisation : X ou U en secondes, P en ms'],['G20 / G21','Pouces / millimètres'],['G28','Retour à l’origine machine'],['G32','Filetage simple passe'],['G50','Limite de vitesse (S) ou décalage d’origine'],['G54 à G59','Origines pièce'],['G70','Finition du profil P à Q'],['G71 / G72','Ébauche en chariotage / en dressage'],['G73','Ébauche par répétition du profil'],['G74 / G75','Débourrage en Z / en X (gorges)'],['G76','Filetage en plusieurs passes'],['G90 / G94','Cycle simple de chariotage / dressage'],['G92','Cycle simple de filetage'],['G96 / G97','Vitesse de coupe constante / tr/min'],['G98 / G99','Avance en mm/min / mm/tr'],['T0101','Outil 1 avec correcteur 1'],['U, W','Déplacements relatifs en X et Z']],
+tour: [['G00','Déplacement rapide'],['G01','Avance en ligne droite'],['G02 / G03','Arc horaire / anti-horaire, avec R ou I K'],['G40 G41 G42','Correction du rayon de bec : annulée, à gauche, à droite (R et T du correcteur ; G42 pour un outil extérieur qui va vers le mandrin)'],['G04','Temporisation : X ou U en secondes, P en ms'],['G20 / G21','Pouces / millimètres'],['G28','Retour à l’origine machine'],['G32','Filetage simple passe'],['G50','Limite de vitesse (S) ou décalage d’origine'],['G54 à G59','Origines pièce'],['G70','Finition du profil P à Q'],['G71 / G72','Ébauche en chariotage / en dressage'],['G73','Ébauche par répétition du profil'],['G74 / G75','Débourrage en Z / en X (gorges)'],['G76','Filetage en plusieurs passes'],['G90 / G94','Cycle simple de chariotage / dressage'],['G92','Cycle simple de filetage'],['G96 / G97','Vitesse de coupe constante / tr/min'],['G98 / G99','Avance en mm/min / mm/tr'],['T0101','Outil 1 avec correcteur 1'],['U, W','Déplacements relatifs en X et Z']],
 fraise: [['G00','Déplacement rapide'],['G01','Avance en ligne droite'],['G02 / G03','Arc ou hélice, avec R ou I J K'],['G17 G18 G19','Choix du plan XY, ZX, YZ'],['G28','Retour à l’origine machine'],['G40 G41 G42','Correction de rayon : annulée, à gauche, à droite (D)'],['G43 / G49','Correction de longueur (H) / annulée'],['G54 à G59','Origines pièce'],['G73 / G83','Perçage brise-copeaux / débourrage (Q)'],['G81 / G82','Perçage / avec temporisation P'],['G84 / G85','Taraudage / alésage'],['G80','Annule le cycle'],['G90 / G91','Cotes absolues / relatives'],['G98 / G99','Retour au plan initial / au plan R'],['T1 M06','Change l’outil']],
 coupe: [['M03 / M05','Torche ou faisceau allumé / éteint'],['G04 P500','Temps de perçage de la tôle, en ms'],['G00 / G01','Rapide / coupe en ligne droite'],['G02 / G03','Arcs et cercles'],['G41 / G42','Compense la largeur de saignée, à gauche / à droite'],['G40','Annule la compensation']],
 commun: [['M00 / M01','Arrêt programmé / optionnel'],['M03 M04 M05','Broche sens horaire, anti-horaire, arrêt'],['M08 / M09','Arrosage marche / arrêt'],['M98 P… L…','Appel de sous-programme'],['M99 / M30','Retour / fin de programme'],['#1=…','Variable Macro B'],['IF […] GOTO n','Saut conditionnel'],['WHILE […] DO1 … END1','Boucle'],['G65 P… A… B…','Appel de macro avec arguments']]
@@ -1009,7 +1039,7 @@ const MAGASIN = [
 ];
 // Paramétrage des outils par l'utilisateur : types reconnus par le moteur et limites de saisie
 const TYPES = { plate: 'Fraise à bout plat', boule: 'Fraise boule', foret: 'Foret', pointe: 'Foret à pointer 90°', palpeur: 'Palpeur d’arête' };
-const LIMITES = { d: [0.5, 80], L: [60, 250] };
+const LIMITES = { d: [0.5, 80], L: [60, 250], rc: [0, 10], ur: [0, 1], ul: [0, 2] };
 // Contrôle un outil saisi : renvoie l'outil nettoyé, ou une chaîne (message d'erreur). autres : outils déjà au magasin.
 function outilValide(o, autres = []) {
   const n = +o.n, d = +o.d, L = +o.L, nom = String(o.nom || '').trim().slice(0, 40);
@@ -1018,8 +1048,17 @@ function outilValide(o, autres = []) {
   if (!TYPES[o.type]) return 'Type d’outil inconnu.';
   if (!(d >= LIMITES.d[0] && d <= LIMITES.d[1])) return `Diamètre : de ${LIMITES.d[0]} à ${LIMITES.d[1]} mm.`;
   if (!(L >= LIMITES.L[0] && L <= LIMITES.L[1])) return `Longueur L : de ${LIMITES.L[0]} à ${LIMITES.L[1]} mm.`;
-  return { n, nom: nom || `${TYPES[o.type]} Ø${+d.toFixed(3)}`, type: o.type, d: +d.toFixed(3), L: +L.toFixed(3) };
+  // Facultatifs : rayon de coin (fraise à bout plat), usure au rayon et en longueur (l'outil réel est plus petit et plus court)
+  const v = k => o[k] === undefined || o[k] === '' ? 0 : +o[k], rc = o.type === 'plate' ? v('rc') : 0, ur = v('ur'), ul = v('ul');
+  if (!(rc >= 0 && rc <= Math.min(LIMITES.rc[1], d / 2))) return `Rayon de coin : de 0 à ${+Math.min(LIMITES.rc[1], d / 2).toFixed(3)} mm (au plus la moitié du diamètre).`;
+  if (!(ur >= 0 && ur <= Math.min(LIMITES.ur[1], d / 4))) return `Usure au rayon : de 0 à ${+Math.min(LIMITES.ur[1], d / 4).toFixed(3)} mm.`;
+  if (!(ul >= 0 && ul <= LIMITES.ul[1])) return `Usure en longueur : de 0 à ${LIMITES.ul[1]} mm.`;
+  const t = { n, nom: nom || `${TYPES[o.type]} Ø${+d.toFixed(3)}`, type: o.type, d: +d.toFixed(3), L: +L.toFixed(3) };
+  if (rc) t.rc = +rc.toFixed(3); if (ur) t.ur = +ur.toFixed(3); if (ul) t.ul = +ul.toFixed(3);
+  return t;
 }
+// Outil réel, usure comprise : c'est lui qui coupe et qui touche (le magasin garde les cotes neuves)
+const reel = t => t && (t.ur || t.ul) ? { ...t, d: t.d - 2 * (t.ur || 0), L: t.L - (t.ul || 0), rc: t.rc ? Math.min(t.rc, t.d / 2 - (t.ur || 0)) : t.rc } : t;
 // Contrôle une liste entière (sauvegarde) : renvoie la liste triée par numéro, ou null si un outil est invalide
 function magasinValide(liste) {
   if (!Array.isArray(liste) || !liste.length || liste.length > CONF.poches) return null;
@@ -1147,7 +1186,7 @@ function aLancer(progs, cur, ligne = 0) {
   return [debut.join('\n'), ...Object.keys(progs).filter(k => k !== cur).map(k => progs[k])].join('\n');
 }
 
-return { CONF, MAGASIN, TYPES, LIMITES, outilValide, magasinValide, JOG, OVR, coin, brides, reglageIdeal, hautSous, jeu, montage, course, mots, Editeur, numero, nomProg, aLancer, distRect };
+return { CONF, MAGASIN, TYPES, LIMITES, outilValide, magasinValide, reel, JOG, OVR, coin, brides, reglageIdeal, hautSous, jeu, montage, course, mots, Editeur, numero, nomProg, aLancer, distRect };
 })();
 if (typeof module !== 'undefined') module.exports = VMC;
 
@@ -1168,15 +1207,15 @@ const CONF = {
 // Tourelle : poste, désignation, type d'arête (moteur), position de la pointe par rapport au centre de tourelle :
 // tx = 2 × distance radiale (en diamètre), tz = décalage en Z (négatif : côté mandrin ; la pointe dépasse la tourelle de 15 à 20 mm)
 const TOURELLE = [
-  { n: 1, nom: 'Ébauche extérieure 80° (CNMG)', type: 'ebauche', tx: 190, tz: -80 },
-  { n: 2, nom: 'Finition extérieure 35° (VNMG)', type: 'finition', tx: 186.4, tz: -83.2 },
-  { n: 3, nom: 'Gorge / tronçonnage 3 mm', type: 'gorge', w: 3, tx: 196.8, tz: -78.5 },
+  { n: 1, nom: 'Ébauche extérieure 80° (CNMG)', type: 'ebauche', tx: 190, tz: -80, rb: 0.8 },
+  { n: 2, nom: 'Finition extérieure 35° (VNMG)', type: 'finition', tx: 186.4, tz: -83.2, rb: 0.4 },
+  { n: 3, nom: 'Gorge / tronçonnage 3 mm', type: 'gorge', w: 3, tx: 196.8, tz: -78.5, rb: 0.2 },
   { n: 4, nom: 'Filetage extérieur 60°', type: 'filetage', tx: 192.2, tz: -86 }
 ];
 // Paramétrage des outils : 4 postes fixes ; type d'arête, largeur de gorge et position de la pointe modifiables.
 // Limites : la plaquette doit sortir de la tourelle (tx) et rester devant sa face (tz).
 const TYPES = { ebauche: 'Ébauche extérieure 80° (CNMG)', finition: 'Finition extérieure 35° (VNMG)', gorge: 'Gorge / tronçonnage', filetage: 'Filetage extérieur 60°' };
-const LIMITES = { tx: [160, 220], tz: [-100, -60], w: [1, 6] };
+const LIMITES = { tx: [160, 220], tz: [-100, -60], w: [1, 6], rb: [0, 2.4], ux: [0, 1], uz: [0, 1] };
 // Contrôle un outil saisi : renvoie l'outil nettoyé, ou une chaîne (message d'erreur)
 function outilValide(o) {
   const n = +o.n, tx = +o.tx, tz = +o.tz, w = +o.w, nom = String(o.nom || '').trim().slice(0, 40);
@@ -1186,6 +1225,12 @@ function outilValide(o) {
   if (!(tz >= LIMITES.tz[0] && tz <= LIMITES.tz[1])) return `Position Z de la pointe : de ${LIMITES.tz[0]} à ${LIMITES.tz[1]} mm.`;
   const t = { n, nom: nom || TYPES[o.type], type: o.type, tx: +tx.toFixed(3), tz: +tz.toFixed(3) };
   if (o.type === 'gorge') { if (!(w >= LIMITES.w[0] && w <= LIMITES.w[1])) return `Largeur de gorge : de ${LIMITES.w[0]} à ${LIMITES.w[1]} mm.`; t.w = +w.toFixed(3); }
+  // Facultatifs : rayon de bec (sans objet pour l'outil à fileter), usure en X (au rayon) et en Z
+  const v = k => o[k] === undefined || o[k] === '' ? 0 : +o[k], rb = o.type === 'filetage' ? 0 : v('rb'), ux = v('ux'), uz = v('uz'), rbMax = o.type === 'gorge' ? Math.min(LIMITES.rb[1], t.w / 2) : LIMITES.rb[1];
+  if (!(rb >= 0 && rb <= rbMax)) return `Rayon de bec : de 0 à ${+rbMax.toFixed(3)} mm${o.type === 'gorge' ? ' (au plus la moitié de la largeur)' : ''}.`;
+  if (!(ux >= 0 && ux <= LIMITES.ux[1])) return `Usure en X : de 0 à ${LIMITES.ux[1]} mm (au rayon).`;
+  if (!(uz >= 0 && uz <= LIMITES.uz[1])) return `Usure en Z : de 0 à ${LIMITES.uz[1]} mm.`;
+  if (rb) t.rb = +rb.toFixed(3); if (ux) t.ux = +ux.toFixed(3); if (uz) t.uz = +uz.toFixed(3);
   return t;
 }
 // Contrôle la tourelle entière (sauvegarde) : un outil par poste, triés ; null si invalide
@@ -1197,10 +1242,11 @@ function tourelleValide(liste) {
 const JOG = [0, 2, 3.2, 5, 7.9, 12.6, 20, 32, 50, 79, 126, 200, 320, 500, 790, 1260];
 const OVR = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150];
 
-// Pointe de l'outil dans le repère de la pièce (moteur : X diamètre, Z0 sur la face finie, mors à Z = −l)
-const pointe = (p, t, b) => [p[0] + CONF.XR - t.tx, 0, p[2] + CONF.ZR + t.tz - b.l];
+// Pointe réelle de l'outil dans le repère de la pièce (moteur : X diamètre, Z0 sur la face finie, mors à Z = −l).
+// L'usure recule la pointe : ux l'éloigne de l'axe (au rayon), uz l'éloigne du mandrin.
+const pointe = (p, t, b) => [p[0] + CONF.XR - t.tx + 2 * (t.ux || 0), 0, p[2] + CONF.ZR + t.tz - b.l + (t.uz || 0)];
 // Position machine qui met la pointe au point q du repère pièce
-const machine = (q, t, b) => [q[0] - CONF.XR + t.tx, 0, q[2] - CONF.ZR - t.tz + b.l];
+const machine = (q, t, b) => [q[0] - CONF.XR + t.tx - 2 * (t.ux || 0), 0, q[2] - CONF.ZR - t.tz + b.l - (t.uz || 0)];
 // Correcteurs exacts : X = X machine quand la pointe est sur l'axe, Z = Z machine quand la pointe est sur la face Z0
 const reglageIdeal = (b, outils) => Object.fromEntries(outils.map(t => [t.n, [+(t.tx - CONF.XR).toFixed(3), +(b.l - CONF.ZR - t.tz).toFixed(3)]]));
 
@@ -1665,7 +1711,7 @@ const machAff = () => R.pos.map((p, k) => R.ref[k] ? p : p - R.zeroOn[k]);
 const base = () => R.virt || machAff();
 const absAff = () => { const o = offActif(), m = base(); return m.map((p, k) => p - o[k]); };
 const relAff = () => base().map((p, k) => p - R.rel[k]);
-const loc = (p, t = R.tool) => TOUR.pointe(p, t, D.brut);
+const loc = (p, t = R.tool) => TOUR.pointe(p, t, D.brut); // pointe réelle, usure comprise
 const enMarche = () => R.etat === 'marche' || R.etat === 'pause';
 const tcode = () => 'T' + String(R.tool.n).padStart(2, '0') + String(R.modal.d).padStart(2, '0');
 const tr = () => Math.round(Math.min(C.smax, CNC.rpm({ s: R.S, css: R.modal.css, smax: R.modal.smax }, Math.abs(loc(R.pos)[0]))) * R.sov / 100);
@@ -1819,7 +1865,7 @@ function manuel(k, d, rapide) { const e = refus(k, Math.sign(d)); if (e) return 
 const vJog = () => R.rapide ? C.rapide * RAP[R.rov] : TOUR.JOG[R.ovr];
 
 /* ---------- Cycle automatique ---------- */
-const opts = x => ({ machine: 'tour', profil: 'gsk', home: [0, 0, 0], pos: R.pos.slice(), outils: TUR.map(t => ({ n: t.n, type: t.type, w: t.w })), outil: R.tool.n, tofs, offInit: true, micron: D.micron, saut: R.bdt, etat: { ...R.modal, tool: R.tool.n, sdir: R.broche, s: R.S, cool: R.arros }, ...x });
+const opts = x => ({ machine: 'tour', profil: 'gsk', home: [0, 0, 0], pos: R.pos.slice(), outils: TUR.map(t => ({ n: t.n, type: t.type, w: t.w })), outil: R.tool.n, tofs, tnr: n => [+(ofs('g', n)[2] || 0), +(ofs('g', n)[3] || 0)], offInit: true, micron: D.micron, saut: R.bdt, etat: { ...R.modal, tool: R.tool.n, sdir: R.broche, s: R.S, cool: R.arros }, ...x });
 // Portes du carénage : ouvrir pendant le cycle provoque un arrêt d'avance ; CYCLE START refusé porte ouverte
 function porte(o) {
   R.porte = o; $('vPorte').setAttribute('aria-pressed', o); sale = true;
@@ -2255,8 +2301,8 @@ document.querySelectorAll('#vues button').forEach(b => b.dataset.keep = 1);
 
 /* ---------- Atelier ---------- */
 function brutNeuf() { piece = new CNC.Barre(D.brut); if (G) { scene(); } sale = true; }
-// Dernière case de matière en bout (la face réelle est au plus 0,1 mm au-delà)
-const faceZ = () => { for (let i = piece.n - 1; i >= 0; i--) if (piece.r[i] > piece.ri[i] + 1e-3) return piece.z0 + i * piece.res; return 0; };
+// Dernière case de matière en bout (la face réelle est au plus 0,1 mm au-delà) ; un téton de moins de Ø2 laissé par le bec ne compte pas
+const faceZ = () => { for (let i = piece.n - 1; i >= 0; i--) if (piece.r[i] > piece.ri[i] + 1e-3 && piece.r[i] > 1) return piece.z0 + i * piece.res; return 0; };
 function pageBrut() {
   const b = D.brut;
   $('o-brut').innerHTML = `<h2>Brut (barre ronde)</h2><div class="grille">${[['d', 'Diamètre', 10, 120], ['l', 'Longueur hors mors', 20, 200], ['sur', 'Surépaisseur en bout', 0, 5]].map(([k, l, a, z]) => `<label>${l} (mm)<input id="b-${k}" data-a="${a}" data-z="${z}" inputmode="decimal" value="${b[k]}"></label>`).join('')}</div>
@@ -2270,16 +2316,19 @@ const p2 = n => String(n).padStart(2, '0');
 function chargeOutils() { D.outils = TOUR.tourelleValide(D.outils) || copy(TUR0); TUR.splice(0, TUR.length, ...copy(D.outils)); R.tool = TUR.find(t => t.n === (R.tool && R.tool.n)) || TUR[0]; }
 function pageOutils(note = '') {
   const el = $('outils'); if (!el) return; const t = outEd && TUR.find(q => q.n === outEd), L = TOUR.LIMITES;
-  el.innerHTML = `<h2>Tourelle électrique 4 postes (côté opérateur)</h2><table id="tOut"><tr><th>Poste</th><th>Outil</th><th>Pointe X / Z</th><th></th></tr>${TUR.map(q => `<tr${outEd === q.n ? ' class="sel"' : ''}><td>T${p2(q.n)}</td><td>${esc(q.nom)}${q.type === 'gorge' ? ` <small>(${q.w} mm)</small>` : ''}<br><code>T${p2(q.n)}${p2(q.n)}</code></td><td>${q.tx} / ${q.tz}</td><td><button data-ed="${q.n}" data-keep="1" aria-label="Modifier l’outil du poste ${q.n}">Modifier</button></td></tr>`).join('')}</table>
+  el.innerHTML = `<h2>Tourelle électrique 4 postes (côté opérateur)</h2><table id="tOut"><tr><th>Poste</th><th>Outil</th><th>Pointe X / Z</th><th></th></tr>${TUR.map(q => `<tr${outEd === q.n ? ' class="sel"' : ''}><td>T${p2(q.n)}</td><td>${esc(q.nom)}${q.type === 'gorge' ? ` <small>(${q.w} mm)</small>` : ''}${q.rb ? ` <small>r${q.rb}</small>` : ''}${q.ux || q.uz ? ` <small class="use">usé${q.ux ? ' X' + q.ux : ''}${q.uz ? ' Z' + q.uz : ''}</small>` : ''}<br><code>T${p2(q.n)}${p2(q.n)}</code></td><td>${q.tx} / ${q.tz}</td><td><button data-ed="${q.n}" data-keep="1" aria-label="Modifier l’outil du poste ${q.n}">Modifier</button></td></tr>`).join('')}</table>
   <p class="rang" style="margin-top:8px"><button id="outOrig" data-keep="1">Remettre les outils d’origine</button></p>
   ${t ? `<div class="cadre" id="outForm"><h3 style="margin-top:0">Modifier l’outil du poste ${t.n}</h3><div class="grille">
   <label style="grid-column:1/-1">Type<select id="o-type">${Object.entries(TOUR.TYPES).map(([k, l]) => `<option value="${k}"${k === t.type ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
   <label style="grid-column:1/-1">Désignation<input id="o-nom" maxlength="40" value="${esc(t.nom)}" placeholder="(automatique)"></label>
   <label>Pointe X (Ø, mm)<input id="o-tx" inputmode="decimal" value="${t.tx}"></label>
   <label>Pointe Z (mm)<input id="o-tz" inputmode="decimal" value="${t.tz}"></label>
-  <label>Largeur gorge (mm)<input id="o-w" inputmode="decimal" value="${t.w || 3}"></label></div>
+  <label>Largeur gorge (mm)<input id="o-w" inputmode="decimal" value="${t.w || 3}"></label>
+  <label>Rayon de bec (mm)<input id="o-rb" inputmode="decimal" value="${t.rb || 0}"></label>
+  <label>Usure en X (mm, au rayon)<input id="o-ux" inputmode="decimal" value="${t.ux || 0}"></label>
+  <label>Usure en Z (mm)<input id="o-uz" inputmode="decimal" value="${t.uz || 0}"></label></div>
   <p class="rang" style="margin-top:10px"><button id="outOk" data-keep="1">Enregistrer</button><button id="outAnn" data-keep="1">Annuler</button></p>
-  <p><small>Pointe X : deux fois la distance du centre de la tourelle à la pointe (en diamètre, de ${L.tx[0]} à ${L.tx[1]}). Pointe Z : décalage de la pointe vers le mandrin (de ${L.tz[0]} à ${L.tz[1]}). Largeur : outil à gorge seulement (de ${L.w[0]} à ${L.w[1]}).</small></p></div>` : ''}
+  <p><small>Pointe X : deux fois la distance du centre de la tourelle à la pointe (en diamètre, de ${L.tx[0]} à ${L.tx[1]}). Pointe Z : décalage de la pointe vers le mandrin (de ${L.tz[0]} à ${L.tz[1]}). Largeur : outil à gorge seulement (de ${L.w[0]} à ${L.w[1]}). Rayon de bec : 0,4 ou 0,8 mm pour les plaquettes courantes, sans objet pour l’outil à fileter ; reportez-le dans la colonne R du correcteur (T = 3 pour un outil extérieur) pour que G41/G42 le compense. Usure : la pointe recule, les diamètres sortent trop gros et les faces trop longues jusqu’à la correction d’usure (OFFSET → F2 WEAR).</small></p></div>` : ''}
   <p id="outMsg" role="status">${esc(note)}</p>
   <p><small>T0101 : poste 1 avec le correcteur 01. Chaque outil dépasse différemment de la tourelle : on mesure un correcteur X et Z par outil (écran OFT). Après avoir changé la position d’une pointe, refaites son correcteur. Avec la tourelle devant l’axe, +X va vers l’opérateur ; les programmes s’écrivent comme sur un tour à tourelle arrière.</small></p>`;
 }
@@ -2292,11 +2341,11 @@ function clicOutils(b) {
   if (enMarche()) { dit('Arrêtez le cycle (RESET) avant de modifier les outils.'); return true; }
   if (b.id === 'outOrig') { if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = 'Confirmer : outils d’origine ?'; setTimeout(() => { if (b.isConnected) { delete b.dataset.ok; b.textContent = 'Remettre les outils d’origine'; } }, 4000); return true; }
     TUR.splice(0, TUR.length, ...copy(TUR0)); outilsChanges('Outils d’origine remis sur la tourelle.'); return true; }
-  const val = k => $('o-' + k).value, t = TOUR.outilValide({ n: outEd, nom: val('nom'), type: val('type'), tx: nb(val('tx')), tz: nb(val('tz')), w: nb(val('w')) });
+  const val = k => $('o-' + k).value, t = TOUR.outilValide({ n: outEd, nom: val('nom'), type: val('type'), tx: nb(val('tx')), tz: nb(val('tz')), w: nb(val('w')), rb: nb(val('rb')) || 0, ux: nb(val('ux')) || 0, uz: nb(val('uz')) || 0 });
   if (typeof t === 'string') { dit(t); return true; }
   const i = TUR.findIndex(q => q.n === t.n), avant = TUR[i]; TUR[i] = t;
   if (val('nom').trim() === avant.nom && avant.w && t.w && avant.w !== t.w) t.nom = t.nom.replace(avant.w + ' mm', t.w + ' mm'); // désignation non retouchée : suit la largeur
-  outilsChanges(avant.tx !== t.tx || avant.tz !== t.tz ? `Poste ${t.n} enregistré. Refaites le correcteur ${p2(t.n)} (X et Z).` : `Poste ${t.n} enregistré.`); return true;
+  outilsChanges((avant.tx !== t.tx || avant.tz !== t.tz || (avant.rb || 0) !== (t.rb || 0) ? `Poste ${t.n} enregistré. Refaites le correcteur ${p2(t.n)} (X, Z${(avant.rb || 0) !== (t.rb || 0) ? ' et R' : ''}).` : `Poste ${t.n} enregistré.`) + ((avant.ux || 0) !== (t.ux || 0) || (avant.uz || 0) !== (t.uz || 0) ? ' Usure modifiée : mesurez la pièce et corrigez avec OFFSET → F2 WEAR.' : '')); return true;
 }
 function pageAide() {
   $('o-aide').innerHTML = `<h2>Pupitre et écran</h2><dl style="display:grid;grid-template-columns:minmax(90px,auto) 1fr;gap:6px 12px">${[
@@ -2316,6 +2365,7 @@ function pageAide() {
     ['T. CHANGE', 'Tourne la tourelle au poste suivant et prend le correcteur du même numéro (broche arrêtée). Le numéro s’affiche sur GEAR/TOOL NO.'],
     ['Boutons du bas', 'Arrêt d’urgence, puis rouge / vert : arrêt et mise sous tension de la commande ; rouge / vert suivants : groupe hydraulique. Rôles supposés d’après la photo (boutons sans inscription).'],
     ['POSITION', 'F1 ABSOLUTE (X Z), F2 RELATIVE (U W, remise à zéro par U puis DATA INPUT), F3 ALL. Un nouvel appui sur POSITION passe aussi à la suivante.'],
+    ['Rayon de bec', 'Sans correction, un bec arrondi suit bien les diamètres et les faces, mais creuse ou laisse de la matière sur les cônes, chanfreins et rayons. G42 (outil extérieur, vers le mandrin) ou G41 corrige le trajet avec le rayon R et le code de pointe T du correcteur (T3 : outil extérieur). Annulez par G40 sur un dégagement. Dressez jusqu’à X−2 × R sous l’axe pour ne pas laisser de téton.'],
     ['OFFSET', 'Correcteurs : F1 GEOM, F2 WEAR. Passe d’essai : dressez la face, sans bouger Z tapez Z0 puis INPUT ; chariotez un diamètre, sans bouger X mesurez-le (bouton « Mesure » sous la vue) et tapez X49.32 puis DATA INPUT. U et W ajoutent une valeur (usure).'],
     ['ALARM, SETTING', 'ALARM : alarmes, historique et avertissements. SETTING : PROGRAM SWITCH (protection des programmes) et point décimal.'],
     ['PARAMETER, DIAGNOSIS, GRAPH', 'Paramètres principaux (lecture), entrées et sorties (capteurs de tourelle, arrêt d’urgence…), et dessin du trajet en ZX. PLC, DATA OUTPUT et CHANGE : non simulés.'],
@@ -2340,7 +2390,7 @@ $('atelier').addEventListener('click', e => { const b = e.target.closest('button
   if (b.dataset.o) { document.querySelectorAll('.onglets button').forEach(x => x.setAttribute('aria-selected', x === b)); ['guide', 'brut', 'aide'].forEach(o => $('o-' + o).hidden = o !== b.dataset.o); return; }
   if (clicOutils(b)) return;
   if (b.id === 'neuf') { if (enMarche()) return; brutNeuf(); msg('Barre neuve en place.'); }
-  if (b.id === 'auto') { const r = TOUR.reglageIdeal(D.brut, TUR); for (const t of TUR) { D.ofs.g[t.n] = [r[t.n][0], r[t.n][1], 0.4, 3]; D.ofs.w[t.n] = [0, 0]; } garde(); prevoir(); msg('Correcteurs 001 à 004 réglés.'); tout(); }
+  if (b.id === 'auto') { const r = TOUR.reglageIdeal(D.brut, TUR); for (const t of TUR) { D.ofs.g[t.n] = [r[t.n][0], r[t.n][1], t.rb || 0, t.type === 'filetage' ? 0 : 3]; D.ofs.w[t.n] = [0, 0]; } garde(); prevoir(); msg('Correcteurs 001 à 004 réglés.'); tout(); }
   if (b.id === 'usine') { if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = 'Confirmer : tout effacer ?'; setTimeout(() => { if (b.isConnected) { delete b.dataset.ok; b.textContent = 'Réinitialiser tout'; } }, 4000); return; } localStorage.removeItem(CLE); D = defaut(); outEd = 0; chargeOutils(); meshTourelle(); R.pos = D.pos.slice(); R.tool = TUR[0]; R.tAng = 0; R.on = false; R.ref = [false, true, false]; progOuvert(D.cur); brutNeuf(); pageBrut(); tout(); } });
 $('o-brut').addEventListener('change', e => { const i = e.target, v = nb(i.value); if (!i.id || !i.id.startsWith('b-')) return; if (enMarche()) { pageBrut(); return; } if (!(v >= +i.dataset.a && v <= +i.dataset.z)) { pageBrut(); return msg(`Brut : entre ${i.dataset.a} et ${i.dataset.z} mm.`); } D.brut[i.id.slice(2)] = v; garde(); brutNeuf(); prevoir(); tout(); });
 

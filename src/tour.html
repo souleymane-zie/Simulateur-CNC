@@ -94,9 +94,9 @@ small{font-size:14px;color:var(--doux)}
 .onglets{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px}.onglets button{background:#dedbd2}.onglets button[aria-selected=true]{background:#16202a;color:#fff}
 #guide ol{padding-left:22px;margin:0}#guide li{margin:0 0 12px}#guide li.ok{color:#0d6b33}#guide li.ok::marker{content:"✓  ";font-weight:700}
 #guide li p{margin:2px 0}code{font-family:var(--mono);font-size:14px;background:#e4e1d8;padding:0 4px;border-radius:3px}
-.grille{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.grille label{display:grid;gap:2px}.grille input{width:100%;min-height:44px;border:1px solid #8b949c;border-radius:4px;padding:4px 8px}
+.grille{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:end}.grille label{display:grid;gap:2px}.grille input{width:100%;min-height:44px;border:1px solid #8b949c;border-radius:4px;padding:4px 8px}
 #tOut{border-collapse:collapse;width:100%}#tOut td,#tOut th{padding:4px 6px;text-align:left;border-bottom:1px solid #ddd}#tOut tr.sel td{background:#fff3c4}#tOut button{min-height:36px;padding:2px 8px}
-.grille select{width:100%;min-height:44px;border:1px solid #8b949c;border-radius:4px;padding:4px 8px;background:#fff}#outMsg{color:#7a4300;min-height:1em}
+.grille select{width:100%;min-height:44px;border:1px solid #8b949c;border-radius:4px;padding:4px 8px;background:#fff}#outMsg{color:#7a4300;min-height:1em}small.use{color:#a33a00}
 .avert{font-size:14px;color:var(--doux);margin-top:16px}
 </style></head><body>
 <header><h1>Simulateur de tour · commande type GSK 980TDc</h1><a href="vmc.html">Centre d’usinage VMC-850 →</a><a href="index.html">Accueil</a></header>
@@ -170,7 +170,7 @@ const machAff = () => R.pos.map((p, k) => R.ref[k] ? p : p - R.zeroOn[k]);
 const base = () => R.virt || machAff();
 const absAff = () => { const o = offActif(), m = base(); return m.map((p, k) => p - o[k]); };
 const relAff = () => base().map((p, k) => p - R.rel[k]);
-const loc = (p, t = R.tool) => TOUR.pointe(p, t, D.brut);
+const loc = (p, t = R.tool) => TOUR.pointe(p, t, D.brut); // pointe réelle, usure comprise
 const enMarche = () => R.etat === 'marche' || R.etat === 'pause';
 const tcode = () => 'T' + String(R.tool.n).padStart(2, '0') + String(R.modal.d).padStart(2, '0');
 const tr = () => Math.round(Math.min(C.smax, CNC.rpm({ s: R.S, css: R.modal.css, smax: R.modal.smax }, Math.abs(loc(R.pos)[0]))) * R.sov / 100);
@@ -324,7 +324,7 @@ function manuel(k, d, rapide) { const e = refus(k, Math.sign(d)); if (e) return 
 const vJog = () => R.rapide ? C.rapide * RAP[R.rov] : TOUR.JOG[R.ovr];
 
 /* ---------- Cycle automatique ---------- */
-const opts = x => ({ machine: 'tour', profil: 'gsk', home: [0, 0, 0], pos: R.pos.slice(), outils: TUR.map(t => ({ n: t.n, type: t.type, w: t.w })), outil: R.tool.n, tofs, offInit: true, micron: D.micron, saut: R.bdt, etat: { ...R.modal, tool: R.tool.n, sdir: R.broche, s: R.S, cool: R.arros }, ...x });
+const opts = x => ({ machine: 'tour', profil: 'gsk', home: [0, 0, 0], pos: R.pos.slice(), outils: TUR.map(t => ({ n: t.n, type: t.type, w: t.w })), outil: R.tool.n, tofs, tnr: n => [+(ofs('g', n)[2] || 0), +(ofs('g', n)[3] || 0)], offInit: true, micron: D.micron, saut: R.bdt, etat: { ...R.modal, tool: R.tool.n, sdir: R.broche, s: R.S, cool: R.arros }, ...x });
 // Portes du carénage : ouvrir pendant le cycle provoque un arrêt d'avance ; CYCLE START refusé porte ouverte
 function porte(o) {
   R.porte = o; $('vPorte').setAttribute('aria-pressed', o); sale = true;
@@ -760,8 +760,8 @@ document.querySelectorAll('#vues button').forEach(b => b.dataset.keep = 1);
 
 /* ---------- Atelier ---------- */
 function brutNeuf() { piece = new CNC.Barre(D.brut); if (G) { scene(); } sale = true; }
-// Dernière case de matière en bout (la face réelle est au plus 0,1 mm au-delà)
-const faceZ = () => { for (let i = piece.n - 1; i >= 0; i--) if (piece.r[i] > piece.ri[i] + 1e-3) return piece.z0 + i * piece.res; return 0; };
+// Dernière case de matière en bout (la face réelle est au plus 0,1 mm au-delà) ; un téton de moins de Ø2 laissé par le bec ne compte pas
+const faceZ = () => { for (let i = piece.n - 1; i >= 0; i--) if (piece.r[i] > piece.ri[i] + 1e-3 && piece.r[i] > 1) return piece.z0 + i * piece.res; return 0; };
 function pageBrut() {
   const b = D.brut;
   $('o-brut').innerHTML = `<h2>Brut (barre ronde)</h2><div class="grille">${[['d', 'Diamètre', 10, 120], ['l', 'Longueur hors mors', 20, 200], ['sur', 'Surépaisseur en bout', 0, 5]].map(([k, l, a, z]) => `<label>${l} (mm)<input id="b-${k}" data-a="${a}" data-z="${z}" inputmode="decimal" value="${b[k]}"></label>`).join('')}</div>
@@ -775,16 +775,19 @@ const p2 = n => String(n).padStart(2, '0');
 function chargeOutils() { D.outils = TOUR.tourelleValide(D.outils) || copy(TUR0); TUR.splice(0, TUR.length, ...copy(D.outils)); R.tool = TUR.find(t => t.n === (R.tool && R.tool.n)) || TUR[0]; }
 function pageOutils(note = '') {
   const el = $('outils'); if (!el) return; const t = outEd && TUR.find(q => q.n === outEd), L = TOUR.LIMITES;
-  el.innerHTML = `<h2>Tourelle électrique 4 postes (côté opérateur)</h2><table id="tOut"><tr><th>Poste</th><th>Outil</th><th>Pointe X / Z</th><th></th></tr>${TUR.map(q => `<tr${outEd === q.n ? ' class="sel"' : ''}><td>T${p2(q.n)}</td><td>${esc(q.nom)}${q.type === 'gorge' ? ` <small>(${q.w} mm)</small>` : ''}<br><code>T${p2(q.n)}${p2(q.n)}</code></td><td>${q.tx} / ${q.tz}</td><td><button data-ed="${q.n}" data-keep="1" aria-label="Modifier l’outil du poste ${q.n}">Modifier</button></td></tr>`).join('')}</table>
+  el.innerHTML = `<h2>Tourelle électrique 4 postes (côté opérateur)</h2><table id="tOut"><tr><th>Poste</th><th>Outil</th><th>Pointe X / Z</th><th></th></tr>${TUR.map(q => `<tr${outEd === q.n ? ' class="sel"' : ''}><td>T${p2(q.n)}</td><td>${esc(q.nom)}${q.type === 'gorge' ? ` <small>(${q.w} mm)</small>` : ''}${q.rb ? ` <small>r${q.rb}</small>` : ''}${q.ux || q.uz ? ` <small class="use">usé${q.ux ? ' X' + q.ux : ''}${q.uz ? ' Z' + q.uz : ''}</small>` : ''}<br><code>T${p2(q.n)}${p2(q.n)}</code></td><td>${q.tx} / ${q.tz}</td><td><button data-ed="${q.n}" data-keep="1" aria-label="Modifier l’outil du poste ${q.n}">Modifier</button></td></tr>`).join('')}</table>
   <p class="rang" style="margin-top:8px"><button id="outOrig" data-keep="1">Remettre les outils d’origine</button></p>
   ${t ? `<div class="cadre" id="outForm"><h3 style="margin-top:0">Modifier l’outil du poste ${t.n}</h3><div class="grille">
   <label style="grid-column:1/-1">Type<select id="o-type">${Object.entries(TOUR.TYPES).map(([k, l]) => `<option value="${k}"${k === t.type ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
   <label style="grid-column:1/-1">Désignation<input id="o-nom" maxlength="40" value="${esc(t.nom)}" placeholder="(automatique)"></label>
   <label>Pointe X (Ø, mm)<input id="o-tx" inputmode="decimal" value="${t.tx}"></label>
   <label>Pointe Z (mm)<input id="o-tz" inputmode="decimal" value="${t.tz}"></label>
-  <label>Largeur gorge (mm)<input id="o-w" inputmode="decimal" value="${t.w || 3}"></label></div>
+  <label>Largeur gorge (mm)<input id="o-w" inputmode="decimal" value="${t.w || 3}"></label>
+  <label>Rayon de bec (mm)<input id="o-rb" inputmode="decimal" value="${t.rb || 0}"></label>
+  <label>Usure en X (mm, au rayon)<input id="o-ux" inputmode="decimal" value="${t.ux || 0}"></label>
+  <label>Usure en Z (mm)<input id="o-uz" inputmode="decimal" value="${t.uz || 0}"></label></div>
   <p class="rang" style="margin-top:10px"><button id="outOk" data-keep="1">Enregistrer</button><button id="outAnn" data-keep="1">Annuler</button></p>
-  <p><small>Pointe X : deux fois la distance du centre de la tourelle à la pointe (en diamètre, de ${L.tx[0]} à ${L.tx[1]}). Pointe Z : décalage de la pointe vers le mandrin (de ${L.tz[0]} à ${L.tz[1]}). Largeur : outil à gorge seulement (de ${L.w[0]} à ${L.w[1]}).</small></p></div>` : ''}
+  <p><small>Pointe X : deux fois la distance du centre de la tourelle à la pointe (en diamètre, de ${L.tx[0]} à ${L.tx[1]}). Pointe Z : décalage de la pointe vers le mandrin (de ${L.tz[0]} à ${L.tz[1]}). Largeur : outil à gorge seulement (de ${L.w[0]} à ${L.w[1]}). Rayon de bec : 0,4 ou 0,8 mm pour les plaquettes courantes, sans objet pour l’outil à fileter ; reportez-le dans la colonne R du correcteur (T = 3 pour un outil extérieur) pour que G41/G42 le compense. Usure : la pointe recule, les diamètres sortent trop gros et les faces trop longues jusqu’à la correction d’usure (OFFSET → F2 WEAR).</small></p></div>` : ''}
   <p id="outMsg" role="status">${esc(note)}</p>
   <p><small>T0101 : poste 1 avec le correcteur 01. Chaque outil dépasse différemment de la tourelle : on mesure un correcteur X et Z par outil (écran OFT). Après avoir changé la position d’une pointe, refaites son correcteur. Avec la tourelle devant l’axe, +X va vers l’opérateur ; les programmes s’écrivent comme sur un tour à tourelle arrière.</small></p>`;
 }
@@ -797,11 +800,11 @@ function clicOutils(b) {
   if (enMarche()) { dit('Arrêtez le cycle (RESET) avant de modifier les outils.'); return true; }
   if (b.id === 'outOrig') { if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = 'Confirmer : outils d’origine ?'; setTimeout(() => { if (b.isConnected) { delete b.dataset.ok; b.textContent = 'Remettre les outils d’origine'; } }, 4000); return true; }
     TUR.splice(0, TUR.length, ...copy(TUR0)); outilsChanges('Outils d’origine remis sur la tourelle.'); return true; }
-  const val = k => $('o-' + k).value, t = TOUR.outilValide({ n: outEd, nom: val('nom'), type: val('type'), tx: nb(val('tx')), tz: nb(val('tz')), w: nb(val('w')) });
+  const val = k => $('o-' + k).value, t = TOUR.outilValide({ n: outEd, nom: val('nom'), type: val('type'), tx: nb(val('tx')), tz: nb(val('tz')), w: nb(val('w')), rb: nb(val('rb')) || 0, ux: nb(val('ux')) || 0, uz: nb(val('uz')) || 0 });
   if (typeof t === 'string') { dit(t); return true; }
   const i = TUR.findIndex(q => q.n === t.n), avant = TUR[i]; TUR[i] = t;
   if (val('nom').trim() === avant.nom && avant.w && t.w && avant.w !== t.w) t.nom = t.nom.replace(avant.w + ' mm', t.w + ' mm'); // désignation non retouchée : suit la largeur
-  outilsChanges(avant.tx !== t.tx || avant.tz !== t.tz ? `Poste ${t.n} enregistré. Refaites le correcteur ${p2(t.n)} (X et Z).` : `Poste ${t.n} enregistré.`); return true;
+  outilsChanges((avant.tx !== t.tx || avant.tz !== t.tz || (avant.rb || 0) !== (t.rb || 0) ? `Poste ${t.n} enregistré. Refaites le correcteur ${p2(t.n)} (X, Z${(avant.rb || 0) !== (t.rb || 0) ? ' et R' : ''}).` : `Poste ${t.n} enregistré.`) + ((avant.ux || 0) !== (t.ux || 0) || (avant.uz || 0) !== (t.uz || 0) ? ' Usure modifiée : mesurez la pièce et corrigez avec OFFSET → F2 WEAR.' : '')); return true;
 }
 function pageAide() {
   $('o-aide').innerHTML = `<h2>Pupitre et écran</h2><dl style="display:grid;grid-template-columns:minmax(90px,auto) 1fr;gap:6px 12px">${[
@@ -821,6 +824,7 @@ function pageAide() {
     ['T. CHANGE', 'Tourne la tourelle au poste suivant et prend le correcteur du même numéro (broche arrêtée). Le numéro s’affiche sur GEAR/TOOL NO.'],
     ['Boutons du bas', 'Arrêt d’urgence, puis rouge / vert : arrêt et mise sous tension de la commande ; rouge / vert suivants : groupe hydraulique. Rôles supposés d’après la photo (boutons sans inscription).'],
     ['POSITION', 'F1 ABSOLUTE (X Z), F2 RELATIVE (U W, remise à zéro par U puis DATA INPUT), F3 ALL. Un nouvel appui sur POSITION passe aussi à la suivante.'],
+    ['Rayon de bec', 'Sans correction, un bec arrondi suit bien les diamètres et les faces, mais creuse ou laisse de la matière sur les cônes, chanfreins et rayons. G42 (outil extérieur, vers le mandrin) ou G41 corrige le trajet avec le rayon R et le code de pointe T du correcteur (T3 : outil extérieur). Annulez par G40 sur un dégagement. Dressez jusqu’à X−2 × R sous l’axe pour ne pas laisser de téton.'],
     ['OFFSET', 'Correcteurs : F1 GEOM, F2 WEAR. Passe d’essai : dressez la face, sans bouger Z tapez Z0 puis INPUT ; chariotez un diamètre, sans bouger X mesurez-le (bouton « Mesure » sous la vue) et tapez X49.32 puis DATA INPUT. U et W ajoutent une valeur (usure).'],
     ['ALARM, SETTING', 'ALARM : alarmes, historique et avertissements. SETTING : PROGRAM SWITCH (protection des programmes) et point décimal.'],
     ['PARAMETER, DIAGNOSIS, GRAPH', 'Paramètres principaux (lecture), entrées et sorties (capteurs de tourelle, arrêt d’urgence…), et dessin du trajet en ZX. PLC, DATA OUTPUT et CHANGE : non simulés.'],
@@ -845,7 +849,7 @@ $('atelier').addEventListener('click', e => { const b = e.target.closest('button
   if (b.dataset.o) { document.querySelectorAll('.onglets button').forEach(x => x.setAttribute('aria-selected', x === b)); ['guide', 'brut', 'aide'].forEach(o => $('o-' + o).hidden = o !== b.dataset.o); return; }
   if (clicOutils(b)) return;
   if (b.id === 'neuf') { if (enMarche()) return; brutNeuf(); msg('Barre neuve en place.'); }
-  if (b.id === 'auto') { const r = TOUR.reglageIdeal(D.brut, TUR); for (const t of TUR) { D.ofs.g[t.n] = [r[t.n][0], r[t.n][1], 0.4, 3]; D.ofs.w[t.n] = [0, 0]; } garde(); prevoir(); msg('Correcteurs 001 à 004 réglés.'); tout(); }
+  if (b.id === 'auto') { const r = TOUR.reglageIdeal(D.brut, TUR); for (const t of TUR) { D.ofs.g[t.n] = [r[t.n][0], r[t.n][1], t.rb || 0, t.type === 'filetage' ? 0 : 3]; D.ofs.w[t.n] = [0, 0]; } garde(); prevoir(); msg('Correcteurs 001 à 004 réglés.'); tout(); }
   if (b.id === 'usine') { if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = 'Confirmer : tout effacer ?'; setTimeout(() => { if (b.isConnected) { delete b.dataset.ok; b.textContent = 'Réinitialiser tout'; } }, 4000); return; } localStorage.removeItem(CLE); D = defaut(); outEd = 0; chargeOutils(); meshTourelle(); R.pos = D.pos.slice(); R.tool = TUR[0]; R.tAng = 0; R.on = false; R.ref = [false, true, false]; progOuvert(D.cur); brutNeuf(); pageBrut(); tout(); } });
 $('o-brut').addEventListener('change', e => { const i = e.target, v = nb(i.value); if (!i.id || !i.id.startsWith('b-')) return; if (enMarche()) { pageBrut(); return; } if (!(v >= +i.dataset.a && v <= +i.dataset.z)) { pageBrut(); return msg(`Brut : entre ${i.dataset.a} et ${i.dataset.z} mm.`); } D.brut[i.id.slice(2)] = v; garde(); brutNeuf(); prevoir(); tout(); });
 
