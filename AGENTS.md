@@ -124,7 +124,9 @@ Conventions :
 - Géométrie imaginée d'après des machines courantes (VMC : socle, selle, capots, colonne, tête, porte-outil BT40, flexibles d'arrosage ; tour : socle, banc, poupée, mandrin et mors durs, contre-pointe, chariot, tourelle 4 postes avec plaquettes CNMG, VNMG, gorge, filetage), pas relevée sur les machines de l'utilisateur.
 - Copeaux (`RENDU.Copeaux`) : émis à la pointe quand la matière change (`piece.v`) et que la broche tourne, environ 150 par seconde ; ils tombent, rebondissent et restent posés (1000 au plus, effacés avec un nouveau brut). Au VMC, ils vivent dans le repère de la table (`solTable` suit le dessus de la pièce) ; au tour, ils tombent sur le banc ou le bac.
 - Jet d'arrosage (`RENDU.Jet`, quand `R.arros`) : gouttes translucides (matière 10, dessinées après les opaques) des deux flexibles de la tête (VMC) ou du flexible du chariot (tour) vers la pointe, éclaboussures au contact.
-- `__vmc.cam` / `__tour.cam` et `vue()` servent aux captures d'essai. Absent : carénage de la machine.
+- Carénage (`RENDU.carter`, `carterObjs`) : tôles en vue en coupe (une paroi vue de l'extérieur est masquée), façade avec deux portes coulissantes vitrées (matière 11, verre). Les tôles ne portent pas d'ombre. Boutons « Porte » (`R.porte`, animation `porteA`) et « Carter » (`voirCarter`) sous la vue ; la vue Machine recule quand le carénage est affiché.
+- Sécurité de porte (supposée, comme sur la plupart des machines récentes) : CYCLE START refusé porte ouverte ; ouvrir pendant le cycle fait un arrêt d'avance. Non vérifié dans les manuels ni sur les machines de l'utilisateur.
+- `__vmc.cam` / `__tour.cam` et `vue()` servent aux captures d'essai.
 
 ## Ajouter un code G
 

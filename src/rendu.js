@@ -5,7 +5,7 @@
 // Repère : Z vers le haut, l'opérateur regarde vers +Y.
 const RENDU = (() => {
 // Matières (numéro transmis au shader)
-const M = { PEINTURE: 0, FONTE: 1, ACIER: 2, CHROME: 3, CARBURE: 4, BRUT: 5, USINE: 6, CAOUTCHOUC: 7, SOL: 8, LUMIERE: 9, LIQUIDE: 10 };
+const M = { PEINTURE: 0, FONTE: 1, ACIER: 2, CHROME: 3, CARBURE: 4, BRUT: 5, USINE: 6, CAOUTCHOUC: 7, SOL: 8, LUMIERE: 9, LIQUIDE: 10, VERRE: 11 };
 const F = (k, s = M.PEINTURE) => ({ k, s });
 
 const VS = `#version 300 es
@@ -66,6 +66,7 @@ void main(){
  else if(id==8){ro=.42+.25*vn(w*.01);b*=.85+.3*vn(w*.004)*vn(w*.05);al=1.-smoothstep(sol.z*.45,sol.z,length(w.xy-sol.xy));}
  else if(id==9){em=1.;}
  else if(id==10){ro=.07;al=.75;}
+ else if(id==11){ro=.04;b=vec3(.01,.012,.014);}
  if(em>0.){o=vec4(pow(aces(b*3.*expo),vec3(1./2.2)),1.);return;}
  float nl=max(dot(n,ld),0.),nv=max(dot(n,e),1e-3);vec3 hv=normalize(ld+e);float nh=max(dot(n,hv),0.),vh=max(dot(e,hv),0.);
  float a2=ro*ro*ro*ro,dd=nh*nh*(a2-1.)+1.,D=a2/(PI*dd*dd),k=(ro+1.)*(ro+1.)/8.,G=nv/(nv*(1.-k)+k)*nl/(nl*(1.-k)+k);
@@ -75,6 +76,7 @@ void main(){
  col+=kd*b/PI*max(dot(n,normalize(vec3(.7,-.55,.3))),0.)*vec3(.55,.62,.75)*.9;
  col+=kd*b*mix(vec3(.05,.05,.055),vec3(.3,.32,.35),n.z*.5+.5)*ao;
  vec2 ab=brdf(nv,ro);col+=env(reflect(-e,n),ro)*(F0*ab.x+ab.y)*(.35+.65*s)*mix(1.,ao,.5);
+ if(id==11){float r=dot(col,vec3(.3,.5,.2));al=clamp(.1+.5*pow(1.-nv,5.)+r*.6,0.,.85);col/=max(al,.1);}
  o=vec4(pow(aces(col*expo),vec3(1./2.2)),al);}`;
 
 function compile(gl, vs, fs) {
@@ -264,5 +266,34 @@ class Jet {
   }
 }
 
-return { M, F, init, Maille, rotZ, rotX, envoie, libere, camera, image, Copeaux, Jet };
+/* ---------- Carénage ---------- */
+// Tôles du carénage (masquées quand on les regarde de l'extérieur : vue en coupe) et deux portes coulissantes vitrées.
+// o : { x, y, z : étendue [min, max] ; ouv : [xa, xb, za, zb] ouverture avant ; tole, bande, cadre : finitions }
+function carter(gl, o) {
+  const [x0, x1] = o.x, [y0, y1] = o.y, [z0, z1] = o.z, [xa, xb, za, zb] = o.ouv, e = 4, VITRE = F([.62, .72, .78], M.VERRE), POIGNEE = F([.15, .16, .18], M.FONTE);
+  const P = (a, b, f, n, c) => ({ o: envoie(gl, new Maille().boite(a, b, f, 2)), n, c });
+  const parois = [P([x0, y1 - e, z0], [x1, y1, z1], o.tole, [0, 1, 0], [0, y1, 0]), P([x0, y0, z0], [x0 + e, y1, z1], o.tole, [-1, 0, 0], [x0, 0, 0]),
+    P([x1 - e, y0, z0], [x1, y1, z1], o.tole, [1, 0, 0], [x1, 0, 0]), P([x0, y0, z1 - e], [x1, y1, z1], o.tole, [0, 0, 1], [0, 0, z1])];
+  const f = new Maille(); f.boite([x0, y0, z0], [x1, y0 + e, za], o.bande, 2).boite([x0, y0, zb], [x1, y0 + e, z1], o.tole, 2).boite([x0, y0, za], [xa, y0 + e, zb], o.tole, 2).boite([xb, y0, za], [x1, y0 + e, zb], o.tole, 2);
+  f.boite([x0, y0 - 35, zb], [x1, y0, zb + 30], o.bande, 4).boite([x0, y0 - 35, za - 30], [x1, y0, za], o.bande, 4);       // rails des portes
+  parois.push({ o: envoie(gl, f), toujours: true });
+  const w = (xb - xa) / 2 + 20, h = zb - za, portes = [];
+  for (const g of [-1, 1]) {
+    const c = new Maille(), v = new Maille(), b = 48, yy = [y0 - 30, y0 - 8];
+    c.boite([0, yy[0], za], [b, yy[1], zb], o.cadre, 3).boite([w - b, yy[0], za], [w, yy[1], zb], o.cadre, 3).boite([b, yy[0], za], [w - b, yy[1], za + b], o.cadre, 3).boite([b, yy[0], zb - b], [w - b, yy[1], zb], o.cadre, 3);
+    const xp = g < 0 ? w - b - 30 : b + 30; c.boite([xp - 9, yy[0] - 40, za + h * .38], [xp + 9, yy[0] - 22, za + h * .62], POIGNEE, 4).boite([xp - 7, yy[0] - 24, za + h * .38], [xp + 7, yy[0], za + h * .41], POIGNEE, 2).boite([xp - 7, yy[0] - 24, za + h * .59], [xp + 7, yy[0], za + h * .62], POIGNEE, 2);
+    v.boite([b - 2, yy[0] + 8, za + b - 2], [w - b + 2, yy[0] + 14, zb - b + 2], VITRE);
+    portes.push({ cadre: envoie(gl, c), verre: envoie(gl, v), x: g < 0 ? xa - 20 : xb - w + 20, dx: g * (w - 60) });
+  }
+  return { parois, portes, libere() { for (const q of parois) libere(gl, q.o); for (const q of portes) { libere(gl, q.cadre); libere(gl, q.verre); } } };
+}
+// Objets du carénage pour image() ; ouv : ouverture des portes de 0 à 1
+function carterObjs(c, eye, ouv) {
+  if (!c) return []; const r = [];
+  for (const q of c.parois) if (q.toujours || (eye[0] - q.c[0]) * q.n[0] + (eye[1] - q.c[1]) * q.n[1] + (eye[2] - q.c[2]) * q.n[2] < 0) r.push({ o: q.o, ombre: false });
+  for (const q of c.portes) { const T = [q.x + q.dx * ouv, 0, 0]; r.push({ o: q.cadre, T, ombre: false }, { o: q.verre, T, ombre: false, tr: true }); }
+  return r;
+}
+
+return { M, F, init, Maille, rotZ, rotX, envoie: (gl, m, l) => envoie(gl, m, l), libere, camera, image, Copeaux, Jet, carter, carterObjs };
 })();
