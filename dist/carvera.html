@@ -1,0 +1,1578 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Simulateur fraiseuse de bureau type Carvera – 4 axes</title>
+<meta name="claude:search" content="Simulateur en français d'une fraiseuse CNC de bureau de type Carvera avec changeur automatique de 6 outils, palpeur, mesure de longueur d'outil et module 4e axe rotatif A. On pilote la machine depuis un logiciel : prise d'origine, déplacements pas à pas, origine pièce, console G-code, programmes 3 axes et 4 axes, vue 3D de l'usinage.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=B612+Mono:wght@400;700&display=swap">
+<style>
+:root{color-scheme:light;--fond:#20252a;--panneau:#2c333a;--panneau2:#38414a;--encre:#15191d;--doux:#525a62;--clair:#eef1f3;--gris:#aab4bd;--accent:#3fb0e8;--vert:#2fbf6b;--rouge:#d23a2c;--jaune:#f2b91d;--mono:"B612 Mono",ui-monospace,Menlo,monospace}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:var(--fond);color:var(--encre);font:500 16px/1.35 "Barlow Semi Condensed","Arial Narrow",system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border:0;border-radius:6px;background:#fff;box-shadow:0 2px 0 #0005;padding:4px 10px;font-weight:600;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+button:active{transform:translateY(2px);box-shadow:none}button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--jaune);outline-offset:2px}[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+header{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:8px 12px;color:#fff;max-width:1600px;margin:auto}
+h1{font-size:20px;line-height:1.1;margin:0;flex:1 1 auto}header a{color:#ffe7a3;font-size:16px}
+main{display:grid;grid-template-columns:minmax(0,1fr);max-width:1600px;margin:auto}
+#vue{position:sticky;top:0;z-index:5;height:38vh;min-height:230px;background:linear-gradient(#46525c,#171c21)}
+#vue canvas{width:100%;height:100%;display:block;touch-action:none}
+#dro{position:absolute;left:8px;top:6px;color:#fff;font:400 13px/1.35 var(--mono);pointer-events:none;white-space:pre;text-shadow:0 1px 2px #000}
+#voyants{position:absolute;right:8px;top:6px;display:grid;gap:3px;justify-items:end;font:700 11px var(--mono);pointer-events:none}
+#voyants span{padding:1px 6px;border-radius:3px;background:#0008;color:#9aa4ad}#voyants .on{background:var(--vert);color:#06220f}#voyants .al{background:var(--rouge);color:#fff}#voyants .ct{background:var(--jaune);color:#211800}
+#vues{position:absolute;left:6px;right:6px;bottom:6px;display:flex;gap:4px;flex-wrap:wrap}
+#vues button{background:#ffffffd8;min-height:44px;padding:2px 8px;font-size:14px}#vues button[aria-pressed=true]{background:var(--jaune)}
+/* Logiciel de pilotage */
+#pilote{background:var(--panneau);color:var(--clair);padding:10px;display:grid;gap:10px}
+#etat{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#etat .badge{font:700 14px var(--mono);padding:6px 10px;border-radius:5px;background:#111;color:var(--gris)}
+#etat .badge.marche{background:var(--vert);color:#04210f}#etat .badge.alarme{background:var(--rouge);color:#fff}#etat .badge.pause{background:var(--jaune);color:#211800}
+#pilote button{background:var(--panneau2);color:var(--clair);box-shadow:0 2px 0 #0008}
+#pilote button.p{background:var(--accent);color:#04202e}#pilote button.r{background:var(--rouge);color:#fff}#pilote button.v{background:var(--vert);color:#04210f}
+#pilote button[aria-pressed=true]{background:var(--jaune);color:#211800}
+#pilote input,#pilote select,#pilote textarea{background:#14181c;color:var(--clair);border:1px solid #56616b;border-radius:5px;min-height:44px;padding:4px 8px}
+#msgBox{min-height:22px;color:#ffd98a;font-size:15px}
+.onglets{display:flex;flex-wrap:wrap;gap:4px}
+#pilote .onglets button[aria-selected=true]{background:var(--clair);color:var(--encre)}
+.rang{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0}
+.cadre{border:1px solid #4b555e;border-radius:8px;padding:8px;display:grid;gap:8px}
+.cadre h3{margin:0;font-size:16px;color:var(--gris);font-weight:600}
+#jog{display:grid;grid-template-columns:repeat(3,56px) 16px repeat(2,56px);grid-template-rows:repeat(3,52px);gap:6px;justify-content:start}
+#jog button{min-height:0;font-size:17px}
+#pas button{min-width:56px}
+#ligne{font:400 14px var(--mono);background:#14181c;border-radius:5px;padding:6px 8px;white-space:pre;overflow:hidden;text-overflow:ellipsis}
+#texte{width:100%;min-height:240px;font:400 14px/1.4 var(--mono);resize:vertical}
+#journal{font:400 13px/1.4 var(--mono);background:#14181c;border-radius:5px;padding:6px 8px;height:150px;overflow:auto;white-space:pre-wrap}
+#console{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+label.l{display:grid;gap:2px;font-size:15px;color:var(--gris)}
+.ovr{display:grid;grid-template-columns:auto minmax(0,1fr) 4.2em;gap:8px;align-items:center}.ovr input{min-height:0!important;padding:0!important}
+/* Atelier */
+#atelier{background:#f4f3ef;padding:12px 14px 30px}
+#atelier h2{font-size:20px;margin:4px 0 8px}#atelier h3{font-size:17px;margin:14px 0 4px}
+#atelier .onglets{margin-bottom:10px}#atelier .onglets button{background:#dedbd2}#atelier .onglets button[aria-selected=true]{background:#16202a;color:#fff}
+#guide ol{padding-left:22px;margin:0}#guide li{margin:0 0 12px}#guide li.ok{color:#0d6b33}#guide li.ok::marker{content:"✓  ";font-weight:700}#guide li p{margin:2px 0}
+code{font-family:var(--mono);font-size:14px;background:#e4e1d8;padding:0 4px;border-radius:3px}
+.grille{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:end}.grille label{display:grid;gap:2px}
+.grille input,.grille select{width:100%;min-height:44px;border:1px solid #8b949c;border-radius:4px;padding:4px 8px;background:#fff}
+#tOut{border-collapse:collapse;width:100%}#tOut td,#tOut th{padding:4px 6px;text-align:left;border-bottom:1px solid #ddd}#tOut tr.sel td{background:#fff3c4}#tOut button{min-height:36px;padding:2px 8px}
+#atelier .cadre{border-color:#b5b1a4;background:#efede6}
+#outMsg{color:#7a4300;min-height:1em}small{font-size:14px;color:var(--doux)}small.use{color:#a33a00}
+.avert{font-size:14px;color:var(--doux);margin-top:16px}
+@media(min-width:1000px){main{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-areas:"vue pi" "at at"}#vue{grid-area:vue;position:relative;height:auto;min-height:560px}#pilote{grid-area:pi}#atelier{grid-area:at}}
+</style></head><body>
+<header><h1>Fraiseuse de bureau type Carvera · module 4 axes</h1><a href="vmc.html">VMC‑850</a><a href="tour.html">Tour GSK</a><a href="index.html">Accueil</a></header>
+<main>
+<section id="vue" aria-label="Vue de la machine"><canvas id="gl" aria-label="Fraiseuse de bureau en 3D"></canvas><div id="dro"></div><div id="voyants"></div>
+<div id="vues"><button data-c="machine">Machine</button><button data-c="piece">Pièce</button><button data-c="outil">Outil</button><button id="vTraj" aria-pressed="true">Trajet</button><button id="vCapot" aria-pressed="false" aria-label="Ouvrir ou fermer le capot">Capot</button><button id="vVit" title="Vitesse de simulation">×1</button><button id="vSon" aria-pressed="true" aria-label="Effets sonores">Son</button></div></section>
+
+<section id="pilote" aria-label="Logiciel de pilotage">
+<div id="etat"><span class="badge" id="bEtat">HORS TENSION</span><button id="bOn" class="v">Mettre sous tension</button><button id="bHome" class="p">Origine machine</button><button id="bPause">Pause</button><button id="bStop" class="r">Arrêt</button><button id="bDebloque">Débloquer</button></div>
+<div id="msgBox" role="status"></div>
+<div id="ligne">—</div>
+<div class="onglets" role="tablist"><button data-p="cmd" aria-selected="true">Commande</button><button data-p="prog">Programme</button><button data-p="cons">Console G-code</button></div>
+
+<div id="p-cmd" class="pp">
+ <div class="cadre"><h3>Déplacements pas à pas</h3>
+  <div id="jog">
+   <span></span><button data-j="1,1">Y+</button><span></span><span></span><button data-j="2,1">Z+</button><button data-j="3,1" class="a4">A+</button>
+   <button data-j="0,-1">X−</button><span></span><button data-j="0,1">X+</button><span></span><span></span><span></span>
+   <span></span><button data-j="1,-1">Y−</button><span></span><span></span><button data-j="2,-1">Z−</button><button data-j="3,-1" class="a4">A−</button>
+  </div>
+  <div class="rang" id="pas" role="group" aria-label="Pas de déplacement"><span>Pas :</span><button data-s="0.01">0,01</button><button data-s="0.1">0,1</button><button data-s="1" aria-pressed="true">1</button><button data-s="10">10 mm</button><span class="a4">A :</span><button data-a="1" class="a4">1°</button><button data-a="15" class="a4" aria-pressed="true">15°</button><button data-a="90" class="a4">90°</button></div>
+ </div>
+ <div class="cadre"><h3>Origine pièce (G54)</h3>
+  <div class="rang"><select id="oAxe" aria-label="Axe"><option>X</option><option>Y</option><option>Z</option><option class="a4">A</option></select><input id="oVal" inputmode="decimal" value="0" size="6" aria-label="Valeur à cette position"><button id="oSet" class="p">Définir ici</button><button id="oAller">Aller à l’origine</button></div>
+  <small style="color:var(--gris)">« Définir ici » : la position actuelle de la pointe devient la valeur tapée. Avec le palpeur Ø2 contre la face gauche, tapez −1 pour X.</small>
+ </div>
+ <div class="cadre"><h3>Broche et outils</h3>
+  <div class="rang"><label class="l">Vitesse S (tr/min)<input id="sVal" inputmode="numeric" value="10000" size="6"></label><button id="sMarche">Broche marche</button><button id="sArret">Broche arrêt</button></div>
+  <div class="rang"><select id="tSel" aria-label="Outil"></select><button id="tChg" class="p">Changer d’outil (M6)</button><button id="tMes">Mesurer la longueur (M491)</button></div>
+ </div>
+</div>
+
+<div id="p-prog" class="pp" hidden>
+ <div class="rang"><select id="fSel" aria-label="Fichier"></select><button id="fNouveau">Nouveau</button><button id="fSuppr">Supprimer</button><button id="fVerif">Vérifier</button></div>
+ <textarea id="texte" spellcheck="false" aria-label="Programme G-code"></textarea>
+ <div class="rang"><button id="fLancer" class="v">Lancer le programme</button><button id="fSbk" aria-pressed="false">Bloc à bloc</button><button id="fSuite" hidden>Bloc suivant</button></div>
+ <div class="ovr"><label for="ovF">Avance</label><input type="range" id="ovF" min="10" max="200" step="10" value="100"><span id="ovFv">100 %</span></div>
+ <div class="ovr"><label for="ovS">Broche</label><input type="range" id="ovS" min="50" max="150" step="10" value="100"><span id="ovSv">100 %</span></div>
+</div>
+
+<div id="p-cons" class="pp" hidden>
+ <div id="journal" aria-live="polite"></div>
+ <form id="console"><input id="cIn" autocomplete="off" autocapitalize="characters" placeholder="ex. G0 X10 Y10 ou M6 T2" aria-label="Commande G-code"><button class="p">Envoyer</button></form>
+</div>
+</section>
+
+<section id="atelier" aria-label="Atelier">
+<div class="onglets" role="tablist"><button data-o="guide" aria-selected="true">Guide pas à pas</button><button data-o="brut">Montage et outils</button><button data-o="aide">Aide</button></div>
+<div id="o-guide"><h2>Mettre en route et usiner en 3 puis 4 axes</h2><div id="guide"></div></div>
+<div id="o-brut" hidden></div>
+<div id="o-aide" hidden></div>
+<p class="avert">Outil d’apprentissage indépendant, sans lien avec Makera. Seules les caractéristiques générales viennent de la fiche du constructeur (zone de travail 360 × 240 × 140 mm, broche de 1 000 à 15 000 tr/min, changeur de 6 outils, palpeur sans fil, module 4e axe Ø92 × 240 mm). Logiciel, sens des axes, positions et messages sont imaginés : suivez le manuel de la machine, fermez le capot et faites toujours un essai à vide.</p>
+</section>
+</main>
+<script>
+// Moteur : interprète le G-code et enlève la matière. Aucune dépendance au navigateur.
+const CNC = (() => {
+const RAD = Math.PI / 180, EPS = 1e-6;
+class Alarm extends Error { constructor(no, msg, line) { super(msg); this.no = no; this.line = line; } }
+const HOME = { tour: [200, 0, 120], fraise: [150, 110, 100], coupe: [0, 0, 3] };
+const RAPID = { tour: 8000, fraise: 12000, coupe: 12000 };
+
+/* ---------- Expressions Macro B ---------- */
+function expr(src, vars, line) {
+  let i = 0;
+  const bad = () => { throw new Alarm('PS0114', 'Expression macro incorrecte', line); };
+  const eat = s => src.startsWith(s, i) && (i += s.length, true);
+  function prim() {
+    if (eat('-')) return -prim();
+    if (eat('+')) return prim();
+    if (eat('[')) { const v = or(); if (!eat(']')) throw new Alarm('PS0118', 'Crochets non équilibrés', line); return v; }
+    if (eat('#')) { const n = src[i] === '[' ? prim() : num(); return vars.get(n); }
+    const f = /^(ASIN|ACOS|ATAN|SIN|COS|TAN|SQRT|ABS|ROUND|FIX|FUP|LN|EXP)/.exec(src.slice(i));
+    if (f) {
+      i += f[0].length; if (src[i] !== '[') bad();
+      const v = prim();
+      switch (f[0]) {
+        case 'SIN': return Math.sin(v * RAD); case 'COS': return Math.cos(v * RAD); case 'TAN': return Math.tan(v * RAD);
+        case 'ASIN': return Math.asin(v) / RAD; case 'ACOS': return Math.acos(v) / RAD;
+        case 'ATAN': if (eat('/')) { let a = Math.atan2(v, prim()) / RAD; return a < 0 ? a + 360 : a; } return Math.atan(v) / RAD;
+        case 'SQRT': if (v < 0) throw new Alarm('PS0119', 'Racine d’un nombre négatif', line); return Math.sqrt(v);
+        case 'ABS': return Math.abs(v); case 'ROUND': return Math.round(v);
+        case 'FIX': return Math.trunc(v); case 'FUP': return Math.sign(v) * Math.ceil(Math.abs(v));
+        case 'LN': return Math.log(v); case 'EXP': return Math.exp(v);
+      }
+    }
+    return num();
+  }
+  function num() { const m = /^(\d+\.?\d*|\.\d+)/.exec(src.slice(i)); if (!m) bad(); i += m[0].length; return +m[0]; }
+  function mul() {
+    let a = prim();
+    for (;;) {
+      if (eat('*')) a *= prim();
+      else if (eat('/')) { const b = prim(); if (!b) throw new Alarm('PS0112', 'Division par zéro', line); a /= b; }
+      else if (eat('AND')) a = a & prim(); else if (eat('MOD')) a %= prim(); else return a;
+    }
+  }
+  function add() { let a = mul(); for (;;) { if (eat('+')) a += mul(); else if (eat('-')) a -= mul(); else if (eat('XOR')) a ^= mul(); else if (eat('OR')) a |= mul(); else return a; } }
+  function or() {
+    const a = add(), e = 1e-9;
+    if (eat('EQ')) return +(Math.abs(a - add()) < e); if (eat('NE')) return +(Math.abs(a - add()) >= e);
+    if (eat('GT')) return +(a > add() + e); if (eat('GE')) return +(a >= add() - e);
+    if (eat('LT')) return +(a < add() - e); if (eat('LE')) return +(a <= add() + e);
+    return a;
+  }
+  return { one: () => { const v = prim(); return [v, i]; }, all: () => { const v = or(); if (i < src.length) bad(); return v; } };
+}
+
+/* ---------- Arc : renvoie des points [u,v,w 0..1] ---------- */
+function arc(u0, v0, u1, v1, cw, c, line) {
+  let cu, cv, r;
+  const d = Math.hypot(u1 - u0, v1 - v0);
+  if (c.r !== undefined) {
+    r = Math.abs(c.r);
+    if (d < EPS) throw new Alarm('PS0022', 'Arc avec R : point de départ et d’arrivée identiques', line);
+    if (d > 2 * r + 0.02) throw new Alarm('PS0020', 'Rayon trop petit pour atteindre le point final', line);
+    const h = Math.sqrt(Math.max(0, r * r - d * d / 4)) * ((cw ? 1 : -1) * (c.r < 0 ? -1 : 1));
+    cu = (u0 + u1) / 2 + h * (v1 - v0) / d; cv = (v0 + v1) / 2 - h * (u1 - u0) / d;
+  } else {
+    cu = u0 + (c.i || 0); cv = v0 + (c.j || 0); r = Math.hypot(u0 - cu, v0 - cv);
+    if (r < EPS) throw new Alarm('PS0022', 'Arc sans rayon ni centre', line);
+    if (Math.abs(Math.hypot(u1 - cu, v1 - cv) - r) > 0.03) throw new Alarm('PS0020', 'Le point final n’est pas sur l’arc (centre incohérent)', line);
+  }
+  const a0 = Math.atan2(v0 - cv, u0 - cu); let sw = Math.atan2(v1 - cv, u1 - cu) - a0;
+  if (cw) { while (sw > -1e-7) sw -= 2 * Math.PI; if (d < EPS) sw = -2 * Math.PI; }
+  else { while (sw < 1e-7) sw += 2 * Math.PI; if (d < EPS) sw = 2 * Math.PI; }
+  const n = Math.max(2, Math.ceil(Math.abs(sw) / Math.min(0.2, 2 * Math.acos(Math.max(0, 1 - 0.005 / Math.max(r, 0.01)))))), out = [];
+  for (let k = 1; k <= n; k++) out.push(k === n ? [u1, v1, 1] : [cu + r * Math.cos(a0 + sw * k / n), cv + r * Math.sin(a0 + sw * k / n), k / n]);
+  return out;
+}
+
+/* ---------- Interpréteur ---------- */
+// o : {machine, profil, outils, decal, pos, outil, broche, micron, saut}
+// Options du centre d'usinage : home (origine machine), hofs(n) / dofs(n) (registres H et D), offInit (décalage actif dès le départ)
+// Option du tour à correcteurs : tofs(n) renvoie [X, Z] du correcteur n (géométrie + usure), en coordonnées machine ;
+// tnr(n) renvoie [R, T] : rayon de bec et position de la pointe fictive, pour G41/G42 au tour
+// Fraiseuse de bureau : tlo(n, frais) longueur d'outil, appliquée sans G43 (frais : mesurée par un M6 du programme) ; axeA : 4e axe rotatif A (degrés, autour de X),
+// position de départ o.a ; les mouvements portent alors aa et ab (angle au début et à la fin)
+function interpret(text, o) {
+  const HM = o.home || HOME[o.machine], M = o.machine, lathe = M === 'tour', ev = [], warn = [], warned = new Set();
+  const raw = text.split(/\r?\n/);
+  const L = raw.map(s => s.toUpperCase().replace(/\([^)]*\)?/g, '').replace(/;.*/, '').replace(/[\s%]/g, ''));
+  const prog = {}, seq = [];
+  let cur = null;
+  L.forEach((s, i) => {
+    const m = /^[O:](\d+)/.exec(s); if (m) { cur = +m[1]; prog[cur] = i; L[i] = s.slice(m[0].length); }
+    const n = /^\/?N(\d+)/.exec(L[i]); seq[i] = { prg: cur, n: n ? +n[1] : null };
+  });
+  const S = {
+    pos: (o.pos || HM).slice(), off: [0, 0, 0], mot: 0, abs: true, inch: false, plane: lathe ? 18 : 17,
+    fpm: lathe ? o.profil === 'gsk' : true, css: false, smax: 0, s: 0, sdir: 0, cool: false, f: 0, tool: o.outil || 0, next: 0,
+    wcs: 54, comp: 40, d: 0, h: 0, len: false, retR: false, cyc: null, n: 0, prg: 0, ...(o.etat || {})
+  };
+  S.pos = (o.pos || HM).slice(); S.off = [0, 0, 0]; S.comp = 40; S.cyc = null; S.a = o.a || 0; S.aT = undefined;
+  if (lathe) S.plane = 18;
+  let snap = null, line = 0, blocks = 0, depth = 0, capture = null;
+  const once = (k, msg) => { if (!warned.has(k)) { warned.add(k); warn.push({ line, msg }); } };
+  const A = (no, msg) => { throw new Alarm(no, msg, line); };
+  const globals = {}; let locals = {};
+  const vars = { get: n => { n = Math.round(n); const v = n === 0 ? 0 : n < 34 ? locals[n] : globals[n]; return v === undefined ? 0 : v; }, set: (n, v) => { n = Math.round(n); if (n < 1) A('PS0116', 'Variable #0 protégée en écriture'); (n < 34 ? locals : globals)[n] = v; } };
+
+  const dirty = () => { snap = null; };
+  const st = () => snap || (snap = { s: S.s, sdir: S.sdir, css: S.css, smax: S.smax, fpm: S.fpm, f: S.f, cool: S.cool, tool: S.tool, n: S.n, prg: S.prg, wcs: S.wcs, comp: S.comp, mot: S.cyc ? S.cyc.g : S.mot, abs: S.abs, inch: S.inch, plane: S.plane, d: S.d, h: S.h, len: S.len, off: S.off.slice() });
+  function push(k, b, x) {
+    const a = S.pos.slice();
+    if (k !== 'G0' && !(S.f > 0) && !(x && x.f)) A('PS0011', 'Avance F non programmée ou nulle');
+    if (!capture && !lathe && M === 'fraise' && !S.len && !o.tlo && b[2] < a[2] - EPS && S.tool) once('g43' + S.tool, `T${S.tool} descend sans correction de longueur (G43 H${S.tool}) : sur une vraie machine, risque de choc`);
+    const rot = o.axeA ? { aa: S.a, ab: S.aT ?? S.a } : null; if (rot) S.a = rot.ab;
+    ev.push({ t: 'mv', k, a: add(a, S.off), b: add(b, S.off), ...rot, line, st: st(), comp: S.comp !== 40 && (!lathe || (!sansComp && k !== 'TH')) ? S.comp : 0, r: lathe ? S.rn : S.d, tip: S.tip, plane: S.plane, ...x });
+    S.pos = b.slice();
+    if (ev.length > 400000) A('SIM', 'Programme trop long pour le simulateur');
+  }
+  const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+  let sansComp = 0; // > 0 pendant les cycles de tournage (G71 à G76, G90, G92, G94) : pas de correction de rayon de bec
+  S.rn = 0; S.tip = 0;
+  const rap = b => push('G0', b), cut = (b, x) => push('G1', b, x);
+  function setOff(nw) { const d = S.off; S.pos = S.pos.map((v, i) => v + d[i] - nw[i]); S.off = nw; dirty(); }
+  function calcOff() {
+    const w = (o.decal && o.decal[S.wcs]) || [0, 0, 0], t = (o.outils || []).find(t => t.n === (lathe ? S.d : S.h)) || {};
+    const c = S.shift || [0, 0, 0];
+    if (lathe) { const u = o.tofs ? (S.d ? o.tofs(S.d) : [0, 0]) : [S.d ? t.ux || 0 : 0, S.d ? t.uz || 0 : 0]; return [w[0] + u[0] + c[0], 0, w[2] + u[1] + c[2]]; }
+    return [w[0] + c[0], w[1] + c[1], w[2] + (o.tlo ? o.tlo(S.tool, !!S.tloFrais) : S.len ? (o.hofs ? o.hofs(S.h) : t.uz || 0) : 0) + c[2]];
+  }
+  if (o.offInit) setOff(calcOff());
+
+  function words(s) {
+    const w = []; let i = 0;
+    while (i < s.length) {
+      const c = s[i];
+      if (c === '/' && i === 0) { i++; continue; }
+      if (!/[A-Z]/.test(c)) A(c === ',' ? 'PS0009' : 'PS0009', c === ',' ? 'Chanfrein/rayon automatique (,C ,R) non géré par ce simulateur' : `Caractère « ${c} » inattendu`);
+      i++;
+      const m = /^[+-]?(\d+\.?\d*|\.\d+)/.exec(s.slice(i));
+      if (m) { i += m[0].length; w.push([c, +m[0], !m[0].includes('.')]); }
+      else if (/^[+-]?[#\[]/.test(s.slice(i))) { const [v, n] = expr(s.slice(i), vars, line).one(); i += n; w.push([c, v, false]); }
+      else A('PS0007', `Adresse ${c} sans valeur`);
+    }
+    return w;
+  }
+  const findN = (n, from) => { const p = seq[from].prg; for (let i = 0; i < L.length; i++) if (seq[i].n === n && seq[i].prg === p) return i; return -1; };
+
+  // Exécute de i à fin ; renvoie 'fin' (M30), 'ret' (M99) ou undefined
+  function exec(i, end, inSub) {
+    for (; i <= end; i++) {
+      line = i;
+      if (prog[seq[i].prg] !== undefined && i > 0 && seq[i].prg !== seq[i - 1].prg && i !== prog[seq[i].prg] + 0) { /* suite */ }
+      let s = L[i]; if (!s) { if (inSub !== undefined && seq[i].prg !== inSub) return 'ret'; continue; }
+      if (inSub !== undefined && seq[i].prg !== inSub) return 'ret';
+      if (s[0] === '/' && o.saut) continue;
+      if (++blocks > 300000) A('SIM', 'Boucle sans fin probable (300 000 blocs exécutés)');
+      s = s.replace(/^\/?N(\d+)/, (_, n) => { S.n = +n; dirty(); return ''; }).replace(/^\//, ''); if (S.prg !== (seq[i].prg || 0)) { S.prg = seq[i].prg || 0; dirty(); }
+      if (!s) continue;
+      const go = n => { const j = findN(Math.round(n), i); if (j < 0) A('PS0128', `GOTO : bloc N${Math.round(n)} introuvable`); if (j < lo || j > end) A('PS0128', 'GOTO hors du programme en cours'); i = j - 1; };
+      let m;
+      if (s[0] === '#') { assign(s); continue; }
+      if (s.startsWith('GOTO')) { go(expr(s.slice(4), vars, i).all()); continue; }
+      if (s.startsWith('IF')) {
+        const [v, n] = cond(s.slice(2)); const rest = s.slice(2 + n);
+        if (rest.startsWith('GOTO')) { if (v) go(expr(rest.slice(4), vars, i).all()); }
+        else if (rest.startsWith('THEN')) { if (v) assign(rest.slice(4)); }
+        else A('PS0114', 'IF sans GOTO ni THEN');
+        continue;
+      }
+      if (s.startsWith('WHILE')) {
+        const [v, n] = cond(s.slice(5)); m = /^DO(\d)$/.exec(s.slice(5 + n)); if (!m) A('PS0114', 'WHILE sans DO1, DO2 ou DO3');
+        if (!v) { let j = i + 1; while (j <= end && L[j].replace(/^N\d+/, '') !== 'END' + m[1]) j++; if (j > end) A('PS0124', `END${m[1]} manquant`); i = j; }
+        continue;
+      }
+      if ((m = /^END(\d)$/.exec(s))) { let j = i - 1; while (j >= 0 && !(L[j].replace(/^N\d+/, '').startsWith('WHILE') && L[j].endsWith('DO' + m[1]))) j--; if (j < 0) A('PS0126', `END${m[1]} sans WHILE`); i = j - 1; continue; }
+      const r = block(words(s), i, end);
+      if (r === 'fin' || r === 'ret') return r;
+      if (r && r.skip !== undefined) i = r.skip;
+    }
+  }
+  const lo = 0;
+  function cond(s) { let d = 0, j = 0; for (; j < s.length; j++) { if (s[j] === '[') d++; if (s[j] === ']' && !--d) break; } if (s[0] !== '[' || d) A('PS0118', 'Crochets non équilibrés'); return [expr(s.slice(1, j), vars, line).all(), j + 1]; }
+  function assign(s) { const e = s.indexOf('='); if (s[0] !== '#' || e < 0) A('PS0114', 'Affectation incorrecte'); const t = s.slice(1, e); const n = expr(t, vars, line).all(); vars.set(n, expr(s.slice(e + 1), vars, line).all()); }
+
+  function block(w, idx, end) {
+    const g = [], ms = [], v = {}; let cyc65 = null;
+    for (const [c, x, int] of w) {
+      if (c === 'G') g.push(x); else if (c === 'M') ms.push(x);
+      else v[c] = { v: x, int };
+    }
+    const has = c => v[c] !== undefined;
+    const isCode = new Set(g);
+    const unit = () => S.inch ? 25.4 : 1;
+    const len = c => { const q = v[c]; if (!q) return undefined; return q.v * (q.int && o.micron ? (S.inch ? 0.0001 : 0.001) : 1) * unit(); };
+    const val = c => v[c] && v[c].v;
+    const known = lathe ? [0, 1, 2, 3, 4, 18, 20, 21, 28, 32, 40, 41, 42, 50, 53, 54, 55, 56, 57, 58, 59, 65, 70, 71, 72, 73, 74, 75, 76, 80, 90, 92, 94, 96, 97, 98, 99]
+      : [0, 1, 2, 3, 4, 17, 18, 19, 20, 21, 28, 40, 41, 42, 43, 49, 53, 54, 55, 56, 57, 58, 59, 65, 73, 80, 81, 82, 83, 84, 85, 86, 89, 90, 91, 92, 94, 98, 99];
+    for (const x of g) if (!known.includes(x)) A('PS0010', `G${x} inconnu ou non géré par ce simulateur`);
+    // modaux
+    for (const x of g) {
+      if (x === 20) S.inch = true; if (x === 21) S.inch = false;
+      if (x >= 17 && x <= 19) S.plane = x;
+      if (x >= 54 && x <= 59) { S.wcs = x; setOff(calcOff()); }
+      if (!lathe) { if (x === 90) S.abs = true; if (x === 91) S.abs = false; if (x === 98) S.retR = false; if (x === 99) S.retR = true; if (x === 49) { S.len = false; setOff(calcOff()); } }
+      else { if (x === 98) S.fpm = true; if (x === 99) S.fpm = false; if (x === 96) S.css = true; if (x === 97) S.css = false; }
+    }
+    if (g.length) dirty();
+    if (isCode.has(65)) {
+      const p = val('P'); if (prog[p] === undefined) A('PS0078', `Sous-programme O${p} introuvable`);
+      const map = { A: 1, B: 2, C: 3, I: 4, J: 5, K: 6, D: 7, E: 8, F: 9, H: 11, M: 13, Q: 17, R: 18, S: 19, T: 20, U: 21, V: 22, W: 23, X: 24, Y: 25, Z: 26 };
+      const loc = {}; for (const c in v) if (map[c]) loc[map[c]] = v[c].v;
+      return call(p, has('L') ? val('L') : 1, loc);
+    }
+    if (isCode.has(50) && lathe) {
+      if (has('S')) { S.smax = val('S'); delete v.S; }
+      if (has('X') || has('Z')) { const c = S.shift || [0, 0, 0]; S.shift = [c[0] + (has('X') ? S.pos[0] - len('X') : 0), 0, c[2] + (has('Z') ? S.pos[2] - len('Z') : 0)]; setOff(calcOff()); }
+      dirty(); return;
+    }
+    if (isCode.has(92) && !lathe) { const c = S.shift || [0, 0, 0]; S.shift = ['X', 'Y', 'Z'].map((q, k) => c[k] + (has(q) ? S.pos[k] - len(q) : 0)); setOff(calcOff()); return; }
+    const contour = g.find(x => lathe && x >= 70 && x <= 76);
+    if (has('F') && !(contour === 76) && !(lathe && (isCode.has(32) || isCode.has(92) || (S.cyc && S.cyc.g === 92 && !g.some(x => x < 4))))) { S.f = val('F') * unit(); dirty(); }
+    if (has('S')) { S.s = val('S'); dirty(); }
+    if (has('T')) {
+      const t = val('T');
+      if (M === 'coupe') { /* sans outil */ }
+      else if (lathe) {
+        const tn = t < 100 ? t : Math.floor(t / 100), of = t < 100 ? t : t % 100;
+        if (t === 0 || tn === 0) { S.d = 0; S.rn = 0; S.tip = 0; } else {
+          if (!o.outils.find(q => q.n === tn)) A('SIM', `Outil T${tn} absent de la tourelle`);
+          S.d = of; [S.rn, S.tip] = o.tnr && of ? o.tnr(of) : [0, 0]; if (S.tool !== tn) { S.tool = tn; dirty(); ev.push({ t: 'tool', n: tn, line, st: st() }); }
+        }
+        setOff(calcOff());
+      } else S.next = t;
+    }
+    let stop = null;
+    for (const m of ms) {
+      switch (m) {
+        case 3: S.sdir = 1; dirty(); break; case 4: S.sdir = -1; dirty(); break;
+        case 5: break; case 7: case 8: S.cool = true; dirty(); break; case 9: break;
+        case 6: if (lathe) break; if (M === 'coupe') break;
+          if (S.next !== -1 && !o.outils.find(q => q.n === S.next)) A('SIM', `Outil T${S.next ?? '?'} absent du magasin`);
+          if (S.cyc) S.cyc = null;
+          S.tool = S.next; S.sdir = 0; S.len = false; S.tloFrais = true; setOff(calcOff()); dirty(); // tloFrais : longueur mesurée au changement d'outil
+          if (S.pos[2] + S.off[2] < HM[2] - 0.01) rap([S.pos[0], S.pos[1], HM[2] - S.off[2]]);
+          ev.push({ t: 'tool', n: S.tool, line, st: st() }); break;
+        case 0: case 1: case 2: case 30: case 98: case 99: break;
+        case 10: case 11: case 12: case 13: case 19: case 29: case 41: case 42: case 43: break;
+        case 491: case 493: if (o.tlo) break; once('M' + m, `M${m} ignoré par le simulateur`); break;
+        default: once('M' + m, `M${m} ignoré par le simulateur`);
+      }
+    }
+    // Correction de rayon / longueur
+    if (!lathe) {
+      if (isCode.has(43)) { if (!has('H')) A('PS0010', 'G43 sans numéro H'); S.h = val('H'); S.len = true; setOff(calcOff()); if (S.h !== S.tool) once('h' + S.tool, `G43 H${S.h} utilisé avec l’outil T${S.tool}`); }
+      if (has('D') && M !== 'tour') { const t = (o.outils || []).find(q => q.n === val('D')); S.d = M === 'coupe' ? (o.saignee || 1.5) / 2 : o.dofs ? o.dofs(val('D')) : t ? t.d / 2 + (t.ur || 0) : 0; }
+      for (const x of g) if (x >= 40 && x <= 42) { S.comp = x; dirty(); if (x > 40 && S.plane !== 17) A('PS0010', 'G41/G42 géré seulement dans le plan G17'); if (x > 40 && M === 'coupe' && !has('D')) S.d = (o.saignee || 1.5) / 2; }
+    } else for (const x of g) if (x === 40 || x === 41 || x === 42) { S.comp = x; dirty(); if (x > 40 && !(S.rn > 0)) once('rn' + S.d, `G${x} sans rayon de bec : le correcteur ${S.d || 0} a R = 0`); }
+
+    // Mouvements
+    const tgt = () => {
+      const p = S.pos.slice();
+      if (lathe) { if (has('X')) p[0] = len('X'); if (has('Z')) p[2] = len('Z'); if (has('U')) p[0] += len('U'); if (has('W')) p[2] += len('W'); if (has('Y')) A('PS0009', 'Axe Y inexistant sur ce tour'); }
+      else ['X', 'Y', 'Z'].forEach((c, k) => { if (has(c)) p[k] = S.abs ? len(c) : p[k] + len(c); });
+      if (o.axeA && has('A')) S.aT = S.abs ? val('A') : S.a + val('A');
+      return p;
+    };
+    if (has('A') && M === 'fraise' && !o.axeA) A('PS0009', 'Axe A absent : le module 4 axes n’est pas monté');
+    const axes = lathe ? has('X') || has('Z') || has('U') || has('W') : has('X') || has('Y') || has('Z') || (o.axeA && has('A'));
+    const mo = g.find(x => x >= 0 && x <= 3 || lathe && x === 32);
+    if (mo !== undefined) { S.mot = mo; S.cyc = null; dirty(); }
+    if (isCode.has(80)) { S.cyc = null; dirty(); }
+    if (isCode.has(4)) {
+      const p = has('P') ? val('P') / 1000 : has('X') ? val('X') : has('U') ? val('U') : 0; ev.push({ t: 'dw', s: p, line, st: st() });
+    } else if (isCode.has(28)) {
+      const p = tgt(), hm = HM, ax = lathe ? [has('X') || has('U'), false, has('Z') || has('W')] : [has('X'), has('Y'), has('Z')];
+      if (p.some((q, k) => Math.abs(q - S.pos[k]) > EPS)) rap(p);
+      rap(S.pos.map((q, k) => ax[k] ? hm[k] - S.off[k] : q));
+    } else if (isCode.has(53)) {
+      const hm = HM; rap(S.pos.map((q, k) => has('XYZ'[k]) ? hm[k] + len('XYZ'[k]) - S.off[k] : q));
+    } else if (contour) { const r = latheCycle(contour, v, has, len, val, idx, end); if (r) stop = r; }
+    else if (lathe && g.some(x => x === 90 || x === 92 || x === 94)) { S.cyc = { g: g.find(x => x === 90 || x === 92 || x === 94), r: 0 }; dirty(); single(); }
+    else if (!lathe && g.some(x => x === 73 || x >= 81 && x <= 89)) { if (M === 'coupe') A('PS0010', 'Cycle de perçage indisponible en découpe'); S.cyc = { g: g.find(x => x === 73 || x >= 81 && x <= 89), z0: S.pos[2] }; dirty(); drill(); }
+    else if (S.cyc && axes) lathe ? single() : drill();
+    else if (axes || (S.mot >= 2 && S.mot <= 3 && (has('I') || has('J') || has('K')))) move();
+
+    function move() {
+      const p = tgt();
+      if (S.mot === 0) { rap(p); S.aT = undefined; } else if (S.mot === 1) { cut(p); S.aT = undefined; }
+      else if (S.mot === 32) { const f = has('F') ? val('F') * unit() : S.f; S.f = f; dirty(); push('TH', p, { f, pitch: f }); }
+      else {
+        const [u, w2] = { 17: [0, 1], 18: [2, 0], 19: [1, 2] }[S.plane], q = [0, 1, 2].find(k => k !== u && k !== w2);
+        const c = ['I', 'J', 'K'], a = S.pos.slice(), hf = lathe ? 2 : 1;
+        const ce = has('R') ? { r: len('R') } : { i: len(c[u]), j: len(c[w2]) };
+        const a0 = S.a, a1 = S.aT ?? S.a;
+        for (const t of arc(a[u], a[w2] / hf, p[u], p[w2] / hf, S.mot === 2, ce, line)) { const b = []; b[u] = t[0]; b[w2] = t[1] * hf; b[q] = a[q] + (p[q] - a[q]) * t[2]; if (o.axeA) S.aT = a0 + (a1 - a0) * t[2]; cut(b, { arc: 1 }); }
+      }
+      S.aT = undefined;
+    }
+    function single() { sansComp++; try { simple(); } finally { sansComp--; } }
+    function simple() { // G90, G92, G94 tournage
+      const c = S.cyc, s0 = S.pos.slice(), p = tgt(); c.x = has('X') || has('U') ? p[0] : c.x ?? p[0]; c.z = has('Z') || has('W') ? p[2] : c.z ?? p[2];
+      if (has('R')) c.r = len('R'); if (has('F') && c.g === 92) c.f = val('F') * unit();
+      if (c.g === 94) { rap([s0[0], 0, c.z + c.r]); cut([c.x, 0, c.z]); cut([c.x, 0, s0[2]]); rap(s0); }
+      else {
+        rap([c.x + 2 * c.r, 0, s0[2]]);
+        if (c.g === 92) { if (!c.f) A('PS0011', 'Pas F manquant pour G92'); push('TH', [c.x, 0, c.z], { f: c.f, pitch: c.f }); rap([s0[0], 0, c.z]); }
+        else { cut([c.x, 0, c.z]); cut([s0[0], 0, c.z]); }
+        rap(s0);
+      }
+    }
+    function drill() {
+      const c = S.cyc, n = has('K') ? val('K') : has('L') ? val('L') : 1;
+      if (has('R')) c.r = S.abs ? len('R') : c.z0 + len('R'); if (c.r === undefined) A('PS0010', 'Plan R manquant dans le cycle');
+      if (has('Z')) c.z = S.abs ? len('Z') : c.r + len('Z'); if (c.z === undefined) A('PS0010', 'Cote Z manquante dans le cycle');
+      if (has('Q')) c.q = Math.abs(len('Q')); if (has('P')) c.p = val('P') / 1000;
+      for (let k = 0; k < n; k++) {
+        const p = S.pos.slice();['X', 'Y'].forEach((a, j) => { if (has(a)) p[j] = S.abs ? len(a) : p[j] + len(a); });
+        const xy = z => [p[0], p[1], z]; p[2] = S.pos[2]; rap(p);
+        if (S.pos[2] !== c.r) rap(xy(c.r));
+        if ((c.g === 83 || c.g === 73)) {
+          if (!c.q) A('PS0045', `Profondeur de passe Q manquante dans G${c.g}`);
+          let z = c.r; while (z > c.z + EPS) { const nz = Math.max(c.z, z - c.q); if (z < c.r && c.g === 83) rap(xy(z + 0.5)); cut(xy(nz)); z = nz; if (z > c.z + EPS) rap(xy(c.g === 83 ? c.r : z + 0.5)); if (c.g === 73 && z > c.z + EPS) cut(xy(z)); }
+        } else cut(xy(c.z));
+        if ((c.g === 82 || c.g === 89) && c.p) ev.push({ t: 'dw', s: c.p, line, st: st() });
+        const up = S.retR ? c.r : Math.max(c.z0, c.r);
+        if (c.g === 84 || c.g === 85 || c.g === 89) cut(xy(c.r)); rap(xy(up));
+      }
+    }
+    if (ms.includes(5)) { S.sdir = 0; dirty(); } if (ms.includes(9)) { S.cool = false; dirty(); }
+    if (ms.includes(98)) {
+      let p = val('P'), l = has('L') ? val('L') : 1; if (p === undefined) A('PS0076', 'M98 sans adresse P');
+      if (p > 9999) { l = Math.floor(p / 10000); p %= 10000; }
+      if (prog[p] === undefined) A('PS0078', `Sous-programme O${p} introuvable`);
+      const r = call(p, l); if (r) return r;
+    }
+    if (ms.includes(0)) ev.push({ t: 'stop', m: 0, line, st: st() }); if (ms.includes(1)) ev.push({ t: 'stop', m: 1, line, st: st() });
+    if (ms.includes(99)) return depth ? 'ret' : 'fin';
+    if (ms.includes(30) || ms.includes(2)) { S.sdir = 0; S.cool = false; dirty(); ev.push({ t: 'end', line, st: st() }); return 'fin'; }
+    if (stop) return stop;
+  }
+  function call(p, times, loc) {
+    if (depth >= 10) A('PS0077', 'Trop de sous-programmes imbriqués');
+    const keep = locals, here = line; depth++;
+    for (let k = 0; k < times; k++) { if (loc) locals = { ...loc }; let e = prog[p]; while (e + 1 < L.length && seq[e + 1].prg === p) e++; const r = exec(prog[p], e, p); if (r === 'fin') { depth--; locals = keep; return 'fin'; } }
+    depth--; locals = keep; line = here;
+  }
+
+  /* Cycles multiples de tournage */
+  function latheCycle(g, v, has, len, val, idx, end) {
+    const A0 = S.pos.slice(), R0 = S.cfg || (S.cfg = {});
+    if (g === 70) {
+      const [a, b] = range(); const f = S.f; exec(a, b); line = idx; sansComp++; try { rap(A0); } finally { sansComp--; } S.f = f; dirty(); return; // retour au point de départ hors correction de bec
+    }
+    sansComp++; try { return cycle(); } finally { sansComp--; }
+    function cycle() {
+    if (g >= 71 && g <= 73) {
+      if (!has('P')) {
+        if (g === 71) { R0.ap = len('U'); R0.e = has('R') ? len('R') : 0.5; } else if (g === 72) { R0.apz = len('W'); R0.e = has('R') ? len('R') : 0.5; }
+        else { R0.i = len('U') || 0; R0.k = len('W') || 0; R0.n = Math.max(1, Math.round(val('R') || 3)); }
+        return;
+      }
+      const [a, b] = range(), F = S.f, fs = { s: S.s };
+      // Capture du profil fini
+      const keepEv = ev.length, keep = { mot: S.mot, f: S.f, n: S.n, cyc: S.cyc }; capture = true; exec(a, b); capture = null;
+      const C = [A0.slice()].concat(ev.splice(keepEv).map(e => add(e.b, S.off.map(q => -q)))); Object.assign(S, keep); S.s = fs.s; S.pos = A0.slice(); line = idx; dirty();
+      if (!(F > 0)) A('PS0011', 'Avance F manquante pour le cycle');
+      const u = len('U') || 0, w = len('W') || 0, P = C.slice(1).map(q => [q[0] + u, 0, q[2] + w]);
+      if (g === 73) { for (let k = 0; k < R0.n; k++) { const q = R0.n > 1 ? 1 - k / (R0.n - 1) : 0, sh = p => [p[0] + 2 * R0.i * q, 0, p[2] + R0.k * q]; rap(sh(P[0])); for (const p of P.slice(1)) cut(sh(p)); rap([A0[0], 0, S.pos[2]]); rap(A0); } return { skip: b > idx ? b : idx }; }
+      const D = g === 71 ? 0 : 2, E = g === 71 ? 2 : 0, ap = g === 71 ? (R0.ap || 0) * 2 : R0.apz || 0, e = R0.e * (D === 0 ? 2 : 1), e2 = R0.e * (E === 0 ? 2 : 1);
+      if (!(ap > 0)) A('PS0010', `Profondeur de passe manquante : programmer d’abord G${g} ${g === 71 ? 'U' : 'W'}… R…`);
+      const s = P[0][D] < A0[D] ? 1 : -1; // +1 : extérieur
+      for (let k = 1; k < P.length; k++) if ((P[k][D] - P[k - 1][D]) * s < -0.002) A('PS0064', `Profil non monotone entre N${val('P')} et N${val('Q')}`);
+      const dir = Math.sign(P[P.length - 1][E] - A0[E]) || -1, hit = lv => { for (let k = 1; k < P.length; k++) { const p = P[k - 1], q = P[k]; if ((q[D] - lv) * s >= -EPS) { if (Math.abs(q[D] - p[D]) < EPS) return p[E]; const t = Math.max(0, (lv - p[D]) / (q[D] - p[D])); return p[E] + t * (q[E] - p[E]); } } return P[P.length - 1][E]; };
+      const mk = (d, f) => { const p = [0, 0, 0]; p[D] = d; p[E] = f; return p; };
+      for (let lv = A0[D] - s * ap; (lv - P[0][D]) * s > 0.001; lv -= s * ap) {
+        const z = hit(lv); rap(mk(lv, A0[E])); if ((z - A0[E]) * dir > 0) cut(mk(lv, z));
+        cut(mk(lv + s * e, S.pos[E] - dir * e2)); rap(mk(lv + s * e, A0[E]));
+      }
+      rap(mk(P[0][D], A0[E])); for (const p of P) cut(p);
+      const out = S.pos.slice(); out[D] = A0[D]; if (D === 0) { rap(out); } else { out[2] = A0[2]; rap(out); } rap(A0);
+      return { skip: b > idx ? b : idx };
+    }
+    if (g === 74 || g === 75) {
+      if (!has('X') && !has('Z') && !has('U') && !has('W')) { R0.pe = len('R') || 0.5; return; }
+      const D = g === 75 ? 0 : 2, E = 2 - D, p = S.pos.slice(); if (has('X')) p[0] = len('X'); if (has('U')) p[0] += len('U'); if (has('Z')) p[2] = len('Z'); if (has('W')) p[2] += len('W');
+      const um = c => Math.abs(val(c) || 0) / 1000, dp = (g === 75 ? um('P') * 2 : um('Q')), sd = (g === 75 ? um('Q') : um('P') * 2), pe = (R0.pe || 0.5) * (D === 0 ? 2 : 1), s = Math.sign(p[D] - A0[D]);
+      if (!s) return; let q = A0[E]; const se = Math.sign(p[E] - A0[E]);
+      for (;;) {
+        const mk = d => { const r = [0, 0, 0]; r[D] = d; r[E] = q; return r; };
+        if (S.pos[E] !== q) rap(mk(A0[D])); let d = A0[D];
+        while ((p[D] - d) * s > EPS) { let n = dp ? d + s * dp : p[D]; if ((n - p[D]) * s > 0) n = p[D]; cut(mk(n)); d = n; if ((p[D] - d) * s > EPS) { rap(mk(d - s * pe)); } }
+        rap(mk(A0[D])); if (!se || !sd || Math.abs(q - p[E]) < EPS) break; q += se * sd; if ((q - p[E]) * se > 0) q = p[E];
+      }
+      rap(A0); return;
+    }
+    if (g === 76) {
+      if (!has('X') && !has('U')) { const p = String(Math.round(val('P') || 10060)).padStart(6, '0'); R0.m = +p.slice(0, 2) || 1; R0.a = +p.slice(4, 6); R0.qmin = (val('Q') || 50) / 1000; R0.fin = has('R') ? len('R') : 0.05; return; }
+      const X = has('X') ? len('X') : S.pos[0] + len('U'), Z = has('Z') ? len('Z') : S.pos[2] + (len('W') || 0), k = (val('P') || 0) / 1000, q = (val('Q') || 0) / 1000, pitch = has('F') ? val('F') * (S.inch ? 25.4 : 1) : 0, tp = has('R') ? len('R') : 0;
+      if (!R0.m) A('PS0010', 'Première ligne G76 P… Q… R… manquante'); if (!k || !q) A('PS0010', 'G76 : hauteur de filet P ou première passe Q manquante'); if (!pitch) A('PS0011', 'Pas F manquant pour G76');
+      const s = A0[0] > X ? 1 : -1, list = []; let d = 0, n = 0;
+      while (d < k - R0.fin - EPS && n < 200) { n++; d = Math.min(k - R0.fin, Math.max(q * Math.sqrt(n), d + R0.qmin)); list.push(d); }
+      for (let i = 0; i < R0.m; i++) list.push(k);
+      for (const d of list) { const x = X + s * 2 * (k - d), sh = (k - d) * Math.tan(R0.a / 2 * RAD); rap([A0[0], 0, A0[2] + sh]); rap([x + 2 * tp, 0, A0[2] + sh]); push('TH', [x, 0, Z], { f: pitch, pitch, ph: A0[2] + sh + S.off[2] }); rap([A0[0], 0, Z]); }
+      rap(A0); return;
+    }
+    }
+    function range() { const a = findN(val('P'), idx), b = findN(val('Q'), idx); if (a < 0) A('PS0060', `Bloc N${val('P')} introuvable`); if (b < 0) A('PS0060', `Bloc N${val('Q')} introuvable`); if (b < a) A('PS0060', 'P doit précéder Q'); return [a, b]; }
+  }
+
+  let alarm = null;
+  try {
+    if (o.etat) setOff(calcOff());
+    let first = 0; if (seq.length) { const p = seq.find(q => q.prg !== null); if (p) first = prog[p.prg]; let end = first; while (end + 1 < L.length && seq[end + 1].prg === seq[first].prg) end++; const r = exec(first, end); if (r !== 'fin' && !o.mdi) { if (!ev.length || ev[ev.length - 1].t !== 'end') warn.push({ line: end, msg: 'Programme sans M30' }); } }
+  } catch (e) { if (!(e instanceof Alarm)) throw e; alarm = { no: e.no, msg: e.message, line: e.line ?? line }; }
+  let evs = ev;
+  try { evs = lathe ? compTour(ev) : compensate(ev); } catch (e) { if (!(e instanceof Alarm)) throw e; alarm = { no: e.no, msg: e.message, line: e.line }; evs = e.ev; }
+  S.aT = undefined; return { ev: evs, alarm, warn, etat: { ...S, shift: S.shift } };
+}
+
+/* ---------- Correction de rayon G41/G42 (plan XY) ---------- */
+function compensate(ev) {
+  const out = []; let i = 0;
+  while (i < ev.length) {
+    if (!(ev[i].t === 'mv' && ev[i].comp)) { out.push(ev[i++]); continue; }
+    let j = i; while (j < ev.length && (ev[j].t !== 'mv' || ev[j].comp)) j++;
+    const seg = ev.slice(i, j), xy = seg.filter(e => e.t === 'mv' && Math.hypot(e.b[0] - e.a[0], e.b[1] - e.a[1]) > 1e-5);
+    const info = xy.map(e => { const dx = e.b[0] - e.a[0], dy = e.b[1] - e.a[1], l = Math.hypot(dx, dy), s = e.comp === 41 ? 1 : -1; return { d: [dx / l, dy / l], n: [-dy / l * s, dx / l * s], r: e.r, l, s }; });
+    let cur = seg[0].t === 'mv' ? seg[0].a.slice() : null, k = 0;
+    for (const e of seg) {
+      if (e.t !== 'mv') { out.push(e); continue; }
+      if (cur === null) cur = e.a.slice();
+      if (xy[k] !== e) { const b = [cur[0], cur[1], e.b[2]]; out.push({ ...e, a: cur, b }); cur = b; continue; }
+      const p = info[k], q = info[k + 1], r = p.r; let pts;
+      if (k === 0) pts = q ? [[e.b[0] + q.n[0] * r, e.b[1] + q.n[1] * r]] : [[e.b[0] + p.n[0] * r, e.b[1] + p.n[1] * r]];
+      else if (!q) pts = [[e.b[0] + p.n[0] * r, e.b[1] + p.n[1] * r]];
+      else {
+        const c = p.d[0] * q.d[0] + p.d[1] * q.d[1], cr = (p.d[0] * q.d[1] - p.d[1] * q.d[0]) * p.s;
+        if (cr < 0 && c < 0.05) pts = [[e.b[0] + p.n[0] * r + p.d[0] * r, e.b[1] + p.n[1] * r + p.d[1] * r], [e.b[0] + q.n[0] * r - q.d[0] * r, e.b[1] + q.n[1] * r - q.d[1] * r]];
+        else if (c < -0.9999) pts = [[e.b[0] + p.n[0] * r, e.b[1] + p.n[1] * r]];
+        else { const m = r / (1 + c); pts = [[e.b[0] + (p.n[0] + q.n[0]) * m, e.b[1] + (p.n[1] + q.n[1]) * m]]; }
+        const f = pts[0]; if (k > 1 || k === 1) { const t = (f[0] - cur[0]) * p.d[0] + (f[1] - cur[1]) * p.d[1]; if (t < -0.01) { const er = new Alarm('PS0041', 'Rayon d’outil trop grand pour ce profil (interférence G41/G42)', e.line); er.ev = out; throw er; } }
+      }
+      const z0 = cur[2];
+      pts.forEach((t, n) => { const b = [t[0], t[1], z0 + (e.b[2] - z0) * (n + 1) / pts.length]; out.push({ ...e, a: cur, b }); cur = b; });
+      k++;
+    }
+    // retour au trajet programmé (G40)
+    if (j < ev.length) { const e = ev[j]; const moves = Math.hypot(e.b[0] - e.a[0], e.b[1] - e.a[1]) > 1e-5; if (moves) ev[j] = { ...e, a: cur }; else if (cur) { let m = j; while (m < ev.length && ev[m].t === 'mv' && !ev[m].comp && Math.hypot(ev[m].b[0] - ev[m].a[0], ev[m].b[1] - ev[m].a[1]) < 1e-5) { ev[m] = { ...ev[m], a: [cur[0], cur[1], ev[m].a[2]], b: [cur[0], cur[1], ev[m].b[2]] }; m++; } if (m < ev.length && ev[m].t === 'mv' && !ev[m].comp) ev[m] = { ...ev[m], a: [cur[0], cur[1], ev[m].a[2]] }; } }
+    i = j;
+  }
+  return out;
+}
+
+/* ---------- Correction de rayon de bec G41/G42 (tour, plan ZX) ---------- */
+// Pointe fictive par rapport au centre du bec, en rayons de bec : [Z, X au rayon], selon T (X vers le haut, Z vers la droite).
+// T3 : outil extérieur (pointe en bas à gauche du bec), T2 : outil intérieur. T0 et T9 : centre du bec.
+const POINTE = { 0: [0, 0], 1: [1, 1], 2: [-1, 1], 3: [-1, -1], 4: [1, -1], 5: [1, 0], 6: [0, 1], 7: [-1, 0], 8: [0, -1], 9: [0, 0] };
+// Le trajet programmé est le profil fini. On calcule le trajet du centre du bec (même calcul qu'en fraisage, dans le plan Z, X/2),
+// puis la commande déplace la pointe fictive : centre + POINTE[T] × R.
+function compTour(ev) {
+  if (!ev.some(e => e.t === 'mv' && e.comp)) return ev;
+  const to = p => [p[2], p[0] / 2, p[1]], de = p => [p[1] * 2, p[2], p[0]];
+  const retour = out => { const r = []; let prec = null, decale = false;
+    for (const e of out) { if (e.t !== 'mv') { r.push(e); continue; }
+      const v = POINTE[e.tip] || [0, 0], b = de(e.b); if (e.comp) { b[0] += 2 * v[1] * e.r; b[2] += v[0] * e.r; }
+      r.push({ ...e, a: prec && (e.comp || decale) ? prec : de(e.a), b }); prec = b; decale = !!e.comp; }
+    return r; };
+  try { return retour(compensate(ev.map(e => e.t === 'mv' ? { ...e, a: to(e.a), b: to(e.b) } : e))); }
+  catch (e) { if (e instanceof Alarm && e.ev) e.ev = retour(e.ev); throw e; }
+}
+
+const rpm = (st, x) => { let n = st.css ? 1000 * st.s / (Math.PI * Math.max(Math.abs(x), 0.5)) : st.s; n = Math.min(n, 6000); return st.css && st.smax ? Math.min(n, st.smax) : n; };
+const feed = (e, x, M) => e.k === 'G0' ? RAPID[M] : e.k === 'TH' ? e.pitch * Math.max(rpm(e.st, x), 1) : e.st.fpm ? (e.f || e.st.f) : (e.f || e.st.f) * Math.max(rpm(e.st, x), 1);
+// Avec l'axe A, les degrés comptent comme des millimètres dans la longueur parcourue (avance en mm/min ou °/min)
+const dist = (e, M) => Math.hypot((e.b[0] - e.a[0]) / (M === 'tour' ? 2 : 1), e.b[1] - e.a[1], e.b[2] - e.a[2], (e.ab || 0) - (e.aa || 0));
+function duration(ev, M) { let s = 0; for (const e of ev) if (e.t === 'mv') s += dist(e, M) / feed(e, (e.a[0] + e.b[0]) / 2, M) * 60; else if (e.t === 'dw') s += e.s; else if (e.t === 'tool') s += 3; return s; }
+
+/* ---------- Matière : tour ---------- */
+class Barre {
+  constructor(b) { Object.assign(this, b); this.res = 0.1; this.z0 = -b.l; this.n = Math.round((b.l + b.sur) / this.res) + 1; this.r = new Float32Array(this.n).fill(b.d / 2); this.ri = new Float32Array(this.n).fill((b.di || 0) / 2); this.v = 0; }
+  // forme : distance radiale de la pointe fictive à l'arête pour un décalage dz (t.rb : rayon de bec).
+  // La pointe fictive est le coin des tangentes au bec parallèles aux axes (celle qu'on règle en touchant face et diamètre).
+  // Arête secondaire de pente m tangente au bec ; arête principale verticale en dz = 0.
+  static forme(t, dz) {
+    const rb = Math.max(0, t.rb || 0), arc = x => rb - Math.sqrt(Math.max(0, rb * rb - (Math.min(Math.max(x, 0), rb) - rb) ** 2));
+    const bec = m => { if (!rb) return Math.max(0, dz) * m; const k = Math.sqrt(1 + m * m); return dz < rb + rb * m / k ? (dz < rb ? arc(dz) : rb - Math.sqrt(Math.max(0, rb * rb - (dz - rb) ** 2))) : m * dz + rb * (1 - m - k); };
+    switch (t.type) {
+      case 'ebauche': return dz >= -0.01 && dz <= 11 ? bec(0.087) : 1e9;
+      case 'finition': return dz >= -0.01 && dz <= 9 ? bec(1.28) : 1e9;
+      case 'gorge': { const r = Math.min(rb, t.w / 2), a = x => r - Math.sqrt(Math.max(0, r * r - (Math.min(Math.max(x, 0), r) - r) ** 2)); return dz >= -0.01 && dz <= t.w + 0.01 ? Math.max(a(dz), a(t.w - dz)) : 1e9; }
+      case 'filetage': return Math.abs(dz) < 1.6 ? Math.max(0, Math.abs(dz) - 0.06) * 1.732 : 1e9;
+      case 'alesage': return dz >= -0.01 && dz <= 9 ? bec(0.4) : 1e9;
+    }
+    return 1e9;
+  }
+  portee(t) { return t.type === 'gorge' ? [0, t.w] : t.type === 'filetage' ? [-1.6, 1.6] : t.type === 'ebauche' ? [0, 11] : [0, 9]; }
+  // Renvoie l'épaisseur maximale enlevée (test=true : sans couper)
+  coupe(t, x, z, test) {
+    let mx = 0; const X = x / 2, z0 = this.z0, res = this.res;
+    if (t.type === 'foret') {
+      const R = t.d / 2, cone = R * 0.6; const a = Math.max(0, Math.ceil((z - z0) / res - 1e-4));
+      if (Math.abs(X) > 0.05) { for (let i = a; i < this.n; i++) if (this.r[i] > this.ri[i] && Math.abs(X) - R < this.r[i] - 0.02) return 99; return 0; }
+      for (let i = a; i < this.n; i++) { const dz = z0 + i * res - z, rr = dz < cone ? dz / 0.6 : R; if (rr > this.ri[i] + 1e-3 && this.r[i] > 0) { mx = Math.max(mx, Math.min(rr, this.r[i]) - this.ri[i]); if (!test) this.ri[i] = Math.min(rr, this.r[i]); } }
+    } else {
+      const [p, q] = this.portee(t), a = Math.max(0, Math.ceil((z + p - z0) / res - 1e-3)), b = Math.min(this.n - 1, Math.floor((z + q - z0) / res + 1e-3));
+      for (let i = a; i <= b; i++) {
+        const f = Barre.forme(t, z0 + i * res - z); if (f > 1e8) continue;
+        if (t.int) { const rr = X - f; if (rr > this.ri[i] + 1e-3 && this.r[i] > this.ri[i] + 1e-3) { mx = Math.max(mx, Math.min(rr, this.r[i]) - this.ri[i]); if (!test) this.ri[i] = Math.min(rr, this.r[i]); } }
+        else { const rr = Math.max(X + f, 0); if (rr < this.r[i] - 1e-3 && this.r[i] > this.ri[i] + 1e-3) { mx = Math.max(mx, this.r[i] - Math.max(rr, this.ri[i])); if (!test) this.r[i] = Math.max(rr, this.ri[i]); } }
+      }
+      // le corps de barre d'alésage doit passer dans le trou
+      if (t.int && mx === 0) { const i = Math.round((z - z0) / res); if (i >= 0 && i < this.n && X - t.d > -1e9 && X < 0) return 99; }
+    }
+    if (mx && !test) this.v++;
+    return mx;
+  }
+  filet(t, e, za, zb) { // coupe seulement aux positions de l'hélice
+    const ph = e.ph ?? e.a[2], p = e.pitch; let mx = 0; const hi = Math.max(za, zb), lw = Math.min(za, zb);
+    for (let k = Math.ceil((ph - hi) / p - 1e-6); ph - k * p > lw - 1e-9; k++) { const z = ph - k * p; if (z > hi + 1e-6) continue; const u = Math.abs(e.b[2] - e.a[2]) < 1e-9 ? 1 : (z - e.a[2]) / (e.b[2] - e.a[2]); mx = Math.max(mx, this.coupe(t, e.a[0] + u * (e.b[0] - e.a[0]), z)); }
+    return mx;
+  }
+  mesure(z) { const i = Math.max(0, Math.min(this.n - 1, Math.round((z - this.z0) / this.res))); return { ext: this.r[i] * 2, int: this.ri[i] * 2 }; }
+}
+/* ---------- Matière : bloc ---------- */
+class Bloc {
+  constructor(b) { Object.assign(this, b); this.res = Math.max(0.4, Math.max(b.x, b.y) / 300); this.nx = Math.round(b.x / this.res) + 1; this.ny = Math.round(b.y / this.res) + 1; this.rx = b.x / (this.nx - 1); this.ry = b.y / (this.ny - 1); this.h = new Float32Array(this.nx * this.ny).fill(0); this.v = 0; }
+  coupe(t, x, y, z, test) {
+    const R = t.d / 2, i0 = Math.max(0, Math.ceil((x - R) / this.rx)), i1 = Math.min(this.nx - 1, Math.floor((x + R) / this.rx)), j0 = Math.max(0, Math.ceil((y - R) / this.ry)), j1 = Math.min(this.ny - 1, Math.floor((y + R) / this.ry)); let mx = 0;
+    for (let j = j0; j <= j1; j++) { const dy = j * this.ry - y; for (let i = i0; i <= i1; i++) {
+      const dx = i * this.rx - x, q = dx * dx + dy * dy; if (q > R * R + 1e-6) continue;
+      let h = z; if (t.type === 'boule') h += R - Math.sqrt(Math.max(0, R * R - q)); else if (t.type === 'plate' && t.rc > 0) { const rc = Math.min(t.rc, R), e = Math.sqrt(q) - (R - rc); if (e > 0) h += rc - Math.sqrt(Math.max(0, rc * rc - e * e)); } else if (t.type === 'foret') h += Math.sqrt(q) * 0.6; else if (t.type === 'pointe') h += Math.sqrt(q);
+      const k = j * this.nx + i; if (h < this.h[k] - 1e-4 && this.h[k] > -this.z) { mx = Math.max(mx, this.h[k] - Math.max(h, -this.z)); if (!test) this.h[k] = Math.max(h, -this.z); }
+    } }
+    if (mx && !test) this.v++; return mx;
+  }
+  mesure(x, y) { const i = Math.round(x / this.rx), j = Math.round(y / this.ry); if (i < 0 || j < 0 || i >= this.nx || j >= this.ny) return null; return this.h[j * this.nx + i]; }
+}
+
+/* ---------- Matière : barre sur 4e axe (rotation A autour de X) ---------- */
+// Rayon extérieur par case : x le long de l'axe, de 0 (face du mandrin) à l ; angle θ propre à la barre (θ = 0 vers +Z quand A = 0).
+// Rotation de A autour de +X : un point à l'angle θ est vu à ψ = θ − A, compté de +Z vers +Y. Barre ronde (d) ou carrée (c).
+// On ne garde que le rayon extérieur : pas de trou ni de contre-dépouille vus depuis l'axe.
+class Rotatif {
+  constructor(b) {
+    Object.assign(this, b); this.res = 0.5; this.na = 288; this.nx = Math.round(b.l / this.res) + 1; this.rx = b.l / (this.nx - 1); this.r = new Float32Array(this.nx * this.na); this.v = 0;
+    for (let j = 0; j < this.na; j++) { const t = j * 2 * Math.PI / this.na, r = b.c ? b.c / 2 / Math.max(Math.abs(Math.cos(t)), Math.abs(Math.sin(t))) : b.d / 2; for (let i = 0; i < this.nx; i++) this.r[j * this.nx + i] = r; }
+    this.rmax = b.c ? b.c / Math.SQRT2 : b.d / 2;
+  }
+  // Fond de l'outil vertical au point (dx, dy) de son axe : hauteur au-dessus de la pointe, ou null hors de l'outil
+  static fond(t, q) { const R = t.d / 2; if (q > R * R + 1e-6) return null; if (t.type === 'boule') return R - Math.sqrt(Math.max(0, R * R - q)); if (t.type === 'plate' && t.rc > 0) { const rc = Math.min(t.rc, R), e = Math.sqrt(q) - (R - rc); return e > 0 ? rc - Math.sqrt(Math.max(0, rc * rc - e * e)) : 0; } if (t.type === 'foret') return Math.sqrt(q) * 0.6; if (t.type === 'pointe') return Math.sqrt(q); return 0; }
+  // Pointe en (x, y, z) dans le repère de l'axe, angle A en degrés ; renvoie l'épaisseur maximale enlevée, 99 pour un choc avec le mandrin
+  coupe(t, x, y, z, test, A = 0) {
+    const R = t.d / 2; if (x - R < 0 && z < 48 && Math.abs(y) < 48 + R) return 99;
+    const i0 = Math.max(0, Math.ceil((x - R) / this.rx)), i1 = Math.min(this.nx - 1, Math.floor((x + R) / this.rx)); let mx = 0; if (i0 > i1 || z > this.rmax + 1e-3) return 0;
+    const a = A * RAD, na = this.na, nx = this.nx;
+    for (let j = 0; j < na; j++) {
+      const ps = j * 2 * Math.PI / na - a, sn = Math.sin(ps), cs = Math.cos(ps);
+      for (let i = i0; i <= i1; i++) {
+        const dx = i * this.rx - x, k = j * nx + i, r = this.r[k]; if (r <= 1e-4) continue;
+        const dedans = p => { const dy = p * sn - y, f = Rotatif.fond(t, dx * dx + dy * dy); return f !== null && p * cs > z + f + 1e-4; };
+        if (!dedans(r)) continue;
+        let lo = 0, hi = r; if (dedans(0)) lo = 0; else for (let n = 0; n < 16; n++) { const m = (lo + hi) / 2; if (dedans(m)) hi = m; else lo = m; }
+        if (r - lo > mx) mx = r - lo; if (!test) this.r[k] = lo;
+      }
+    }
+    if (mx && !test) this.v++; return mx;
+  }
+  // Rayon à l'abscisse x et à l'angle θ de la barre (degrés)
+  mesure(x, t) { const i = Math.round(x / this.rx), j = ((Math.round(t * RAD / (2 * Math.PI) * this.na) % this.na) + this.na) % this.na; if (i < 0 || i >= this.nx) return null; return this.r[j * this.nx + i]; }
+}
+
+/* ---------- Simulation pas à pas d'un mouvement ---------- */
+// Avance de l'abscisse l0 à l1 (mm) ; renvoie un message de collision ou null
+function usiner(piece, M, outil, e, l0, l1, L) {
+  if (M === 'coupe') { if (e.st.sdir === 0) return null; outil = { type: 'plate', d: piece.saignee }; }
+  if (!outil) return null;
+  const P = u => [0, 1, 2].map(k => e.a[k] + (e.b[k] - e.a[k]) * u);
+  if (M === 'tour' && e.k === 'TH') {
+    if (outil.type !== 'filetage') return 'Cycle de filetage avec un outil non prévu pour fileter';
+    if (!e.st.sdir) return 'Filetage avec la broche arrêtée'; piece.filet(outil, e, P(l0 / L)[2], P(l1 / L)[2]); return null;
+  }
+  if (piece instanceof Rotatif) { // 4e axe : pas de 0,4 mm au plus, sur la trajectoire comme sur la surface de la barre qui tourne
+    const da = ((e.ab || 0) - (e.aa || 0)) * RAD * (l1 - l0) / L, n = Math.max(1, Math.ceil(Math.max(Math.hypot(...[0, 1, 2].map(k => (e.b[k] - e.a[k]) * (l1 - l0) / L)), Math.abs(da) * piece.rmax) / 0.4)), rapid = e.k === 'G0';
+    for (let i = 1; i <= n; i++) { const u = (l0 + (l1 - l0) * i / n) / L, p = P(u), A = (e.aa || 0) + ((e.ab || 0) - (e.aa || 0)) * u, q = piece.coupe(outil, p[0], p[1], p[2], rapid, A);
+      if (q >= 99) return 'Collision avec le mandrin du 4e axe'; if (rapid && q > 0.05) return 'Déplacement rapide G00 dans la matière'; if (q > 0.02 && !e.st.sdir) return 'Outil en contact, broche arrêtée'; }
+    return null;
+  }
+  const step = M === 'tour' ? 0.1 : piece.res * 0.75, n = Math.max(1, Math.ceil((l1 - l0) / step)), rapid = e.k === 'G0' && M !== 'coupe', us = [];
+  for (let i = 1; i <= n; i++) us.push((l0 + (l1 - l0) * i / n) / L);
+  // Au tour, un échantillon sur chaque case de 0,1 mm traversée en Z : la cote ne dépend pas du découpage du mouvement
+  if (M === 'tour') { const za = P(l0 / L)[2], zb = P(l1 / L)[2], r = piece.res; if (Math.abs(zb - za) > 1e-9) { for (let k = Math.ceil((Math.min(za, zb) - piece.z0) / r - 1e-9); k <= Math.floor((Math.max(za, zb) - piece.z0) / r + 1e-9); k++) us.push((l0 + (l1 - l0) * (piece.z0 + k * r - za) / (zb - za)) / L); us.sort((a, b) => a - b); } }
+  for (const u of us) {
+    const p = P(u);
+    if (M === 'tour') {
+      if (p[2] < piece.z0 + 1 && p[0] / 2 < piece.d / 2 + 25) return 'Collision avec le mandrin';
+      const q = piece.coupe(outil, p[0], p[2], rapid); if (q >= 99) return outil.type === 'foret' ? 'Le foret n’est pas centré (X0) et touche la pièce' : 'Collision de la barre d’alésage';
+      if (rapid && q > 0.06) return 'Déplacement rapide G00 dans la matière'; if (q > 0.02 && !e.st.sdir) return 'Outil en contact, broche arrêtée';
+    } else {
+      if (M === 'fraise' && p[2] < -piece.z - 5 && p[0] > -30 && p[0] < piece.x + 30 && p[1] > -30 && p[1] < piece.y + 30) return 'Collision avec la table';
+      const q = piece.coupe(outil, p[0], p[1], M === 'coupe' ? -piece.z : p[2], rapid);
+      if (rapid && q > 0.05) return 'Déplacement rapide G00 dans la matière'; if (q > 0.02 && !e.st.sdir) return 'Outil en contact, broche arrêtée';
+    }
+  }
+  return null;
+}
+return { interpret, Barre, Bloc, Rotatif, usiner, rpm, feed, dist, duration, HOME, RAPID };
+})();
+if (typeof module !== 'undefined') module.exports = CNC;
+
+// Fraiseuse de bureau de type Carvera, avec module 4e axe optionnel : modèle de la machine, sans navigateur.
+// Valeurs confirmées (fiche du constructeur) : zone de travail 360 × 240 × 140 mm, broche 200 W de 1 000 à 15 000 tr/min,
+// changeur automatique de 6 outils, palpeur sans fil (T0 ; T-1 : aucun outil), mesure de longueur d'outil (M491),
+// module 4e axe : pièce de Ø92 × 240 mm au plus.
+// Supposé, non vérifié sur la machine : sens et zéro des axes, position du plateau, des postes d'outils et du 4e axe,
+// rotation A autour de X, longueur d'outil mesurée et appliquée à chaque M6 sans G43.
+// Repère machine : X Y Z du nez de broche, 0 au point de référence (arrière droit, en haut), courses négatives.
+const CARVERA = (() => {
+const CONF = {
+  min: [-360, -240, -140], max: [0, 0, 0],   // courses du nez de broche (mm)
+  lit: { x: -360, y: -240, z: -175 },         // coin avant gauche du plateau ; z : dessus du plateau, en coordonnées de pointe (nez − L)
+  plateau: [360, 240],                        // dimensions utiles du plateau
+  rapide: 3000, ref: 1500, smin: 1000, smax: 15000,
+  // 4e axe : face du mandrin et axe de rotation (coordonnées de pointe), rayon des mors, Ø et longueur maxi de la pièce
+  axe4: { x: -310, y: -120, z: -105, mors: 46, dmax: 92, lmax: 240 },
+  allumage: [-180, -60, -20],
+  postes: 6
+};
+const TYPES = { plate: 'Fraise à bout plat', boule: 'Fraise boule', pointe: 'Fraise à chanfreiner 90°', foret: 'Foret' };
+const LIMITES = { d: [0.2, 8], L: [20, 60], rc: [0, 3], ur: [0, 0.5], ul: [0, 2] };
+// Outils d'origine (supposés) ; L : longueur sortie du nez de broche à la pointe
+const OUTILS = [
+  { n: 0, nom: 'Palpeur sans fil', type: 'palpeur', d: 2, L: 45 },
+  { n: 1, nom: 'Fraise 2 dents Ø3,175', type: 'plate', d: 3.175, L: 36 },
+  { n: 2, nom: 'Fraise boule Ø3,175', type: 'boule', d: 3.175, L: 36 },
+  { n: 3, nom: 'Fraise à chanfreiner 90° Ø6', type: 'pointe', d: 6, L: 38 },
+  { n: 4, nom: 'Foret Ø3', type: 'foret', d: 3, L: 40 },
+  { n: 5, nom: 'Fraise 2 dents Ø6', type: 'plate', d: 6, L: 40 },
+  { n: 6, nom: 'Fraise 2 dents Ø1', type: 'plate', d: 1, L: 32 }
+];
+const BRUTS = { plat: { x: 100, y: 70, z: 15 }, rond: { d: 40, l: 100 } };
+
+// Contrôle un outil saisi (postes 1 à 6) : outil nettoyé, ou message d'erreur
+function outilValide(o) {
+  const n = +o.n, d = +o.d, L = +o.L, v = k => o[k] === undefined || o[k] === '' ? 0 : +o[k], nom = String(o.nom || '').trim().slice(0, 40);
+  if (!Number.isInteger(n) || n < 1 || n > CONF.postes) return `Poste : entier de 1 à ${CONF.postes} (T0 est le palpeur).`;
+  if (!TYPES[o.type]) return 'Type d’outil inconnu.';
+  if (!(d >= LIMITES.d[0] && d <= LIMITES.d[1])) return `Diamètre : de ${LIMITES.d[0]} à ${LIMITES.d[1]} mm.`;
+  if (!(L >= LIMITES.L[0] && L <= LIMITES.L[1])) return `Longueur sortie : de ${LIMITES.L[0]} à ${LIMITES.L[1]} mm.`;
+  const rc = o.type === 'plate' ? v('rc') : 0, ur = v('ur'), ul = v('ul');
+  if (!(rc >= 0 && rc <= Math.min(LIMITES.rc[1], d / 2))) return `Rayon de coin : de 0 à ${+Math.min(LIMITES.rc[1], d / 2).toFixed(3)} mm.`;
+  if (!(ur >= 0 && ur <= Math.min(LIMITES.ur[1], d / 4))) return `Usure au rayon : de 0 à ${+Math.min(LIMITES.ur[1], d / 4).toFixed(3)} mm.`;
+  if (!(ul >= 0 && ul <= LIMITES.ul[1])) return `Usure en longueur : de 0 à ${LIMITES.ul[1]} mm.`;
+  const t = { n, nom: nom || `${TYPES[o.type]} Ø${+d.toFixed(3)}`, type: o.type, d: +d.toFixed(3), L: +L.toFixed(3) };
+  if (rc) t.rc = +rc.toFixed(3); if (ur) t.ur = +ur.toFixed(3); if (ul) t.ul = +ul.toFixed(3);
+  return t;
+}
+// Changeur complet (sauvegarde) : palpeur T0 d'origine + postes 1 à 6 ; null si invalide
+function changeurValide(l) {
+  if (!Array.isArray(l) || l.length !== CONF.postes + 1) return null;
+  const ok = l.filter(t => t.n !== 0).map(outilValide).sort((a, b) => a.n - b.n);
+  return ok.length === CONF.postes && ok.every((t, i) => typeof t === 'object' && t.n === i + 1) ? [{ ...OUTILS[0] }, ...ok] : null;
+}
+// Outil réel, usure comprise
+const reel = t => t && (t.ur || t.ul) ? { ...t, d: t.d - 2 * (t.ur || 0), L: t.L - (t.ul || 0), rc: t.rc ? Math.min(t.rc, t.d / 2 - (t.ur || 0)) : t.rc } : t;
+
+/* ---------- Montage ---------- */
+// 3 axes : coin avant gauche du dessus du brut (coordonnées de pointe), brut centré sur le plateau
+const coin = b => [CONF.lit.x + CONF.plateau[0] / 2 - b.x / 2, CONF.lit.y + CONF.plateau[1] / 2 - b.y / 2, CONF.lit.z + b.z];
+// 4 axes : pointe (machine) → repère de la barre (x depuis la face du mandrin, y z depuis l'axe)
+const local4 = p => [p[0] - CONF.axe4.x, p[1] - CONF.axe4.y, p[2] - CONF.axe4.z];
+// Origine pièce idéale : 3 axes, coin avant gauche du dessus ; 4 axes, bout libre de la barre sur l'axe, A0
+const reglageIdeal = (mode, b) => mode === 4 ? [CONF.axe4.x + b.l, CONF.axe4.y, CONF.axe4.z, 0] : [...coin(b), 0];
+// Hors course : { k, s, msg } ou null
+function course(p) {
+  for (let k = 0; k < 3; k++) { const ax = 'XYZ'[k];
+    if (p[k] > CONF.max[k] + 1e-6) return { k, s: 1, msg: `Limite + ${ax} atteinte` };
+    if (p[k] < CONF.min[k] - 1e-6) return { k, s: -1, msg: `Limite − ${ax} atteinte` }; }
+  return null;
+}
+// Choc du nez de broche ou de la pince (Ø20 environ) avec le plateau, le brut ou le 4e axe ; pointe p (machine), outil t
+function montage(mode, b, t, p) {
+  const L = t ? t.L : 0, nez = p[2] + L, A = CONF.axe4;
+  if (p[2] < CONF.lit.z - 0.01) return t ? 'L’outil touche le plateau' : 'Le nez de broche touche le plateau';
+  if (nez < CONF.lit.z + 1) return 'Le nez de broche touche le plateau';
+  if (mode === 3) { const c = coin(b); if (nez < c[2] + 1 && p[0] > c[0] - 10 && p[0] < c[0] + b.x + 10 && p[1] > c[1] - 10 && p[1] < c[1] + b.y + 10) return 'La pince touche la pièce (outil trop court)'; }
+  else {
+    if (nez < A.z + A.mors + 25 && p[0] < A.x + 8 && p[0] > A.x - 70 && Math.abs(p[1] - A.y) < 70) return 'La broche touche le mandrin du 4e axe';
+    if (nez < A.z + b.d / 2 + 1 && p[0] > A.x - 10 && p[0] < A.x + b.l + 10 && Math.abs(p[1] - A.y) < b.d / 2 + 10) return 'La pince touche la barre (outil trop court)';
+  }
+  return null;
+}
+
+/* ---------- Programmes d'exemple ---------- */
+const f = v => (+v.toFixed(3)).toString();
+function plaque() {
+  const L = ['(PLAQUE 100 X 70 X 15 - 3 AXES)', '(ORIGINE : COIN AVANT GAUCHE DU DESSUS)', 'G21 G90 G17 G54', 'M6 T5 (FRAISE 2 DENTS D6)', 'M3 S12000', 'G0 Z5.', '(SURFACAGE DE 0,5 MM)', 'G0 X-4. Y3.'];
+  L.push('G1 Z-0.5 F300');
+  let s = 1; for (let y = 3; y <= 67.01; y += 4.5) { L.push(`G1 Y${f(y)} F900`, `G1 X${s > 0 ? 104 : -4}.`); s = -s; }
+  L.push('G0 Z5.', 'M6 T1 (FRAISE 2 DENTS D3,175)', 'M3 S14000', '(POCHE 40 X 20, PROFONDEUR 3)', 'G0 X32. Y27.');
+  for (let z = -1.5; z >= -3.5; z -= 1) { L.push(`G1 Z${f(z)} F200`); for (let y = 27; y <= 43.01; y += 2.4) L.push(`G1 Y${f(Math.min(y, 43))} F700`, `X${y % 4.8 < 2.3 ? 68 : 32}.`); L.push('G1 X32. Y27.', 'X68.', 'Y43.', 'X32.', 'Y27.'); }
+  L.push('G0 Z5.', 'M6 T3 (CHANFREIN 90)', 'M3 S12000', '(CHANFREIN DU BORD DE LA POCHE)', 'G0 X30.4 Y25.4', 'G1 Z-1.3 F200', 'X69.6 F600', 'Y44.6', 'X30.4', 'Y25.4', 'G0 Z5.');
+  L.push('M6 T4 (FORET D3)', 'M3 S8000', '(4 TROUS BORGNES DE 10 MM)');
+  for (const [x, y] of [[10, 10], [90, 10], [90, 60], [10, 60]]) L.push(`G0 X${x}. Y${y}.`, 'G0 Z1.', 'G1 Z-5. F150', 'G0 Z1.', 'G1 Z-10. F150', 'G0 Z5.');
+  L.push('M5', 'G0 Z30.', 'M30');
+  return L.join('\n');
+}
+function hexagone() {
+  const L = ['(BARRE D40 X 100 - 4 AXES)', '(ORIGINE : BOUT LIBRE DE LA BARRE, Y0 Z0 SUR L AXE, A0)', 'G21 G90 G54', 'M6 T5 (FRAISE 2 DENTS D6)', 'M3 S12000', 'G0 Z30.', '(SIX PANS DE 30 SUR PLATS, SUR 40 MM)'];
+  for (let k = 0; k < 6; k++) { L.push(`G0 A${k * 60}.`); for (let y = -15; y <= 15.01; y += 5) L.push(`G0 X3. Y${f(y)}`, 'G0 Z22.', 'G1 Z15. F400', 'G1 X-40. F900', 'G0 Z22.'); L.push('G0 Z30.'); }
+  L.push('G0 A0. Y0.', 'M6 T1 (FRAISE 2 DENTS D3,175)', 'M3 S14000', '(GORGE CIRCULAIRE A X-46)', 'G0 X-46. Z22.', 'G1 Z18. F200', 'G1 A360. F1500', 'G0 Z22.', '(RAINURE HELICOIDALE : X ET A ENSEMBLE)', 'G0 X-52. A0.', 'G1 Z19. F200', 'G1 X-88. A720. F1200', 'G0 Z30.', 'M5', 'G0 A0.', 'M30');
+  return L.join('\n');
+}
+const EXEMPLES = [['Plaque : surfaçage, poche, chanfrein, perçages (3 axes)', plaque(), 3], ['Six pans, gorge et hélice (4 axes)', hexagone(), 4]];
+
+return { CONF, TYPES, LIMITES, OUTILS, BRUTS, outilValide, changeurValide, reel, coin, local4, reglageIdeal, course, montage, EXEMPLES };
+})();
+if (typeof module !== 'undefined') module.exports = CARVERA;
+
+/* Effets sonores synthétisés (Web Audio), sans fichier son.
+   SON.maj(e) à chaque image : e = { on, rpm, v (mm/min), coupe, arros, tourne, alarmes, outil }.
+   Les navigateurs n'autorisent le son qu'après un geste : le contexte naît au premier toucher. */
+const SON = (() => {
+  let ctx = null, M = null, actif = true, V = {}, bruit = null, prec = { alarmes: 0, outil: null, tourne: false }, dernierCran = 0;
+  try { actif = localStorage.getItem('simu-son') !== '0'; } catch {}
+  const t0 = () => ctx.currentTime;
+  const vers = (p, x, tc = .06) => p.setTargetAtTime(x, t0(), tc);
+  function cree() {
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
+    ctx = new AC(); M = ctx.createGain(); M.gain.value = actif ? .6 : 0; M.connect(ctx.destination);
+    bruit = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate); const d = bruit.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const gain = (dest = M) => { const g = ctx.createGain(); g.gain.value = 0; g.connect(dest); return g; };
+    const filtre = (type, f, q = .7, dest) => { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; b.connect(dest); return b; };
+    const souffle = dest => { const s = ctx.createBufferSource(); s.buffer = bruit; s.loop = true; s.loopStart = Math.random(); s.connect(dest); s.start(); return s; };
+    const osc = (type, f, dest) => { const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; o.connect(dest); o.start(); return o; };
+    // Armoire électrique sous tension : léger ronflement de ventilateur
+    V.armoire = gain(); souffle(filtre('lowpass', 260, .7, V.armoire));
+    // Broche : moteur (dent de scie filtrée + harmonique) et souffle du ventilateur
+    V.broche = gain(); V.bF = filtre('lowpass', 900, 1, V.broche); V.b1 = osc('sawtooth', 60, V.bF); V.b2 = osc('triangle', 120, V.bF);
+    V.vent = gain(); V.vF = filtre('bandpass', 400, .8, V.vent); souffle(V.vF);
+    // Axes : sifflement des servomoteurs et roulement des vis à billes
+    V.axe = gain(); V.a1 = osc('sine', 300, V.axe); V.vis = gain(); souffle(filtre('lowpass', 350, .7, V.vis));
+    // Coupe : bruit dans une bande qui suit la vitesse de broche
+    V.coupe = gain(); V.cF = filtre('bandpass', 2500, 1.5, V.coupe); souffle(V.cF);
+    // Arrosage : ruissellement
+    V.arros = gain(); souffle(filtre('highpass', 1200, .5, filtre('lowpass', 5000, .5, V.arros)));
+    return true;
+  }
+  function eveil() { if (!ctx && !cree()) return; if (ctx.state === 'suspended') ctx.resume(); }
+  addEventListener('pointerdown', eveil, true); addEventListener('keydown', eveil, true);
+  // Sons courts
+  function rafale(duree, f, type, vol, q = 1) {
+    if (!ctx || !actif) return; const s = ctx.createBufferSource(), b = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = bruit; b.type = type; b.frequency.value = f; b.Q.value = q;
+    s.connect(b); b.connect(g); g.connect(M); g.gain.setValueAtTime(vol, t0()); g.gain.exponentialRampToValueAtTime(.0005, t0() + duree); s.start(t0(), Math.random()); s.stop(t0() + duree + .02);
+  }
+  function ton(f, debut, duree, vol, type = 'square', f2 = f) {
+    if (!ctx || !actif) return; const o = ctx.createOscillator(), g = ctx.createGain(), t = t0() + debut; o.type = type; o.frequency.setValueAtTime(f, t); if (f2 !== f) o.frequency.exponentialRampToValueAtTime(f2, t + duree);
+    o.connect(g); g.connect(M); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .005); g.gain.setValueAtTime(vol, t + duree * .7); g.gain.linearRampToValueAtTime(0, t + duree); o.start(t); o.stop(t + duree + .02);
+  }
+  const clic = () => rafale(.025, 2600, 'highpass', .35);
+  const cran = () => { const n = performance.now(); if (n - dernierCran < 25) return; dernierCran = n; rafale(.012, 4000, 'highpass', .18); };
+  const bip = () => { [0, .22, .44].forEach(d => ton(1050, d, .14, .09)); };
+  const urgence = () => { ton(110, 0, .18, .35, 'sine', 45); rafale(.12, 600, 'lowpass', .4); };
+  const verrou = () => { ton(160, 0, .08, .3, 'sine', 70); rafale(.06, 900, 'lowpass', .35); };
+  const pneumatique = () => { rafale(.45, 3000, 'bandpass', .25, .6); setTimeout(verrou, 380); };
+  // Touches et sélecteurs : clic à l'appui
+  addEventListener('pointerdown', e => { if (e.target.closest('#op button, #clav button, #soft button, #sLab span, #pan button, .kb')) { if (e.target.closest('#urg')) urgence(); else clic(); } }, true);
+  function maj(e) {
+    if (!ctx || ctx.state !== 'running') return;
+    const on = actif && e.on, rpm = on ? e.rpm || 0 : 0, v = on ? Math.min(15000, e.v || 0) : 0;
+    vers(V.armoire.gain, on ? .025 : 0, .3);
+    if (rpm > 0) { const f = 55 + rpm / 28; vers(V.b1.frequency, f, .4); vers(V.b2.frequency, f * 2.01, .4); vers(V.bF.frequency, 500 + rpm / 6, .4); vers(V.vF.frequency, 300 + rpm / 10, .4); }
+    vers(V.broche.gain, rpm > 0 ? .05 + Math.min(.07, rpm / 60000) : 0, .35); vers(V.vent.gain, rpm > 0 ? .03 + Math.min(.05, rpm / 80000) : 0, .4);
+    const bouge = v > 1 || e.tourne;
+    if (bouge) vers(V.a1.frequency, e.tourne ? 140 : 160 + v / 12, .05);
+    vers(V.axe.gain, bouge ? .04 : 0, .04); vers(V.vis.gain, bouge ? .06 + Math.min(.06, v / 100000) : 0, .04);
+    if (on && e.coupe && rpm > 0) { vers(V.cF.frequency, 1500 + rpm / 3, .05); vers(V.coupe.gain, .06 + .09 * Math.random(), .02); } else vers(V.coupe.gain, 0, .05);
+    vers(V.arros.gain, on && e.arros ? .07 : 0, .2);
+    if (e.alarmes > prec.alarmes && actif) bip();
+    if (prec.tourne && !e.tourne) verrou();
+    if (prec.outil !== null && e.outil !== prec.outil && !e.tourne && on) pneumatique();
+    prec = { alarmes: e.alarmes, outil: e.outil, tourne: !!e.tourne };
+  }
+  function bascule() { actif = !actif; try { localStorage.setItem('simu-son', actif ? '1' : '0'); } catch {} eveil(); if (M) vers(M.gain, actif ? .6 : 0, .05); return actif; }
+  return { maj, cran, bip, bascule, get actif() { return actif; } };
+})();
+
+// Rendu 3D réaliste commun au centre d'usinage et au tour (WebGL 2, sans bibliothèque).
+// Éclairage physique simplifié (GGX, Fresnel), reflets d'un atelier imaginaire (bandeaux lumineux au plafond),
+// ombres portées de la lumière principale, matières : peinture, fonte, acier rectifié, chrome, carbure revêtu,
+// brut, surface usinée (stries de tournage ou de fraisage), caoutchouc, sol, liquide d'arrosage ; copeaux et jet d'arrosage.
+// Repère : Z vers le haut, l'opérateur regarde vers +Y.
+const RENDU = (() => {
+// Matières (numéro transmis au shader)
+const M = { PEINTURE: 0, FONTE: 1, ACIER: 2, CHROME: 3, CARBURE: 4, BRUT: 5, USINE: 6, CAOUTCHOUC: 7, SOL: 8, LUMIERE: 9, LIQUIDE: 10, VERRE: 11 };
+const F = (k, s = M.PEINTURE) => ({ k, s });
+
+const VS = `#version 300 es
+precision highp float;precision highp int;
+layout(location=0) in vec4 a;layout(location=1) in float h;layout(location=2) in vec3 c;layout(location=3) in vec3 nv;layout(location=4) in float s;
+uniform mat4 V;uniform vec3 T;uniform vec3 Sc;uniform vec2 rot;uniform int m;
+out vec3 w;out vec3 lp;out vec3 N;out vec3 C;out float H;out float K;flat out int S;
+vec3 rx(vec3 p,float t){float c=cos(t),s=sin(t);return vec3(p.x,c*p.y-s*p.z,s*p.y+c*p.z);}
+vec3 rz(vec3 p,float t){float c=cos(t),s=sin(t);return vec3(c*p.x-s*p.y,s*p.x+c*p.y,p.z);}
+void main(){vec3 p=a.xyz;if(m==2)p.z=h;lp=p;p=rz(rx(p*Sc,rot.x),rot.y);N=rz(rx(nv,rot.x),rot.y);w=p+T;C=c;H=h;K=a.w;S=int(s+.5);gl_Position=V*vec4(w,1.);}`;
+
+const FS_OMBRE = `#version 300 es
+precision highp float;precision highp int;in vec3 w;in vec3 lp;in vec3 N;in vec3 C;in float H;in float K;flat in int S;uniform int m;uniform float fond;out vec4 o;
+void main(){if(m==2&&K<.5&&H<=fond+.02)discard;o=vec4(1);}`;
+
+const FS = `#version 300 es
+precision highp float;precision highp int;precision highp sampler2DShadow;
+in vec3 w;in vec3 lp;in vec3 N;in vec3 C;in float H;in float K;flat in int S;
+uniform int m;uniform int axe;uniform float fond;uniform float P;uniform vec3 eye;uniform vec3 ld;uniform mat4 L;uniform sampler2DShadow sh;
+uniform vec3 sol;uniform vec2 tex;uniform float expo;
+out vec4 o;
+const float PI=3.14159265;
+vec3 lin(vec3 c){return pow(max(c,0.),vec3(2.2));}
+float hs(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
+ return mix(mix(mix(hs(i),hs(i+vec3(1,0,0)),f.x),mix(hs(i+vec3(0,1,0)),hs(i+vec3(1,1,0)),f.x),f.y),
+            mix(mix(hs(i+vec3(0,0,1)),hs(i+vec3(1,0,1)),f.x),mix(hs(i+vec3(0,1,1)),hs(i+vec3(1,1,1)),f.x),f.y),f.z);}
+// Atelier : sol sombre, murs gris, bandeaux lumineux au plafond, grande fenêtre à gauche
+vec3 env(vec3 r,float g){
+ vec3 c=mix(vec3(.09,.095,.1),vec3(.42,.44,.47),smoothstep(-.35,.45,r.z))+vec3(.12,.12,.11)*exp(-r.z*r.z*12.);
+ if(r.z>0.){vec2 q=r.xy/max(r.z,.08);float b=abs(fract(q.y*.55+.25)-.5),e=.045+g*.3;
+  float l=(1.-smoothstep(e,e+.03+g*.35,b))*(1.-smoothstep(1.4,2.6+g*2.,abs(q.x)));c+=vec3(3.4,3.3,3.1)*l*smoothstep(0.,.35,r.z)*clamp(1.-g*1.4,.12,1.);}
+ c+=vec3(1.5,1.55,1.6)*smoothstep(.8-g*.4,.97,dot(r,normalize(vec3(-.8,-.35,.45))));
+ return c;}
+vec2 brdf(float nv,float r){vec4 a=r*vec4(-1,-.0275,-.572,.022)+vec4(1,.0425,1.04,-.04);float b=min(a.x*a.x,exp2(-9.28*nv))*a.x+a.y;return vec2(-1.04,1.04)*b+a.zw;}
+float ombre(vec3 p,vec3 n){vec4 s=L*vec4(p+n*tex.y*1.5,1.);vec3 u=s.xyz*.5+.5;if(u.x<0.||u.y<0.||u.x>1.||u.y>1.||u.z>1.)return 1.;
+ float r=0.;for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)r+=texture(sh,vec3(u.xy+vec2(i,j)*tex.x*1.2,u.z-tex.x*.5));return r/9.;}
+vec3 aces(vec3 x){return clamp(x*(2.51*x+.03)/(x*(2.43*x+.59)+.14),0.,1.);}
+void main(){
+ if(m==2&&K<.5&&H<=fond+.02)discard;
+ if(m==4){o=vec4(C,1.);return;}
+ vec3 e=normalize(eye-w),fn=normalize(cross(dFdx(w),dFdy(w)));if(dot(fn,e)<0.)fn=-fn;
+ vec3 n=dot(N,N)>.01?normalize(N):fn;if(dot(n,fn)<0.)n=-n;
+ int id=S;vec3 b=lin(C);float met=0.,ro=.5,al=1.,em=0.;
+ if(m==2){id=K>.5||H>-.01?5:6;}
+ if(id==0){ro=.36+.1*vn(w*.08);b*=.96+.08*vn(w*.02);}
+ else if(id==1){met=.55;ro=.45+.1*vn(w*.3);}
+ else if(id==2){met=1.;ro=.36+.08*vn(vec3(w.x*.01,w.y*.35,w.z*.35));b*=.92+.1*vn(w*.05);}
+ else if(id==3){met=1.;ro=.1;b=vec3(.62,.63,.65);}
+ else if(id==4){met=1.;ro=.3;
+  if(P>0.){float g=sin(atan(lp.y,lp.x)*2.+lp.z*.22);float f=smoothstep(.55,.95,g)*P;b*=1.-.75*f;ro+=.25*f;}}
+ else if(id==5){met=.45;ro=.62;float t=vn(lp*.12)*.6+vn(lp*.9)*.4;b=lin(vec3(.38,.37,.36))*(.7+.6*t);}
+ else if(id==6){met=1.;b=lin(vec3(.78,.79,.81));ro=.17+.1*vn(lp*.05);
+  if(axe==1){float f=.25,ph=lp.x/f,fa=1.-clamp(fwidth(ph)*.6,0.,1.);n=normalize(n+vec3(1,0,0)*sin(ph*6.2832)*.07*fa);ro+=.06*vn(vec3(lp.x*.4));}
+  else{float so=8.,yr=mod(lp.y,so)-so*.5,ar=lp.x+sqrt(max(so*so*.6-yr*yr,0.)),ph=ar/.6,fa=(1.-clamp(fwidth(ph)*.6,0.,1.))*smoothstep(.85,.97,abs(n.z));
+   n=normalize(n+vec3(1,0,0)*sin(ph*6.2832)*.06*fa);}}
+ else if(id==7){ro=.75;}
+ else if(id==8){ro=.42+.25*vn(w*.01);b*=.85+.3*vn(w*.004)*vn(w*.05);al=1.-smoothstep(sol.z*.45,sol.z,length(w.xy-sol.xy));}
+ else if(id==9){em=1.;}
+ else if(id==10){ro=.07;al=.75;}
+ else if(id==11){ro=.04;b=vec3(.01,.012,.014);}
+ if(em>0.){o=vec4(pow(aces(b*3.*expo),vec3(1./2.2)),1.);return;}
+ float nl=max(dot(n,ld),0.),nv=max(dot(n,e),1e-3);vec3 hv=normalize(ld+e);float nh=max(dot(n,hv),0.),vh=max(dot(e,hv),0.);
+ float a2=ro*ro*ro*ro,dd=nh*nh*(a2-1.)+1.,D=a2/(PI*dd*dd),k=(ro+1.)*(ro+1.)/8.,G=nv/(nv*(1.-k)+k)*nl/(nl*(1.-k)+k);
+ vec3 F0=mix(vec3(.04),b,met),Fr=F0+(1.-F0)*pow(1.-vh,5.),kd=(1.-Fr)*(1.-met);
+ float s=ombre(w,fn),ao=.55+.45*s;
+ vec3 col=(kd*b/PI+D*G*Fr/max(4.*nv*nl,1e-3))*vec3(1.,.96,.9)*3.2*nl*s;
+ col+=kd*b/PI*max(dot(n,normalize(vec3(.7,-.55,.3))),0.)*vec3(.55,.62,.75)*.9;
+ col+=kd*b*mix(vec3(.05,.05,.055),vec3(.3,.32,.35),n.z*.5+.5)*ao;
+ vec2 ab=brdf(nv,ro);col+=env(reflect(-e,n),ro)*(F0*ab.x+ab.y)*(.35+.65*s)*mix(1.,ao,.5);
+ if(id==11){float r=dot(col,vec3(.3,.5,.2));al=clamp(.1+.5*pow(1.-nv,5.)+r*.6,0.,.85);col/=max(al,.1);}
+ o=vec4(pow(aces(col*expo),vec3(1./2.2)),al);}`;
+
+function compile(gl, vs, fs) {
+  const p = gl.createProgram();
+  for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const q = gl.createShader(t); gl.shaderSource(q, s); gl.compileShader(q); if (!gl.getShaderParameter(q, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(q)); gl.attachShader(p, q); }
+  gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(p));
+  const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i); u[a.name] = gl.getUniformLocation(p, a.name); }
+  return { p, u };
+}
+// Prépare les programmes et la carte d'ombre ; taille réduite sur petit écran
+function init(gl) {
+  const ctx = { gl, pr: compile(gl, VS, FS), po: compile(gl, VS, FS_OMBRE), N: Math.min(2048, gl.getParameter(gl.MAX_TEXTURE_SIZE)) };
+  const t = ctx.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, ctx.N, ctx.N, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null);
+  for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE], [gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+  ctx.fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, ctx.fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, t, 0);
+  gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindTexture(gl.TEXTURE_2D, null);
+  gl.enable(gl.DEPTH_TEST); return ctx;
+}
+
+/* ---------- Construction des maillages ---------- */
+// Triangles : position, normale (nulle = facette), couleur sRGB, matière. tf : déplacement rigide appliqué aux points.
+class Maille {
+  constructor(tf) { this.p = []; this.n = []; this.c = []; this.s = []; this.tf = tf; }
+  v(p, n, f) { const t = this.tf; if (t) { const q = t(p); if (n) { const r = t([p[0] + n[0], p[1] + n[1], p[2] + n[2]]); n = [r[0] - q[0], r[1] - q[1], r[2] - q[2]]; } p = q; } this.p.push(p[0], p[1], p[2]); if (n) this.n.push(n[0], n[1], n[2]); else this.n.push(0, 0, 0); this.c.push(f.k[0], f.k[1], f.k[2]); this.s.push(f.s || 0); }
+  tri(a, b, c, f, na, nb, nc) { this.v(a, na, f); this.v(b, nb, f); this.v(c, nc, f); return this; }
+  quad(a, b, c, d, f, n) { this.tri(a, b, c, f, n && n[0], n && n[1], n && n[2]); this.tri(a, c, d, f, n && n[0], n && n[2], n && n[3]); return this; }
+  ligne(a, b, k) { this.v(a, null, { k }); this.v(b, null, { k }); return this; }
+  // Boîte entre les coins a et b, arêtes chanfreinées de e (les reflets soulignent les arêtes)
+  boite(a, b, f, e = 0) {
+    e = Math.min(e, ...[0, 1, 2].map(k => (b[k] - a[k]) * .45));
+    const c = (k, s, i) => s > 0 ? b[k] - (i ? e : 0) : a[k] + (i ? e : 0), P = (s, i) => [0, 1, 2].map(k => c(k, s[k], i[k]));
+    const S4 = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+    for (let k = 0; k < 3; k++) for (const g of [-1, 1]) { const u = (k + 1) % 3, v = (k + 2) % 3, q = S4.map(([x, y]) => { const s = []; s[k] = g; s[u] = x; s[v] = y; const i = [1, 1, 1]; i[k] = 0; return P(s, i); }); this.quad(...q, f); }
+    if (e <= 0) return this;
+    for (let k1 = 0; k1 < 3; k1++) for (let k2 = k1 + 1; k2 < 3; k2++) { const k3 = 3 - k1 - k2; for (const s1 of [-1, 1]) for (const s2 of [-1, 1]) {
+      const pt = (f1, f2, s3) => { const s = []; s[k1] = s1; s[k2] = s2; s[k3] = s3; const i = []; i[k1] = f1 ? 0 : 1; i[k2] = f2 ? 0 : 1; i[k3] = 1; return P(s, i); };
+      this.quad(pt(1, 0, -1), pt(1, 0, 1), pt(0, 1, 1), pt(0, 1, -1), f); } }
+    for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) { const s = [x, y, z]; this.tri(P(s, [0, 1, 1]), P(s, [1, 0, 1]), P(s, [1, 1, 0]), f); }
+    return this;
+  }
+  // Surface de révolution ; prof : [axial, rayon, finition?]. o.axe 'z' (défaut) ou 'x', o.o centre, o.N secteurs,
+  // o.a0 angle de départ, o.q : la finition d'un tronçon est celle de son point d'arrivée (sinon de départ).
+  tourne(prof, f, o = {}) {
+    const N = o.N || 32, a0 = o.a0 || 0, O = o.o || [0, 0, 0], X = o.axe === 'x', sec = o.sec || 2 * Math.PI;
+    const cs = [], sn = []; for (let i = 0; i <= N; i++) { const g = a0 + i / N * sec; cs.push(Math.cos(g)); sn.push(Math.sin(g)); }
+    const P = (t, r, i) => X ? [O[0] + t, O[1] + cs[i] * r, O[2] + sn[i] * r] : [O[0] + cs[i] * r, O[1] + sn[i] * r, O[2] + t];
+    const Nn = (nt, nr, i) => X ? [nt, cs[i] * nr, sn[i] * nr] : [cs[i] * nr, sn[i] * nr, nt];
+    for (let j = 0; j < prof.length - 1; j++) {
+      const p = prof[j], q = prof[j + 1]; if (p[1] < 1e-4 && q[1] < 1e-4) continue;
+      const dt = q[0] - p[0], dr = q[1] - p[1], l = Math.hypot(dt, dr) || 1, nt = -dr / l, nr = dt / l, fj = (o.q ? q[2] : p[2]) || f;
+      for (let i = 0; i < N; i++) { const na = Nn(nt, nr, i), nb = Nn(nt, nr, i + 1);
+        this.quad(P(p[0], p[1], i), P(p[0], p[1], i + 1), P(q[0], q[1], i + 1), P(q[0], q[1], i), fj, [na, nb, nb, na]); }
+    }
+    return this;
+  }
+  // Prisme droit : polygone convexe pts [u, v] dans le plan XY, de z0 à z1
+  prisme(pts, z0, z1, f) { const n = pts.length, lo = pts.map(p => [p[0], p[1], z0]), hi = pts.map(p => [p[0], p[1], z1]);
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n; this.quad(lo[i], lo[j], hi[j], hi[i], f); if (i > 0 && i < n - 1) { this.tri(lo[0], lo[i], lo[i + 1], f); this.tri(hi[0], hi[i], hi[i + 1], f); } } return this; }
+}
+// Déplacements rigides utiles pour Maille(tf)
+const rotZ = (a, cx = 0, cy = 0, T = [0, 0, 0]) => p => { const c = Math.cos(a), s = Math.sin(a), x = p[0] - cx, y = p[1] - cy; return [cx + c * x - s * y + T[0], cy + s * x + c * y + T[1], p[2] + T[2]]; };
+const rotX = (a, T = [0, 0, 0]) => p => { const c = Math.cos(a), s = Math.sin(a); return [p[0] + T[0], c * p[1] - s * p[2] + T[1], s * p[1] + c * p[2] + T[2]]; };
+
+function envoie(gl, m, lignes) {
+  const vao = gl.createVertexArray(); gl.bindVertexArray(vao); const b = [];
+  for (const [loc, k, d] of [[0, 3, m.p], [2, 3, m.c], [3, 3, m.n], [4, 1, m.s]]) { const q = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, q); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(d), gl.STATIC_DRAW); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, k, gl.FLOAT, false, 0, 0); b.push(q); }
+  gl.bindVertexArray(null); return { vao, b, n: m.p.length / 3, lignes };
+}
+const libere = (gl, o) => { if (o) { gl.deleteVertexArray(o.vao); o.b.forEach(q => gl.deleteBuffer(q)); } };
+
+// Caméra en orbite : cam {y, p, d}, centre ctr, rayon r de la zone à voir
+function camera(cam, ctr, r, W, H) {
+  const asp = W / H, f = 1 / Math.tan(.3), dist = r / Math.sin(.3) / Math.min(1, asp * .95) * cam.d;
+  const cp = Math.cos(cam.p), sp = Math.sin(cam.p), cy = Math.cos(cam.y), sy = Math.sin(cam.y), X = [cy, sy, 0], Z = [sy * cp, -cy * cp, sp], Y = [-sy * sp, cy * sp, cp], eye = ctr.map((q, i) => q + Z[i] * dist), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], n = dist * .03, Fa = dist * 8;
+  const A = f / asp, B = (Fa + n) / (n - Fa), K = 2 * Fa * n / (n - Fa), m = []; for (let i = 0; i < 3; i++) m.push(A * X[i], f * Y[i], B * Z[i], -Z[i]); m.push(-A * dot(X, eye), -f * dot(Y, eye), -B * dot(Z, eye) + K, dot(Z, eye));
+  return { V: new Float32Array(m), eye, dist };
+}
+const nrm = v => { const l = Math.hypot(...v); return v.map(q => q / l); }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+
+// Dessine une image. s : { W, H, V, eye, ctr, r, ld (vers la lumière), objs, fond, axe, sol [x, y, rayon], expo }
+// objs : { o, m (0 solide, 2 matière en hauteurs, 4 lignes), T, rx, rz, Sc, P, ombre (porte une ombre, défaut oui) }
+function image(ctx, s) {
+  const { gl, pr, po, N } = ctx, ld = nrm(s.ld), S = s.r * 1.6, Dp = Math.max(S * 3, 1600);
+  const zx = nrm(cross([0, 0, 1], ld)), zy = cross(ld, zx), c = s.ctr;
+  const L = new Float32Array([zx[0] / S, zy[0] / S, -ld[0] / Dp, 0, zx[1] / S, zy[1] / S, -ld[1] / Dp, 0, zx[2] / S, zy[2] / S, -ld[2] / Dp, 0, -dot(zx, c) / S, -dot(zy, c) / S, dot(ld, c) / Dp, 1]);
+  const pose = (u, d) => { gl.uniform3fv(u.T, d.T || [0, 0, 0]); gl.uniform3fv(u.Sc, d.Sc || [1, 1, 1]); gl.uniform2f(u.rot, d.rx || 0, d.rz || 0); gl.uniform1i(u.m, d.m || 0); if (u.P) gl.uniform1f(u.P, d.P || 0);
+    const o = d.o; gl.bindVertexArray(o.vao); if (o.idx) gl.drawElements(gl.TRIANGLES, o.n, gl.UNSIGNED_INT, 0); else gl.drawArrays(o.lignes ? gl.LINES : gl.TRIANGLES, 0, o.n); };
+  gl.vertexAttrib1f(1, 0); gl.vertexAttrib3f(2, .6, .6, .6); gl.vertexAttrib3f(3, 0, 0, 0); gl.vertexAttrib1f(4, 0);
+  // 1. Carte d'ombre vue de la lumière
+  gl.useProgram(po.p); gl.bindFramebuffer(gl.FRAMEBUFFER, ctx.fb); gl.viewport(0, 0, N, N); gl.clear(gl.DEPTH_BUFFER_BIT);
+  gl.uniformMatrix4fv(po.u.V, false, L); gl.uniform1f(po.u.fond, s.fond || 0); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 3);
+  for (const d of s.objs) if (d.o && d.m !== 4 && d.ombre !== false) pose(po.u, d);
+  gl.disable(gl.POLYGON_OFFSET_FILL); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  // 2. Image
+  const u = pr.u; gl.useProgram(pr.p); gl.viewport(0, 0, s.W, s.H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.uniformMatrix4fv(u.V, false, s.V); gl.uniformMatrix4fv(u.L, false, L); gl.uniform3fv(u.eye, s.eye); gl.uniform3fv(u.ld, ld); gl.uniform1f(u.fond, s.fond || 0); gl.uniform1i(u.axe, s.axe || 0);
+  gl.uniform3fv(u.sol, s.sol || [0, 0, 1e9]); gl.uniform2f(u.tex, 1 / N, 2 * S / N); gl.uniform1f(u.expo, s.expo || 1);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, ctx.tex); gl.uniform1i(u.sh, 0);
+  for (const d of s.objs) if (d.o && !d.tr) pose(u, d);
+  // Objets translucides (jet d'arrosage) après les opaques, sans écrire la profondeur
+  gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+  for (const d of s.objs) if (d.o && d.tr) pose(u, d);
+  gl.depthMask(true); gl.disable(gl.BLEND);
+  gl.bindTexture(gl.TEXTURE_2D, null); gl.bindVertexArray(null);
+}
+
+/* ---------- Copeaux et jet d'arrosage ---------- */
+// Tampon de sommets réécrit à chaque image (position, couleur, matière ; normales calculées par facette)
+class Nuage {
+  constructor(gl, max) {
+    this.gl = gl; this.max = max; this.P = new Float32Array(max * 3); this.C = new Float32Array(max * 3); this.S = new Float32Array(max); this.n = 0; this.b = [];
+    this.vao = gl.createVertexArray(); gl.bindVertexArray(this.vao);
+    for (const [loc, k, d] of [[0, 3, this.P], [2, 3, this.C], [4, 1, this.S]]) { const q = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, q); gl.bufferData(gl.ARRAY_BUFFER, d.byteLength, gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, k, gl.FLOAT, false, 0, 0); this.b.push(q); }
+    gl.bindVertexArray(null);
+  }
+  v(x, y, z, k, s) { if (this.n >= this.max) return; const i = this.n++, P = this.P, C = this.C; P[i * 3] = x; P[i * 3 + 1] = y; P[i * 3 + 2] = z; C[i * 3] = k[0]; C[i * 3 + 1] = k[1]; C[i * 3 + 2] = k[2]; this.S[i] = s; }
+  envoie() { const gl = this.gl; [this.P, this.C, this.S].forEach((d, j) => { gl.bindBuffer(gl.ARRAY_BUFFER, this.b[j]); gl.bufferSubData(gl.ARRAY_BUFFER, 0, d, 0, this.n * (j === 2 ? 1 : 3)); }); return this; }
+}
+const G_MM = 9810;                                   // pesanteur (mm/s²)
+// Copeau : ruban enroulé en hélice (5 facettes), taille unité
+const RUBAN = (() => { const t = []; for (let i = 0; i < 5; i++) { const a = i * 1.15, b = (i + 1) * 1.15, P = (g, w) => [Math.cos(g), Math.sin(g), w + g * .28]; const A = P(a, -.35), B = P(b, -.35), C = P(b, .35), D = P(a, .35); t.push(A, B, C, A, C, D); } return t; })();
+const hasard = (a, b) => a + Math.random() * (b - a);
+// Copeaux : projetés depuis la pointe, tombent, rebondissent puis restent posés (les plus anciens disparaissent)
+class Copeaux {
+  constructor(gl, max = 1000) { this.L = []; this.max = max; this.o = new Nuage(gl, max * RUBAN.length); }
+  vide() { this.L.length = 0; }
+  // p départ, v vitesse (mm/s), k couleur, e taille (mm), s matière
+  emet(p, v, k, e, s = M.ACIER) {
+    this.L.push({ p: p.slice(), v: v.slice(), a: [hasard(0, 6), hasard(0, 6), hasard(0, 6)], w: [hasard(-25, 25), hasard(-25, 25), hasard(-25, 25)], k, e, s, repos: false });
+    if (this.L.length > this.max) { const i = this.L.findIndex(c => c.repos); this.L.splice(i < 0 ? 0 : i, 1); }
+  }
+  // sol(x, y, z) : hauteur de l'appui sous le point, ou null si le copeau quitte la scène. Renvoie vrai si un copeau bouge.
+  pas(dt, sol) {
+    let bouge = false;
+    for (let i = this.L.length - 1; i >= 0; i--) {
+      const c = this.L[i]; if (c.repos) continue; bouge = true;
+      const f = Math.max(0, 1 - 1.2 * dt); c.v[2] -= G_MM * dt; for (let k = 0; k < 3; k++) { c.v[k] *= f; c.p[k] += c.v[k] * dt; c.a[k] += c.w[k] * dt; }
+      const z = sol(c.p[0], c.p[1], c.p[2]); if (z === null) { this.L.splice(i, 1); continue; }
+      if (c.p[2] <= z + .25 * c.e) { c.p[2] = z + .25 * c.e; if (c.v[2] < -500) { c.v[2] *= -.25; c.v[0] *= .4; c.v[1] *= .4; c.w = c.w.map(q => q * .5); } else { c.repos = true; c.a[0] = c.a[1] = Math.PI / 2 * Math.round(c.a[0] / Math.PI * 2) || 0; } }
+    }
+    return bouge;
+  }
+  maille() {
+    const n = this.o; n.n = 0;
+    for (const c of this.L) {
+      const [x, y, z] = c.a, cx = Math.cos(x), sx = Math.sin(x), cy = Math.cos(y), sy = Math.sin(y), cz = Math.cos(z), sz = Math.sin(z), e = c.e, p = c.p;
+      const m = [cz * cy, cz * sy * sx - sz * cx, cz * sy * cx + sz * sx, sz * cy, sz * sy * sx + cz * cx, sz * sy * cx - cz * sx, -sy, cy * sx, cy * cx];
+      for (const q of RUBAN) n.v(p[0] + e * (m[0] * q[0] + m[1] * q[1] + m[2] * q[2]), p[1] + e * (m[3] * q[0] + m[4] * q[1] + m[5] * q[2]), p[2] + e * (m[6] * q[0] + m[7] * q[1] + m[8] * q[2]), c.k, c.s);
+    }
+    return n.envoie();
+  }
+}
+// Jet d'arrosage : gouttes étirées dans le sens de la vitesse, éclaboussures au contact
+class Jet {
+  constructor(gl, max = 2400) { this.L = []; this.max = max; this.o = new Nuage(gl, max * 12); this.acc = 0; }
+  vide() { this.L.length = 0; }
+  get actif() { return this.L.length > 0; }
+  // Gouttes de a vers le point visé b, débit en gouttes par seconde, vitesse en mm/s
+  emet(dt, a, b, debit = 450, vit = 1600) {
+    const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d) || 1, t = l / vit; this.acc += debit * dt;
+    while (this.acc >= 1) { this.acc--; if (this.L.length >= this.max) continue; const j = .035, u = d.map(q => q / l + hasard(-j, j)), v = u.map(q => q * vit * hasard(.92, 1.05)); v[2] += G_MM * t / 2; const r = hasard(0, dt);
+      this.L.push({ p: a.map((q, k) => q + v[k] * r), v, t: 0, vie: t * 2.5 + .2, e: 0 }); }
+  }
+  // sol(x, y, z) : hauteur de la surface sous la goutte, ou null
+  pas(dt, sol) {
+    for (let i = this.L.length - 1; i >= 0; i--) {
+      const g = this.L[i]; g.v[2] -= G_MM * dt; for (let k = 0; k < 3; k++) g.p[k] += g.v[k] * dt; g.t += dt;
+      const z = sol(g.p[0], g.p[1], g.p[2]), touche = z !== null && g.p[2] <= z;
+      if (z === null || touche || g.t > g.vie) {
+        if (touche && !g.e && this.L.length < this.max) for (let k = 0; k < 2; k++) { const a = hasard(0, 6.28), s = hasard(150, 700); this.L.push({ p: [g.p[0], g.p[1], z + .5], v: [Math.cos(a) * s, Math.sin(a) * s, hasard(150, 650)], t: 0, vie: hasard(.15, .35), e: 1 }); }
+        this.L.splice(i, 1);
+      }
+    }
+    return this.L.length > 0;
+  }
+  maille() {
+    const n = this.o, K = [.74, .87, 1]; n.n = 0;
+    for (const g of this.L) {
+      const v = g.v, s = Math.hypot(...v) || 1, d = v.map(q => q / s), h = Math.min(26, Math.max(2, s * .012)) / 2, w = g.e ? .7 : 1.4;
+      const a = Math.abs(d[2]) < .9 ? [0, 0, 1] : [1, 0, 0], u1 = [d[1] * a[2] - d[2] * a[1], d[2] * a[0] - d[0] * a[2], d[0] * a[1] - d[1] * a[0]], l1 = Math.hypot(...u1);
+      for (let k = 0; k < 3; k++) u1[k] /= l1; const u2 = [d[1] * u1[2] - d[2] * u1[1], d[2] * u1[0] - d[0] * u1[2], d[0] * u1[1] - d[1] * u1[0]];
+      for (const u of [u1, u2]) { const P = (t, r) => [g.p[0] + d[0] * t + u[0] * r, g.p[1] + d[1] * t + u[1] * r, g.p[2] + d[2] * t + u[2] * r];
+        for (const q of [P(-h, -w), P(-h, w), P(h, w), P(-h, -w), P(h, w), P(h, -w)]) n.v(q[0], q[1], q[2], K, M.LIQUIDE); }
+    }
+    return n.envoie();
+  }
+}
+
+/* ---------- Carénage ---------- */
+// Tôles du carénage (masquées quand on les regarde de l'extérieur : vue en coupe) et deux portes coulissantes vitrées.
+// o : { x, y, z : étendue [min, max] ; ouv : [xa, xb, za, zb] ouverture avant ; tole, bande, cadre : finitions }
+function carter(gl, o) {
+  const [x0, x1] = o.x, [y0, y1] = o.y, [z0, z1] = o.z, [xa, xb, za, zb] = o.ouv, e = 4, VITRE = F([.62, .72, .78], M.VERRE), POIGNEE = F([.15, .16, .18], M.FONTE);
+  const P = (a, b, f, n, c) => ({ o: envoie(gl, new Maille().boite(a, b, f, 2)), n, c });
+  const parois = [P([x0, y1 - e, z0], [x1, y1, z1], o.tole, [0, 1, 0], [0, y1, 0]), P([x0, y0, z0], [x0 + e, y1, z1], o.tole, [-1, 0, 0], [x0, 0, 0]),
+    P([x1 - e, y0, z0], [x1, y1, z1], o.tole, [1, 0, 0], [x1, 0, 0]), P([x0, y0, z1 - e], [x1, y1, z1], o.tole, [0, 0, 1], [0, 0, z1])];
+  const f = new Maille(); f.boite([x0, y0, z0], [x1, y0 + e, za], o.bande, 2).boite([x0, y0, zb], [x1, y0 + e, z1], o.tole, 2).boite([x0, y0, za], [xa, y0 + e, zb], o.tole, 2).boite([xb, y0, za], [x1, y0 + e, zb], o.tole, 2);
+  f.boite([x0, y0 - 35, zb], [x1, y0, zb + 30], o.bande, 4).boite([x0, y0 - 35, za - 30], [x1, y0, za], o.bande, 4);       // rails des portes
+  parois.push({ o: envoie(gl, f), toujours: true });
+  const w = (xb - xa) / 2 + 20, h = zb - za, portes = [];
+  for (const g of [-1, 1]) {
+    const c = new Maille(), v = new Maille(), b = 48, yy = [y0 - 30, y0 - 8];
+    c.boite([0, yy[0], za], [b, yy[1], zb], o.cadre, 3).boite([w - b, yy[0], za], [w, yy[1], zb], o.cadre, 3).boite([b, yy[0], za], [w - b, yy[1], za + b], o.cadre, 3).boite([b, yy[0], zb - b], [w - b, yy[1], zb], o.cadre, 3);
+    const xp = g < 0 ? w - b - 30 : b + 30; c.boite([xp - 9, yy[0] - 40, za + h * .38], [xp + 9, yy[0] - 22, za + h * .62], POIGNEE, 4).boite([xp - 7, yy[0] - 24, za + h * .38], [xp + 7, yy[0], za + h * .41], POIGNEE, 2).boite([xp - 7, yy[0] - 24, za + h * .59], [xp + 7, yy[0], za + h * .62], POIGNEE, 2);
+    v.boite([b - 2, yy[0] + 8, za + b - 2], [w - b + 2, yy[0] + 14, zb - b + 2], VITRE);
+    portes.push({ cadre: envoie(gl, c), verre: envoie(gl, v), x: g < 0 ? xa - 20 : xb - w + 20, dx: g * (w - 60) });
+  }
+  return { parois, portes, libere() { for (const q of parois) libere(gl, q.o); for (const q of portes) { libere(gl, q.cadre); libere(gl, q.verre); } } };
+}
+// Objets du carénage pour image() ; ouv : ouverture des portes de 0 à 1
+function carterObjs(c, eye, ouv) {
+  if (!c) return []; const r = [];
+  for (const q of c.parois) if (q.toujours || (eye[0] - q.c[0]) * q.n[0] + (eye[1] - q.c[1]) * q.n[1] + (eye[2] - q.c[2]) * q.n[2] < 0) r.push({ o: q.o, ombre: false });
+  for (const q of c.portes) { const T = [q.x + q.dx * ouv, 0, 0]; r.push({ o: q.cadre, T, ombre: false }, { o: q.verre, T, ombre: false, tr: true }); }
+  return r;
+}
+
+return { M, F, init, Maille, rotZ, rotX, envoie: (gl, m, l) => envoie(gl, m, l), libere, camera, image, Copeaux, Jet, carter, carterObjs };
+})();
+
+</script>
+<script>
+{
+const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const C = CARVERA.CONF, K = CARVERA, CLE = 'simu-carvera-v1', AX = 'XYZA', RAD = Math.PI / 180;
+const copy = o => JSON.parse(JSON.stringify(o)), nb = s => parseFloat(String(s).replace(',', '.')), f3 = v => (Math.abs(v) < 5e-4 ? 0 : v).toFixed(3);
+
+/* ---------- Données conservées ---------- */
+const NOMS = ['plaque-3-axes.nc', 'six-pans-4-axes.nc'];
+function defaut() {
+  const progs = {}; K.EXEMPLES.forEach(([, t], i) => progs[NOMS[i]] = t);
+  return { progs, cur: NOMS[0], mode: 3, b3: { ...K.BRUTS.plat }, b4: { forme: 'rond', ...K.BRUTS.rond, c: 30 }, wcs: [0, 0, 0, 0], outils: copy(K.OUTILS), tlo: {}, pos: C.allumage.slice(), a: 0, outil: -1, pieces: 0, pieces4: 0 };
+}
+let D = defaut();
+const R = { on: false, ref: false, etat: 'repos', pos: C.allumage.slice(), a: 0, tool: null, broche: 0, S: 10000, alarmes: [], msg: '', capot: false,
+  ev: null, alarmeProg: null, i: 0, l: 0, dw: 0, chg: 0, sbk: false, attente: false, ovF: 100, ovS: 100, vit: 1, jog: null, home: 0, pas: 1, pasA: 15, contact: false, temps: 0, mdi: false };
+const garde = () => { try { D.pos = R.pos.map(v => +v.toFixed(4)); D.a = +R.a.toFixed(4); D.outil = R.tool ? R.tool.n : -1; localStorage.setItem(CLE, JSON.stringify(D)); } catch {} };
+const brut = () => D.mode === 4 ? D.b4 : D.b3;
+const MAG = () => D.outils, outilN = n => MAG().find(t => t.n === n) || null;
+const reel = () => K.reel(R.tool), Lout = () => R.tool ? reel().L : 0;
+const tip = (p = R.pos) => [p[0], p[1], p[2] - Lout()];
+// Pointe (machine) → repère de la matière : 3 axes, coin avant gauche du dessus du brut ; 4 axes, face du mandrin et axe
+const loc = q => { if (D.mode === 4) return K.local4(q); const c = K.coin(D.b3); return [q[0] - c[0], q[1] - c[1], q[2] - c[2]]; };
+const travail = () => { const t = tip(), w = D.wcs; return [t[0] - w[0], t[1] - w[1], t[2] - w[2], R.a - w[3]]; };
+const enMarche = () => R.etat === 'marche' || R.etat === 'pause';
+let piece = null;
+function brutNeuf() { const b = brut(); piece = D.mode === 4 ? new CNC.Rotatif(b.forme === 'carre' ? { c: b.c, l: b.l } : { d: b.d, l: b.l }) : new CNC.Bloc(b); if (G) { meshMatiere(); G.cop && G.cop.vide(); } sale = true; }
+
+/* ---------- 3D ---------- */
+const cv = $('gl'), gl = cv.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: false });
+let G = null, sale = true, cam = { y: -.5, p: .5, d: 1, m: 'machine' }, voirTraj = true, traj = [], rotB = 0, capotA = 0;
+const { M: MT, F: Fi } = RENDU;
+const buf = (l, n, data, dyn) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, dyn ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, 0, 0); return b; };
+const libere = o => RENDU.libere(gl, o), envoie = (m, l) => RENDU.envoie(gl, m, l);
+const ANTH = Fi([.2, .21, .23]), NOIR = Fi([.07, .07, .08], MT.CAOUTCHOUC), BLANC = Fi([.86, .87, .86]), ALU = Fi([.7, .72, .74], MT.ACIER), RECT = Fi([.62, .64, .66], MT.ACIER),
+  BRUNI = Fi([.16, .17, .19], MT.FONTE), CHROME = Fi([.72, .72, .74], MT.CHROME), BOIS = Fi([.42, .3, .2], MT.SOL), VITRE = Fi([.55, .62, .66], MT.VERRE), BLEU = Fi([.15, .45, .7]);
+function prepGL() { if (!gl) { $('dro').textContent = 'Vue 3D indisponible : WebGL 2 absent.'; return; } G = { ctx: RENDU.init(gl), cop: new RENDU.Copeaux(gl, 800) }; }
+// Géométrie imaginée (sans relevé) : socle, plateau, portique mobile en Y, chariot X, broche Z, capot vitré, changeur d'outils
+function scene() {
+  if (!G) return; ['fixe', 'portique', 'chariot', 'broche', 'vitres', 'capot', 'mandrin', 'm4'].forEach(k => { libere(G[k]); G[k] = null; });
+  const z = C.lit.z, x0 = C.lit.x, y0 = C.lit.y, [px, py] = C.plateau, f = new RENDU.Maille();
+  f.quad([-2500, -2500, z - 130], [2500, -2500, z - 130], [2500, 2500, z - 130], [-2500, 2500, z - 130], BOIS);
+  f.boite([x0 - 70, y0 - 60, z - 128], [x0 + px + 70, y0 + py + 90, z - 14], ANTH, 6);
+  f.boite([x0 - 5, y0 - 5, z - 14], [x0 + px + 5, y0 + py + 5, z], ALU, 1.5);
+  for (let x = x0 + 30; x < x0 + px; x += 30) for (let y = y0 + 30; y < y0 + py; y += 30) f.tourne([[z + .05, 0], [z + .05, 2.5]], BRUNI, { o: [x, y, 0], N: 8 });
+  // Changeur : 6 postes et le palpeur le long du bord arrière, capteur de longueur d'outil
+  for (let k = 0; k <= 6; k++) { const x = x0 + 25 + k * 26, y = y0 + py + 45; f.tourne([[z - 14, 0], [z - 14, 11], [z + 22, 11], [z + 22, 0]], BRUNI, { o: [x, y, 0], N: 16 }); const t = outilN(k); if (t && !(R.tool && R.tool.n === k)) f.tourne([[z + 22, 0], [z + 22, 8], [z + 40, 8], [z + 40, 1.6], [z + 40 + Math.min(t.L - 20, 25), Math.max(.3, t.d / 2)], [z + 40 + Math.min(t.L - 20, 25), 0]], k ? RECT : BLEU, { o: [x, y, 0], N: 12 }); }
+  f.tourne([[z - 14, 0], [z - 14, 14], [z + 18, 14], [z + 18, 6], [z + 20, 6], [z + 20, 0]], CHROME, { o: [x0 + px + 40, y0 + py + 45, 0], N: 20 });
+  // Cadre du carénage
+  const e = 14, X = [x0 - 70, x0 + px + 70], Y = [y0 - 60, y0 + py + 90], Zc = [z - 14, z + 360];
+  for (const xx of X) for (const yy of Y) f.boite([xx - e / 2, yy - e / 2, Zc[0]], [xx + e / 2, yy + e / 2, Zc[1]], ANTH, 2);
+  for (const yy of Y) f.boite([X[0], yy - e / 2, Zc[1] - e], [X[1], yy + e / 2, Zc[1]], ANTH, 2);
+  for (const xx of X) f.boite([xx - e / 2, Y[0], Zc[1] - e], [xx + e / 2, Y[1], Zc[1]], ANTH, 2);
+  f.boite([X[0] + 20, Y[0] - 8, z - 110], [X[0] + 110, Y[0] - 2, z - 60], NOIR, 2);
+  G.fixe = envoie(f);
+  const v = new RENDU.Maille(); v.boite([X[0] - 2, Y[0], Zc[0]], [X[0] + 2, Y[1], Zc[1]], VITRE).boite([X[1] - 2, Y[0], Zc[0]], [X[1] + 2, Y[1], Zc[1]], VITRE).boite([X[0], Y[1] - 2, Zc[0]], [X[1], Y[1] + 2, Zc[1]], VITRE); G.vitres = envoie(v);
+  // Capot : façade et dessus vitrés d'un seul tenant, qui coulissent vers le haut et l'arrière
+  const c = new RENDU.Maille(); c.boite([X[0], Y[0] - 3, Zc[0] + 20], [X[1], Y[0] + 1, Zc[1]], VITRE).boite([X[0], Y[0], Zc[1]], [X[1], Y[1], Zc[1] + 3], VITRE); G.capot = envoie(c);
+  const cc = new RENDU.Maille(); cc.boite([X[0] + 150, Y[0] - 22, Zc[0] + 40], [X[1] - 150, Y[0] - 3, Zc[0] + 52], ANTH, 4); G.poignee = envoie(cc);
+  // Portique (Y) : flasques et traverse ; chariot (X) ; corps de broche (Z) avec écrou de pince
+  const p = new RENDU.Maille(); for (const xx of [X[0] + 20, X[1] - 20]) p.boite([xx - 14, -40, z - 10], [xx + 14, 40, z + 250], ANTH, 4); p.boite([X[0] + 6, -30, z + 160], [X[1] - 6, 30, z + 240], ANTH, 6); p.boite([X[0] + 6, -32, z + 200], [X[1] - 6, -30, z + 206], BLANC); G.portique = envoie(p);
+  const h = new RENDU.Maille(); h.boite([-48, -80, z + 140], [48, -32, z + 270], ANTH, 6); h.boite([-30, -82, z + 150], [30, -80, z + 165], BLANC); G.chariot = envoie(h);
+  const b = new RENDU.Maille(); b.tourne([[0, 0], [0, 8], [-0.1, 9.5], [12, 9.5], [12, 14], [16, 14], [16, 0]], CHROME, { N: 24 }); b.tourne([[16, 0], [16, 26], [150, 26], [150, 0]], BLANC, { N: 32 }); b.tourne([[150, 0], [150, 22], [175, 22], [175, 0]], NOIR, { N: 24 }); G.broche = envoie(b);
+  // Module 4e axe : socle et carter du mandrin (fixes), mandrin 3 mors (tourne avec A)
+  if (D.mode === 4) { const A = C.axe4, m = new RENDU.Maille(); m.boite([A.x - 95, A.y - 60, z], [A.x - 40, A.y + 60, A.z + 55], BLEU, 6); m.boite([A.x - 105, A.y - 75, z], [A.x - 30, A.y + 75, z + 10], BRUNI, 2); G.m4 = envoie(m); meshMandrin(); }
+  meshMatiere(); meshOutil(); meshTraj();
+}
+function meshMandrin() {
+  libere(G.mandrin); const m = new RENDU.Maille(), b = D.b4, r = b.forme === 'carre' ? b.c / Math.SQRT2 : b.d / 2;
+  m.tourne([[-40, 0], [-40, 50], [-16, 50], [-14, 46], [-14, 0]], RECT, { axe: 'x', N: 40 });
+  for (let k = 0; k < 3; k++) { const q = new RENDU.Maille(RENDU.rotX(k * 2 * Math.PI / 3)); q.p = m.p; q.n = m.n; q.c = m.c; q.s = m.s; q.boite([-16, -8, Math.min(r, 40)], [0, 8, Math.min(r, 40) + 12], BRUNI, 1); }
+  G.mandrin = envoie(m);
+}
+function meshOutil() {
+  if (!G) return; libere(G.outil); G.outil = null; const t = R.tool; if (!t) { sale = true; return; }
+  const u = K.reel(t), r = u.d / 2, L = u.L, F = t.type === 'palpeur' ? Fi([.85, .2, .15], MT.CHROME) : Fi([.36, .34, .4], MT.CARBURE), Q = Fi([.6, .61, .63], MT.ACIER), m = new RENDU.Maille();
+  if (t.type === 'palpeur') m.tourne([[0, 0], [r * .3, r * .95], [r, r], [r * 1.7, r * .95], [r * 2, 1.5], [L - 25, 1.5], [L - 25, 9], [L, 9], [L, 0]], Q, { N: 20 }), m.tourne([[0, 0], [r * .3, r * .95], [r, r], [r * 1.7, r * .95], [r * 2, 0]], F, { N: 20 });
+  else { const lc = Math.min(L - 14, Math.max(4, r * 5)), p = t.type === 'boule' ? [...Array(7)].map((_, i) => [r - r * Math.cos(i * Math.PI / 12), r * Math.sin(i * Math.PI / 12)]) : t.type === 'foret' ? [[0, 0], [r * .6, r]] : t.type === 'pointe' ? [[0, 0], [r, r]] : [[0, 0], [0, r]];
+    m.tourne([...p, [lc, r], [lc, 0]], F, { N: 16 }); m.tourne([[lc, 0], [lc, Math.max(r, 1.6)], [lc + 1, 1.6], [L, 1.6], [L, 0]], Q, { N: 16 }); }
+  G.outil = envoie(m); sale = true;
+}
+// Matière 3 axes : hauteurs par case (comme le VMC) ; 4 axes : surface reconstruite depuis les rayons, tournée par A
+function meshMatiere() {
+  if (!G || !piece) return; libere(G.mat); G.mat = null;
+  if (D.mode === 4) return barre(true);
+  const vao = gl.createVertexArray(); gl.bindVertexArray(vao); const P = [], S = [], I = [];
+  const { nx, ny, rx, ry } = piece; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { P.push(i * rx, j * ry, 0, 0); S.push(j * nx + i); }
+  for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) { const q = j * nx + i; I.push(q, q + 1, q + nx, q + 1, q + nx + 1, q + nx); }
+  const mur = (n, fn) => { const b0 = P.length / 4; for (let k = 0; k < n; k++) { const q = fn(k), x = q % nx * rx, y = Math.floor(q / nx) * ry; P.push(x, y, 0, 1, x, y, 0, 1); S.push(q, -1); } for (let k = 0; k < n - 1; k++) { const q = b0 + 2 * k; I.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); } };
+  mur(nx, k => k); mur(nx, k => (ny - 1) * nx + k); mur(ny, k => k * nx); mur(ny, k => k * nx + nx - 1);
+  const h = new Float32Array(S.length), b = [buf(0, 4, new Float32Array(P)), buf(1, 1, h, true)], ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(I), gl.STATIC_DRAW); b.push(ib);
+  gl.bindVertexArray(null); G.mat = { vao, b, n: I.length, S: new Int32Array(S), h, v: -1, idx: true }; sale = true;
+}
+let barreT = 0;
+function barre(force) {
+  if (!force && (piece.v === barreV || performance.now() - barreT < 180)) return; barreT = performance.now(); barreV = piece.v; libere(G.mat);
+  const p = piece, m = new RENDU.Maille(), nx = p.nx, na = p.na, si = Math.max(1, Math.round(nx / 160)), sa = 2, b = D.b4, r0 = j => b.forme === 'carre' ? b.c / 2 / Math.max(Math.abs(Math.cos(j * 2 * Math.PI / na)), Math.abs(Math.sin(j * 2 * Math.PI / na))) : b.d / 2;
+  const xs = []; for (let i = 0; i < nx; i += si) xs.push(i); if (xs[xs.length - 1] !== nx - 1) xs.push(nx - 1);
+  const pt = (i, j) => { const jj = j % na, r = p.r[jj * nx + i], t = jj * 2 * Math.PI / na; return [i * p.rx, r * Math.sin(t), r * Math.cos(t)]; };
+  const fin = (i, j) => p.r[(j % na) * nx + i] < r0(j % na) - .02 ? USI : BRU;
+  for (let a = 0; a < xs.length - 1; a++) for (let j = 0; j < na; j += sa) { const i = xs[a], k = xs[a + 1]; m.quad(pt(i, j), pt(k, j), pt(k, j + sa), pt(i, j + sa), fin(k, j)); }
+  const ic = nx - 1, c = [p.l, 0, 0]; for (let j = 0; j < na; j += sa) m.tri(c, pt(ic, j + sa), pt(ic, j), fin(ic, j) === USI || true ? USI : BRU);
+  G.mat = envoie(m); sale = true;
+}
+let barreV = -1; const USI = Fi([.78, .79, .8], MT.USINE), BRU = Fi([.55, .5, .45], MT.BRUT);
+function majMatiere() {
+  if (D.mode === 4) return barre(false);
+  const m = G.mat; if (!m || m.v === piece.v) return; m.v = piece.v; const { S, h } = m, H = piece.h, z = -piece.z; for (let i = 0; i < S.length; i++) h[i] = S[i] < 0 ? z : H[S[i]]; gl.bindBuffer(gl.ARRAY_BUFFER, m.b[1]); gl.bufferSubData(gl.ARRAY_BUFFER, 0, h);
+}
+function meshTraj() { if (!G) return; libere(G.lig); G.lig = null; const t = new RENDU.Maille(); let L = Lout(); for (const e of traj) { if (e.t === 'tool') L = (K.reel(outilN(e.n)) || { L: 0 }).L; if (e.t !== 'mv') continue; t.ligne([e.a[0], e.a[1], e.a[2] - L], [e.b[0], e.b[1], e.b[2] - L], e.k === 'G0' ? [.95, .65, .2] : [.25, .85, .95]); } if (t.p.length) G.lig = envoie(t, true); sale = true; }
+function dessine() {
+  if (!G) return; const dpr = Math.min(devicePixelRatio || 1, 2), W = Math.round(cv.clientWidth * dpr), H = Math.round(cv.clientHeight * dpr); if (!W || !H) return; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  majMatiere(); const t = tip(), b = brut(), A = C.axe4, z = C.lit.z;
+  let ctr, r; if (cam.m === 'machine') { ctr = [C.lit.x + 180, C.lit.y + 140, z + 120]; r = 420; } else if (cam.m === 'outil') { ctr = t; r = Math.max(25, (R.tool ? R.tool.d : 6) * 6); }
+  else if (D.mode === 4) { ctr = [A.x + b.l / 2, A.y, A.z]; r = b.l * .6 + 40; } else { const c = K.coin(b); ctr = [c[0] + b.x / 2, c[1] + b.y / 2, c[2] - b.z / 2]; r = Math.hypot(b.x, b.y) * .6 + 25; }
+  const { V, eye } = RENDU.camera(cam, ctr, r, W, H), c3 = K.coin(D.b3), vit = R.on && R.broche ? R.S * R.ovS / 100 : 0, ca = capotA;
+  RENDU.image(G.ctx, { W, H, V, eye, ctr, r, ld: [-.45, -.7, 1.2], fond: -D.b3.z, axe: 0, sol: [C.lit.x + 180, C.lit.y + 120, 1400], expo: 1.08, objs: [
+    { o: G.fixe }, { o: G.portique, T: [0, R.pos[1], 0] }, { o: G.chariot, T: [R.pos[0], R.pos[1], 0] }, { o: G.broche, T: [R.pos[0], R.pos[1], R.pos[2]] },
+    { o: G.outil, T: t, rz: rotB, P: vit ? .5 : 1 },
+    D.mode === 4 ? { o: G.m4 } : {}, D.mode === 4 ? { o: G.mandrin, T: [A.x, A.y, A.z], rx: R.a * RAD } : {},
+    D.mode === 4 ? { o: G.mat, T: [A.x, A.y, A.z], rx: R.a * RAD } : { o: G.mat, m: 2, T: c3 },
+    voirTraj && G.lig ? { o: G.lig, m: 4 } : {}, G.cop.L.length ? { o: G.cop.maille() } : {},
+    { o: G.poignee, T: [0, ca * 120, ca * 260], ombre: false },
+    { o: G.vitres, tr: true, ombre: false }, { o: G.capot, T: [0, ca * 120, ca * 260], tr: true, ombre: false }] });
+}
+{ const pts = new Map(); let ec = 0; cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); ec = 0; });
+  cv.addEventListener('pointermove', e => { const q = pts.get(e.pointerId); if (!q) return; if (pts.size === 1) { cam.y -= (e.clientX - q[0]) * .008; cam.p = Math.max(-.1, Math.min(1.57, cam.p + (e.clientY - q[1]) * .008)); } pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 2) { const [a, b] = [...pts.values()], n = Math.hypot(a[0] - b[0], a[1] - b[1]); if (ec) cam.d = Math.max(.15, Math.min(4, cam.d * ec / n)); ec = n; } sale = true; });
+  for (const t of ['pointerup', 'pointercancel']) cv.addEventListener(t, e => { pts.delete(e.pointerId); ec = 0; }); cv.addEventListener('wheel', e => { e.preventDefault(); cam.d = Math.max(.15, Math.min(4, cam.d * Math.exp(e.deltaY * .001))); sale = true; }, { passive: false }); }
+
+/* ---------- Messages et alarmes ---------- */
+const msg = s => { R.msg = s; $('msgBox').textContent = s; };
+const journal = (s, k = '') => { const j = $('journal'); const d = document.createElement('div'); d.textContent = (k ? k + ' ' : '') + s; if (k === '!') d.style.color = '#ff9d8f'; j.append(d); while (j.childNodes.length > 200) j.firstChild.remove(); j.scrollTop = j.scrollHeight; };
+function alarme(texte, ligne) {
+  R.alarmes.push(texte); R.etat = 'alarme'; R.ev = null; R.jog = null; R.home = 0; R.broche = 0; R.chg = 0;
+  msg('ALARME : ' + texte + (ligne >= 0 ? ` (ligne ${ligne + 1})` : '') + '. Corrigez, puis « Débloquer ».'); journal(texte + (ligne >= 0 ? ` (ligne ${ligne + 1})` : ''), '!'); SON.bip && SON.bip(); tout();
+}
+const refus = () => !R.on ? 'Machine hors tension.' : R.etat === 'alarme' ? 'Alarme en cours : « Débloquer » d’abord.' : enMarche() ? 'Programme en cours : attendez ou « Arrêt ».' : R.home ? 'Prise d’origine en cours.' : R.chg ? 'Changement d’outil en cours.' : '';
+
+/* ---------- Déplacement contrôlé ---------- */
+// Va de la position actuelle (nez R.pos, angle R.a) à b, A : courses, chocs de montage, contact du palpeur, enlèvement de matière
+function deplace(b, A, rapide, ligne = -1) {
+  const a0 = R.pos.slice(), A0 = R.a, d = Math.hypot(b[0] - a0[0], b[1] - a0[1], b[2] - a0[2]), dA = Math.abs(A - A0); if (d < 1e-9 && dA < 1e-9) return true;
+  const o = R.ref ? K.course(b) : null; if (o) { alarme(o.msg, ligne); return false; }
+  const t = reel(), n = Math.max(1, Math.ceil(Math.max(d / 0.5, dA / 2)));
+  for (let i = 1; i <= n; i++) {
+    const p = a0.map((v, k) => v + (b[k] - v) * i / n), Ai = A0 + (A - A0) * i / n, q = [p[0], p[1], p[2] - (t ? t.L : 0)];
+    const m = K.montage(D.mode, brut(), t, q); if (m) { alarme(m, ligne); return false; }
+    if (t && piece) {
+      if (t.type === 'palpeur') { if (touche(q, Ai)) { contactEntre(R.pos.slice(), R.a, p, Ai); return false; } }
+      else { const e = { t: 'mv', k: rapide ? 'G0' : 'G1', a: loc(tip(R.pos)), b: loc(q), aa: R.a, ab: Ai, st: { sdir: R.broche } }, L = CNC.dist(e, 'fraise'); if (L > 1e-9) { const c = CNC.usiner(piece, 'fraise', t, e, 0, L, L); if (c) { alarme(c, ligne); return false; } } }
+    }
+    R.pos = p; R.a = Ai;
+  }
+  if (t && t.type === 'palpeur') R.contact = false;
+  return true;
+}
+// Palpeur : bille de Ø d à la pointe ; contact quand elle entre dans la matière
+// Un petit disque plat d'une case sous la bille : le contact sur un dessus plat ne dépend pas de la grille de la matière
+const touche = (q, A) => { const t = reel(), l = loc(q), c = s => (D.mode === 4 ? piece.coupe(s, l[0], l[1], l[2], true, A) : piece.coupe(s, l[0], l[1], l[2], true)) > 1e-4;
+  const g = D.mode === 4 ? Math.hypot(piece.rx, 2 * Math.PI * piece.rmax / piece.na) : Math.hypot(piece.rx, piece.ry); return c({ type: 'boule', d: t.d }) || c({ type: 'plate', d: Math.min(t.d, g + .01) }); };
+function contactEntre(a, Aa, b, Ab) { let lo = 0, hi = 1; const P = u => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u]; for (let k = 0; k < 24; k++) { const m = (lo + hi) / 2, p = P(m); if (touche([p[0], p[1], p[2] - Lout()], Aa + (Ab - Aa) * m)) hi = m; else lo = m; } R.pos = P(lo); R.a = Aa + (Ab - Aa) * lo; R.contact = true; R.jog = null; msg('Contact du palpeur : déplacement arrêté.'); tout(); }
+
+/* ---------- Programmes ---------- */
+function opts(x) {
+  return { machine: 'fraise', home: [0, 0, 0], pos: R.pos.slice(), a: R.a - D.wcs[3], decal: { 54: D.wcs.slice(0, 3) }, offInit: true, axeA: D.mode === 4,
+    tlo: (n, frais) => { const t = outilN(n); if (!t) return 0; return frais || D.tlo[n] === undefined ? K.reel(t).L : D.tlo[n]; },
+    outils: MAG().map(t => ({ n: t.n, d: t.d, type: t.type === 'palpeur' ? 'plate' : t.type })), outil: R.tool ? R.tool.n : -1, etat: { tool: R.tool ? R.tool.n : -1, sdir: R.broche, s: R.S }, ...x };
+}
+function prevoir() { const t = D.progs[D.cur]; if (!t) { traj = []; meshTraj(); return; } const r = CNC.interpret(t, opts({ pos: [0, 0, 0], a: 0, outil: -1, etat: {} })); traj = r.ev; meshTraj(); }
+function lancer(texte, mdi) {
+  const e = refus(); if (e) return msg(e);
+  if (!R.ref) return msg('Faites d’abord l’origine machine.');
+  if (R.capot) return msg('Capot ouvert : fermez-le avant de lancer.');
+  const r = CNC.interpret(texte, opts({ mdi }));
+  R.ev = r.ev; R.alarmeProg = r.alarm; R.depuis = false; R.i = 0; R.l = 0; R.dw = 0; R.mdi = mdi; R.texte = texte.split(/\r?\n/); R.temps = 0; R.etat = 'marche'; R.attente = false; R.ligneSbk = -2;
+  for (const w of r.warn) journal(`ligne ${w.line + 1} : ${w.msg}`, '?');
+  msg(mdi ? 'Commande envoyée.' : 'Programme lancé.'); tout();
+}
+const passe = () => { R.i++; R.l = 0; R.dw = 0; };
+function avance(dt) {
+  let reste = dt, garde1 = 0;
+  while (R.etat === 'marche' && R.ev && reste > 0 && garde1++ < 5000) {
+    if (R.i >= R.ev.length) { if (R.alarmeProg) { const a = R.alarmeProg; R.alarmeProg = null; return alarme(`${a.no} ${a.msg}`, a.line); } R.etat = 'repos'; R.ev = null; if (!R.mdi) msg('Programme terminé.'); tout(); return; }
+    const e = R.ev[R.i]; if (e.st) { R.broche = e.st.sdir ? 1 : 0; if (e.st.s) R.S = Math.max(0, Math.min(C.smax, e.st.s)); }
+    if (R.sbk && !R.mdi && e.line !== undefined && e.line !== R.ligneSbk && R.l === 0 && R.dw === 0) { if (R.attente) return; R.ligneSbk = e.line; R.attente = true; R.etat = 'pause'; affiche(); return; }
+    R.ligne = e.line;
+    if (e.t === 'mv') {
+      // Après un changement d'outil (broche remontée en Z0), le mouvement suivant part de la position réelle
+      if (R.depuis && R.l === 0) { R.depuis = false; R.ev[R.i] = { ...e, a: R.pos.slice() }; continue; }
+      const L = CNC.dist(e, 'fraise'); if (L < 1e-9) { passe(); continue; }
+      const v = (e.k === 'G0' ? C.rapide : CNC.feed(e, 0, 'fraise') * R.ovF / 100) / 60; if (v <= 0) break;
+      const pas = Math.min(L - R.l, v * reste, 0.5); R.l += pas; reste -= pas / v; R.temps += pas / v;
+      const u = R.l / L, fin = L - R.l < 1e-7, p = fin ? e.b.slice() : e.a.map((q, k) => q + (e.b[k] - q) * u), A = e.aa === undefined ? R.a : e.aa + ((e.ab ?? e.aa) - e.aa) * (fin ? 1 : u) + D.wcs[3];
+      if (!deplace(p, A, e.k === 'G0', e.line)) return;
+      if (R.contact && R.tool && R.tool.type === 'palpeur') return alarme('Palpeur en contact pendant le programme (pas de cycle de palpage simulé)', e.line);
+      if (fin) passe();
+    } else if (e.t === 'dw') { R.dw += reste; R.temps += reste; if (R.dw >= e.s) { reste = R.dw - e.s; passe(); } else reste = 0; }
+    else if (e.t === 'tool') { if (!R.chg && R.pos[2] < 0) { const v = C.rapide / 60, d = Math.min(-R.pos[2], v * reste); reste -= d / v; if (!deplace([R.pos[0], R.pos[1], R.pos[2] + d], R.a, true, e.line)) return; continue; } R.chg = R.chg || 6; R.chgN = e.n; R.chg -= reste; reste = 0; if (R.chg <= 0) { R.chg = 0; R.chgN = undefined; R.depuis = true; changeOutil(e.n); passe(); } else if (R.chg < 3 && R.tool) { R.tool = null; meshOutil(); } }
+    else if (e.t === 'stop') { passe(); R.etat = 'pause'; msg('Arrêt programmé (M0/M1) : « Reprendre ».'); tout(); return; }
+    else if (e.t === 'end') { passe(); R.broche = 0; R.etat = 'repos'; R.ev = null; if (!R.mdi) { D.mode === 4 ? D.pieces4++ : D.pieces++; } msg(R.mdi ? 'Commande terminée.' : `Programme terminé en ${Math.round(R.temps / 60)} min ${Math.round(R.temps % 60)} s.`); garde(); tout(); return; }
+    else passe();
+  }
+}
+// Changement d'outil : l'outil réel est mesuré par le capteur (longueur gardée jusqu'à la mesure suivante)
+function changeOutil(n) { R.tool = n >= 0 ? outilN(n) : null; if (R.tool) D.tlo[n] = K.reel(R.tool).L; R.broche = 0; R.contact = false; journal(n >= 0 ? `T${n} en broche, longueur ${f3(K.reel(R.tool).L)} mm mesurée` : 'Broche vide (T-1)'); garde(); scene(); tout(); }
+
+/* ---------- Commandes manuelles ---------- */
+function jog(k, s) {
+  const e = refus(); if (e) return msg(e); if (!R.ref) return msg('Faites d’abord l’origine machine (bouton en haut).');
+  if (k === 3 && D.mode !== 4) return msg('Le module 4e axe n’est pas monté (atelier → Montage et outils).');
+  const b = R.pos.slice(); let A = R.a; if (k === 3) A += s * R.pasA; else b[k] += s * R.pas;
+  if (k < 3) { const o = K.course(b); if (o) { b[k] = s > 0 ? C.max[k] : C.min[k]; msg(o.msg + ' : déplacement arrêté à la limite.'); } }
+  R.jog = { b, A, v: k === 3 ? 1800 : Math.min(3000, Math.max(300, R.pas * 600)) }; SON.cran && SON.cran();
+}
+function origineMachine() {
+  const e = refus(); if (e) return msg(e); if (R.contact) return msg('Palpeur en contact : dégagez-le d’abord.'); R.home = 1; msg('Prise d’origine : Z d’abord, puis X et Y.'); tout();
+}
+function setOrigine() {
+  const e = refus(); if (e) return msg(e); const k = AX.indexOf($('oAxe').value), v = nb($('oVal').value); if (!(v === v)) return msg('Valeur invalide.');
+  if (k === 3 && D.mode !== 4) return msg('Le module 4e axe n’est pas monté.');
+  const t = tip(); D.wcs[k] = +((k === 3 ? R.a : t[k]) - v).toFixed(4); garde(); prevoir(); journal(`G54 ${AX[k]} = ${f3(D.wcs[k])} (machine)`); msg(`Origine ${AX[k]} : la position actuelle vaut ${AX[k]}${v}.`); tout();
+}
+
+/* ---------- Affichage ---------- */
+function affiche() {
+  const w = travail(), m = R.pos, a4 = D.mode === 4;
+  const lg = (k, v, q) => `${k}${f3(v).padStart(9)} ${f3(q).padStart(9)}`;
+  $('dro').textContent = `  TRAVAIL   MACHINE\n${lg('X', w[0], m[0])}\n${lg('Y', w[1], m[1])}\n${lg('Z', w[2], m[2])}${a4 ? '\n' + lg('A', w[3], R.a) : ''}\nT${R.tool ? R.tool.n : '-1'}  S${R.broche ? Math.round(R.S * R.ovS / 100) : 0}`;
+  $('voyants').innerHTML = [[R.on, 'SOUS TENSION', 'on'], [R.ref, 'ORIGINE', 'on'], [R.broche && R.on, 'BROCHE', 'on'], [R.contact, 'CONTACT', 'ct'], [R.alarmes.length, 'ALARME', 'al'], [R.capot, 'CAPOT OUVERT', 'ct']].map(([c, t, k]) => `<span class="${c ? k : ''}">${t}</span>`).join('');
+  const be = $('bEtat'), et = !R.on ? ['HORS TENSION', ''] : R.etat === 'alarme' ? ['ALARME', 'alarme'] : R.etat === 'pause' ? ['PAUSE', 'pause'] : R.etat === 'marche' ? [R.mdi ? 'MDI' : 'USINAGE', 'marche'] : R.home ? ['ORIGINE…', 'marche'] : R.chg ? ['OUTIL…', 'marche'] : ['PRÊT', ''];
+  be.textContent = et[0]; be.className = 'badge ' + et[1];
+  const l = R.ev && R.texte && R.ligne !== undefined ? R.texte[R.ligne] : null; $('ligne').textContent = l !== null && l !== undefined ? `${String(R.ligne + 1).padStart(4)}  ${l}` : '—';
+  $('bPause').textContent = R.etat === 'pause' ? 'Reprendre' : 'Pause'; $('fSuite').hidden = !(R.sbk && R.attente);
+}
+function tout() {
+  affiche(); $('bOn').textContent = R.on ? 'Mettre hors tension' : 'Mettre sous tension';
+  document.querySelectorAll('.a4').forEach(x => x.hidden = D.mode !== 4);
+  const sel = $('tSel'), h = MAG().map(t => `<option value="${t.n}"${R.tool && R.tool.n === t.n ? ' selected' : ''}>T${t.n} · ${esc(t.nom)}</option>`).join('') + `<option value="-1"${R.tool ? '' : ' selected'}>T-1 · aucun outil</option>`; if (sel.dataset.h !== h) { sel.innerHTML = h; sel.dataset.h = h; }
+  const fs = $('fSel'), hf = Object.keys(D.progs).sort().map(k => `<option${k === D.cur ? ' selected' : ''}>${esc(k)}</option>`).join(''); if (fs.dataset.h !== hf) { fs.innerHTML = hf; fs.dataset.h = hf; }
+  guide(); sale = true;
+}
+
+/* ---------- Boucle ---------- */
+let av = performance.now(), sonP = null, fxV = -1, fxN = 0;
+function boucle(t) {
+  const dt = Math.min(.1, (t - av) / 1000); av = t; const k = Math.max(1, R.vit);
+  if (R.etat === 'marche') { avance(R.vit ? dt * R.vit : 1e6); affiche(); sale = true; }
+  if (R.jog && !refus()) { const j = R.jog, d = Math.hypot(...j.b.map((v, i) => v - R.pos[i])), dA = Math.abs(j.A - R.a), s = j.v / 60 * dt * k; if (d < 1e-9 && dA < 1e-9) R.jog = null; else { const u = Math.min(1, s / Math.max(d, dA)); if (!deplace(R.pos.map((v, i) => v + (j.b[i] - v) * u), R.a + (j.A - R.a) * u, false)) R.jog = null; if (u >= 1) { R.jog = null; garde(); } } affiche(); sale = true; }
+  if (R.home && !refus().startsWith('Alarme') && R.on) { const s = C.ref / 60 * dt * k, b = R.pos.slice(); if (R.home === 1) { b[2] = Math.min(0, b[2] + s); if (b[2] >= 0) R.home = 2; } else { b[0] = Math.min(0, b[0] + s); b[1] = Math.min(0, b[1] + s); if (b[0] >= 0 && b[1] >= 0) { R.home = 0; R.ref = true; msg('Origine machine faite.'); journal('Origine machine faite'); garde(); tout(); } }
+    if (R.home !== 0 || R.ref) { const ok = deplace(b, R.a, true); if (!ok) R.home = 0; } affiche(); sale = true; }
+  if (R.chg && !R.ev && R.chgN !== undefined) { R.chg -= dt * k; if (R.chg < 3 && R.tool && R.chgN !== undefined) { R.tool = null; meshOutil(); } if (R.chg <= 0) { R.chg = 0; changeOutil(R.chgN); R.chgN = undefined; } }
+  { const c = R.capot ? 1 : 0; if (capotA !== c) { capotA = c > capotA ? Math.min(1, capotA + dt * 1.5) : Math.max(0, capotA - dt * 1.5); sale = true; } }
+  if (R.on && R.broche) { rotB += Math.min(R.S, 400) / 60 * 2 * Math.PI * dt * .15; sale = true; }
+  effets(dt); sonImage(dt);
+  if (sale) { sale = false; dessine(); } requestAnimationFrame(boucle);
+}
+function effets(dt) {
+  if (!G) return; const pv = piece ? piece.v : 0, coupe = fxV !== -1 && pv !== fxV && R.broche && R.tool; fxV = pv;
+  if (coupe) { const t = tip(), r = R.tool.d / 2, n = Math.floor(fxN += Math.min(dt, .05) * 120); fxN -= n; for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, v = 200 + Math.random() * 500; G.cop.emet([t[0] + Math.cos(a) * r, t[1] + Math.sin(a) * r, t[2] + 1], [-Math.sin(a) * v, Math.cos(a) * v, 150 + Math.random() * 500], D.mode === 4 ? [.8, .72, .55] : [.75, .76, .78], .6 + Math.random() * .8); } }
+  const z = C.lit.z; if (G.cop.pas(Math.min(dt, .05), (x, y, h) => x > C.lit.x - 60 && x < C.lit.x + C.plateau[0] + 60 && y > C.lit.y - 50 && y < C.lit.y + C.plateau[1] + 80 && h > z - 20 ? z : h < z - 200 ? null : -1e9)) sale = true;
+}
+function sonImage(dt) { const p = R.pos, v = sonP && dt > 0 ? Math.hypot(p[0] - sonP[0], p[1] - sonP[1], p[2] - sonP[2]) / dt * 60 : 0; sonP = p.slice(); SON.maj({ on: R.on, rpm: R.on && R.broche ? R.S * R.ovS / 100 : 0, v, coupe: piece && fxV !== piece.v, arros: false, alarmes: R.alarmes.length, outil: R.tool ? R.tool.n : -1 }); }
+
+/* ---------- Événements ---------- */
+const clic = (id, f) => $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (b) f(b, e); });
+$('bOn').onclick = () => { if (R.on) { if (enMarche()) return msg('Arrêtez d’abord le programme.'); R.on = false; R.ref = false; R.broche = 0; R.jog = null; R.home = 0; msg('Machine hors tension.'); } else { R.on = true; R.alarmes = []; R.etat = 'repos'; msg('Sous tension. Faites l’origine machine.'); } garde(); tout(); };
+$('bHome').onclick = origineMachine;
+$('bPause').onclick = () => { if (R.etat === 'marche') { R.etat = 'pause'; msg('Pause.'); } else if (R.etat === 'pause') { if (R.capot) return msg('Fermez le capot pour reprendre.'); R.etat = 'marche'; R.attente = false; msg('Reprise.'); } tout(); };
+$('fSuite').onclick = () => { if (R.etat === 'pause' && R.attente) { R.attente = false; R.etat = 'marche'; tout(); } };
+$('bStop').onclick = () => { if (!R.on) return; R.ev = null; R.etat = R.etat === 'alarme' ? 'alarme' : 'repos'; R.broche = 0; R.jog = null; R.home = 0; R.chg = 0; msg('Arrêt : programme abandonné, broche arrêtée.'); journal('Arrêt'); tout(); };
+$('bDebloque').onclick = () => { if (!R.on) return; if (R.etat !== 'alarme') return msg('Aucune alarme.'); R.alarmes = []; R.etat = 'repos'; R.ev = null; msg('Débloqué. Dégagez l’outil avant de reprendre.'); tout(); };
+clic('pilote', (b) => {
+  if (b.dataset.p) { document.querySelectorAll('#pilote .onglets button').forEach(x => x.setAttribute('aria-selected', x === b)); ['cmd', 'prog', 'cons'].forEach(p => $('p-' + p).hidden = p !== b.dataset.p); return; }
+  if (b.dataset.j) { const [k, s] = b.dataset.j.split(',').map(Number); return jog(k, s); }
+  if (b.dataset.s) { R.pas = +b.dataset.s; document.querySelectorAll('#pas [data-s]').forEach(x => x.setAttribute('aria-pressed', x === b)); return; }
+  if (b.dataset.a) { R.pasA = +b.dataset.a; document.querySelectorAll('#pas [data-a]').forEach(x => x.setAttribute('aria-pressed', x === b)); return; }
+});
+$('oSet').onclick = setOrigine;
+$('oAller').onclick = () => lancer(D.mode === 4 ? 'G90 G0 Z30.\nX0 Y0 A0' : 'G90 G0 Z10.\nX0 Y0', true);
+$('sMarche').onclick = () => { const e = refus(); if (e) return msg(e); const s = Math.round(nb($('sVal').value)); if (!(s >= C.smin && s <= C.smax)) return msg(`Vitesse de ${C.smin} à ${C.smax} tr/min.`); if (!R.tool || R.tool.type === 'palpeur') return msg(R.tool ? 'Jamais de rotation avec le palpeur.' : 'Aucun outil en broche.'); if (R.capot) return msg('Fermez le capot avant de démarrer la broche.'); R.S = s; R.broche = 1; msg(`Broche à ${s} tr/min.`); tout(); };
+$('sArret').onclick = () => { R.broche = 0; tout(); };
+$('tChg').onclick = () => { const e = refus(); if (e) return msg(e); if (!R.ref) return msg('Faites d’abord l’origine machine.'); const n = +$('tSel').value; if (R.tool && R.tool.n === n) return msg(`T${n} est déjà en broche.`); lancer(`M6 T${n}`, true); };
+$('tMes').onclick = () => { const e = refus(); if (e) return msg(e); if (!R.tool) return msg('Aucun outil en broche.'); D.tlo[R.tool.n] = K.reel(R.tool).L; journal(`M491 : T${R.tool.n} mesuré, ${f3(D.tlo[R.tool.n])} mm`); garde(); prevoir(); msg('Longueur mesurée.'); };
+$('fSel').onchange = e => { D.cur = e.target.value; $('texte').value = D.progs[D.cur]; garde(); prevoir(); };
+let tEd = 0; $('texte').addEventListener('input', () => { if (enMarche() && !R.mdi) return; D.progs[D.cur] = $('texte').value; clearTimeout(tEd); tEd = setTimeout(() => { garde(); prevoir(); }, 400); });
+$('fNouveau').onclick = () => { let k = 1; while (D.progs[`programme-${k}.nc`]) k++; D.cur = `programme-${k}.nc`; D.progs[D.cur] = '(NOUVEAU PROGRAMME)\nG21 G90 G54\nM6 T1\nM3 S12000\nG0 Z5.\n\nM5\nG0 Z30.\nM30\n'; $('texte').value = D.progs[D.cur]; garde(); tout(); prevoir(); };
+$('fSuppr').onclick = e => { const b = e.target; if (Object.keys(D.progs).length < 2) return msg('Gardez au moins un fichier.'); if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = 'Confirmer ?'; setTimeout(() => { delete b.dataset.ok; b.textContent = 'Supprimer'; }, 3000); return; } delete b.dataset.ok; b.textContent = 'Supprimer'; delete D.progs[D.cur]; D.cur = Object.keys(D.progs).sort()[0]; $('texte').value = D.progs[D.cur]; garde(); tout(); prevoir(); };
+$('fVerif').onclick = () => { const r = CNC.interpret(D.progs[D.cur], opts({ pos: [0, 0, 0], a: 0, outil: -1, etat: {} })); msg(r.alarm ? `Erreur ligne ${r.alarm.line + 1} : ${r.alarm.no} ${r.alarm.msg}` : r.warn.length ? `Syntaxe correcte, ${r.warn.length} avertissement(s) : ${r.warn.map(w => `ligne ${w.line + 1} ${w.msg}`).join(' ; ')}` : `Syntaxe correcte. Durée estimée : ${Math.round(CNC.duration(r.ev, 'fraise') / 60)} min.`); };
+$('fLancer').onclick = () => lancer(D.progs[D.cur], false);
+$('fSbk').onclick = e => { R.sbk = !R.sbk; e.target.setAttribute('aria-pressed', R.sbk); R.ligneSbk = -2; };
+for (const [id, k] of [['ovF', 'ovF'], ['ovS', 'ovS']]) $(id).oninput = e => { R[k] = +e.target.value; $(id + 'v').textContent = R[k] + ' %'; };
+$('console').onsubmit = e => { e.preventDefault(); const v = $('cIn').value.trim(); if (!v) return; journal(v, '>'); $('cIn').value = ''; if (/^\$?H$/i.test(v) || /^G28\.?1?$/i.test(v) && !R.ref) return origineMachine(); lancer(v.replace(/;/g, '\n'), true); };
+clic('vues', b => { if (b.id === 'vCapot') { R.capot = !R.capot; b.setAttribute('aria-pressed', R.capot); if (R.capot && R.etat === 'marche') { R.etat = 'pause'; msg('Capot ouvert : pause.'); } if (R.capot) R.broche = enMarche() ? R.broche : 0; tout(); return; }
+  if (b.dataset.c) { cam.m = b.dataset.c; cam.d = 1; if (cam.m === 'piece' && D.mode === 4) { cam.y = .7; cam.p = .45; } sale = true; return; } if (b.id === 'vTraj') { voirTraj = !voirTraj; b.setAttribute('aria-pressed', voirTraj); sale = true; } if (b.id === 'vVit') { const v = [1, 5, 20, 0]; R.vit = v[(v.indexOf(R.vit) + 1) % 4]; b.textContent = R.vit ? '×' + R.vit : 'Max'; } });
+$('vSon').setAttribute('aria-pressed', SON.actif); $('vSon').onclick = () => $('vSon').setAttribute('aria-pressed', SON.bascule());
+
+/* ---------- Atelier : montage et outils ---------- */
+let outEd = 0;
+function pageBrut() {
+  const m = D.mode, b3 = D.b3, b4 = D.b4, L = K.LIMITES, ch = (k, l, v, a, z) => `<label>${l}<input id="b-${k}" data-a="${a}" data-z="${z}" inputmode="decimal" value="${v}"></label>`;
+  $('o-brut').innerHTML = `<h2>Montage</h2><div class="rang"><button id="m3" aria-pressed="${m === 3}">3 axes : brut sur le plateau</button><button id="m4" aria-pressed="${m === 4}">4 axes : module rotatif monté</button></div>
+  ${m === 3 ? `<div class="grille" style="margin-top:8px">${ch('x', 'Longueur X (mm)', b3.x, 10, 300)}${ch('y', 'Largeur Y (mm)', b3.y, 10, 200)}${ch('z', 'Épaisseur Z (mm)', b3.z, 2, 60)}</div><p><small>Le brut est fixé au centre du plateau. Origine conseillée : coin avant gauche du dessus.</small></p>`
+    : `<div class="grille" style="margin-top:8px"><label>Forme<select id="b-forme"><option value="rond"${b4.forme === 'rond' ? ' selected' : ''}>Ronde</option><option value="carre"${b4.forme === 'carre' ? ' selected' : ''}>Carrée</option></select></label>${b4.forme === 'carre' ? ch('c', 'Côté (mm)', b4.c, 5, 65) : ch('d', 'Diamètre (mm)', b4.d, 5, C.axe4.dmax)}${ch('l', 'Longueur hors mors (mm)', b4.l, 20, 200)}</div><p><small>Barre serrée dans le mandrin 3 mors, axe parallèle à X, sans contre-pointe. Origine conseillée : bout libre de la barre, Y0 Z0 sur l’axe, A0. Pièce de Ø${C.axe4.dmax} au plus.</small></p>`}
+  <p class="rang"><button id="neuf">Remettre un brut neuf</button><button id="auto">Faire les réglages à ma place</button><button id="usine">Réinitialiser tout</button></p>
+  <div id="outils"></div>`; pageOutils();
+  document.querySelectorAll('#o-brut button').forEach(x => x.style.cssText = '');
+}
+function pageOutils(note = '') {
+  const t = outEd && outilN(outEd), L = K.LIMITES;
+  $('outils').innerHTML = `<h2>Changeur automatique (6 postes) et palpeur</h2><table id="tOut"><tr><th>T</th><th>Outil</th><th>Ø</th><th>L</th><th></th></tr>${MAG().map(q => `<tr${outEd === q.n ? ' class="sel"' : ''}><td>T${q.n}</td><td>${esc(q.nom)}${q.rc ? ` <small>R${q.rc}</small>` : ''}${q.ur || q.ul ? ` <small class="use">usé${q.ur ? ' r−' + q.ur : ''}${q.ul ? ' L−' + q.ul : ''}</small>` : ''}${R.tool && R.tool.n === q.n ? ' <small>(en broche)</small>' : ''}</td><td>${q.d}</td><td>${q.L}</td><td>${q.n ? `<button data-ed="${q.n}" aria-label="Modifier T${q.n}">Modifier</button>` : ''}</td></tr>`).join('')}</table>
+  <p class="rang" style="margin-top:8px"><button id="outOrig">Remettre les outils d’origine</button></p>
+  ${t ? `<div class="cadre" id="outForm"><h3 style="margin:0">Modifier l’outil T${t.n}</h3><div class="grille">
+  <label>Type<select id="o-type">${Object.entries(K.TYPES).map(([k, l]) => `<option value="${k}"${k === t.type ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
+  <label>Diamètre (mm)<input id="o-d" inputmode="decimal" value="${t.d}"></label><label>Longueur sortie L (mm)<input id="o-L" inputmode="decimal" value="${t.L}"></label>
+  <label style="grid-column:1/-1">Désignation<input id="o-nom" maxlength="40" value="${esc(t.nom)}"></label>
+  <label>Rayon de coin (mm)<input id="o-rc" inputmode="decimal" value="${t.rc || 0}"></label><label>Usure au rayon (mm)<input id="o-ur" inputmode="decimal" value="${t.ur || 0}"></label><label>Usure en longueur (mm)<input id="o-ul" inputmode="decimal" value="${t.ul || 0}"></label></div>
+  <p class="rang"><button id="outOk">Enregistrer</button><button id="outAnn">Annuler</button></p>
+  <p><small>Ø de ${L.d[0]} à ${L.d[1]} mm, L de ${L.L[0]} à ${L.L[1]} mm. La longueur est mesurée par le capteur à chaque changement d’outil (M6) ou par M491 : une usure en longueur est donc rattrapée à la mesure suivante, pas une usure au rayon.</small></p></div>` : ''}
+  <p id="outMsg" role="status">${esc(note)}</p>
+  <p><small>T0 : palpeur sans fil (Ø2), jamais en rotation. T-1 : broche vide. Changement : <code>M6 T2</code>.</small></p>`;
+}
+$('atelier').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.o) { document.querySelectorAll('#atelier .onglets button').forEach(x => x.setAttribute('aria-selected', x === b)); ['guide', 'brut', 'aide'].forEach(o => $('o-' + o).hidden = o !== b.dataset.o); return; }
+  const occupe = () => { const r = enMarche() || R.home || R.chg || R.jog; if (r) msg('Attendez la fin du mouvement en cours.'); return r; };
+  if (b.id === 'm3' || b.id === 'm4') { if (occupe()) return; const m = b.id === 'm4' ? 4 : 3; if (m === D.mode) return; D.mode = m; R.a = 0; D.wcs = [0, 0, 0, 0]; if (R.pos[2] < 0) R.pos[2] = 0; garde(); brutNeuf(); scene(); prevoir(); pageBrut(); msg(m === 4 ? 'Broche remontée, module 4e axe monté : refaites l’origine pièce (X au bout de la barre, Y Z sur l’axe).' : 'Module 4e axe démonté : brut sur le plateau.'); tout(); return; }
+  if (b.id === 'neuf') { if (occupe()) return; brutNeuf(); msg('Brut neuf en place.'); return; }
+  if (b.id === 'auto') { D.wcs = K.reglageIdeal(D.mode, brut()); garde(); prevoir(); msg(D.mode === 4 ? 'Origine G54 : bout libre de la barre, sur l’axe, A0.' : 'Origine G54 : coin avant gauche du dessus du brut.'); tout(); return; }
+  if (b.id === 'usine') { if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = 'Confirmer : tout effacer ?'; setTimeout(() => { if (b.isConnected) { delete b.dataset.ok; b.textContent = 'Réinitialiser tout'; } }, 4000); return; } if (occupe()) return; try { localStorage.removeItem(CLE); } catch {} D = defaut(); R.pos = D.pos.slice(); R.a = 0; R.tool = null; R.on = false; R.ref = false; R.etat = 'repos'; $('texte').value = D.progs[D.cur]; brutNeuf(); scene(); prevoir(); pageBrut(); tout(); return; }
+  if (b.dataset.ed) { outEd = +b.dataset.ed; pageOutils(); $('outForm').scrollIntoView({ block: 'nearest' }); return; }
+  if (b.id === 'outAnn') { outEd = 0; pageOutils(); return; }
+  if (b.id === 'outOrig') { if (occupe()) return; D.outils = copy(K.OUTILS); D.tlo = {}; R.tool = R.tool && outilN(R.tool.n); outEd = 0; garde(); scene(); prevoir(); pageOutils('Outils d’origine remis.'); tout(); return; }
+  if (b.id === 'outOk') { if (occupe()) return; const v = k => $('o-' + k).value, t = K.outilValide({ n: outEd, nom: v('nom'), type: v('type'), d: nb(v('d')), L: nb(v('L')), rc: nb(v('rc')) || 0, ur: nb(v('ur')) || 0, ul: nb(v('ul')) || 0 });
+    if (typeof t === 'string') { $('outMsg').textContent = t; return msg(t); }
+    D.outils[D.outils.findIndex(q => q.n === t.n)] = t; if (R.tool && R.tool.n === t.n) R.tool = t; outEd = 0; garde(); scene(); prevoir();
+    const n = R.tool && R.tool.n === t.n ? `T${t.n} enregistré. Il est en broche : mesurez sa longueur (M491) pour en tenir compte.` : `T${t.n} enregistré ; sa longueur sera mesurée au prochain M6.`; pageOutils(n); msg(n); tout(); }
+});
+$('o-brut').addEventListener('change', e => { const i = e.target; if (!i.id || !i.id.startsWith('b-')) return; if (enMarche()) { pageBrut(); return; } const k = i.id.slice(2), b = brut();
+  if (k === 'forme') b.forme = i.value; else { const v = nb(i.value); if (!(v >= +i.dataset.a && v <= +i.dataset.z)) { pageBrut(); return msg(`Entre ${i.dataset.a} et ${i.dataset.z} mm.`); } b[k] = v; }
+  garde(); brutNeuf(); scene(); prevoir(); pageBrut(); tout(); });
+
+/* ---------- Guide et aide ---------- */
+const GUIDE = [
+  ['Mettre sous tension', 'Bouton <b>Mettre sous tension</b> en haut du logiciel.', () => R.on],
+  ['Origine machine', 'Bouton <b>Origine machine</b> : Z monte d’abord, puis X et Y vont au point de référence (arrière droit). Sans elle, les déplacements et programmes sont refusés.', () => R.ref],
+  ['Monter un outil', 'Choisissez <b>T5</b> dans « Broche et outils » puis <b>Changer d’outil (M6)</b>. Le changeur dépose l’outil en broche, prend T5 et mesure sa longueur sur le capteur.', () => R.tool && R.tool.n === 5],
+  ['Origine pièce 3 axes', 'Atelier → Montage et outils → <b>Faire les réglages à ma place</b>, ou au palpeur (T0) : approchez la face gauche en X+ par pas de 1 puis 0,1 et 0,01 jusqu’au <b>CONTACT</b>, puis « Définir ici » X = −1 (rayon de la bille). Même chose en Y, puis Z = 0 sur le dessus (la pointe est le bas de la bille).', () => D.mode === 3 && Math.abs(D.wcs[0] - K.reglageIdeal(3, D.b3)[0]) < .05 && Math.abs(D.wcs[1] - K.reglageIdeal(3, D.b3)[1]) < .05 && Math.abs(D.wcs[2] - K.reglageIdeal(3, D.b3)[2]) < .05 || D.pieces > 0],
+  ['Usiner la plaque', 'Onglet <b>Programme</b> : fichier <code>plaque-3-axes.nc</code>, <b>Vérifier</b>, puis <b>Lancer le programme</b> (capot fermé). « Bloc à bloc » permet de suivre ligne par ligne.', () => D.pieces > 0],
+  ['Monter le 4e axe', 'Atelier → Montage et outils → <b>4 axes : module rotatif monté</b>. Une barre Ø40 × 100 est serrée dans le mandrin, axe parallèle à X. Les touches A+ et A− apparaissent.', () => D.mode === 4],
+  ['Origine pièce 4 axes', 'X0 au bout libre de la barre, Y0 et Z0 sur l’axe de rotation, A0 : <b>Faire les réglages à ma place</b>, ou au palpeur (dessus de la barre : Z = rayon ; flancs en Y : ±(rayon + 1)).', () => D.mode === 4 && Math.abs(D.wcs[0] - K.reglageIdeal(4, D.b4)[0]) < .05 && Math.abs(D.wcs[2] - K.reglageIdeal(4, D.b4)[2]) < .05 || D.pieces4 > 0],
+  ['Usiner en 4 axes', 'Fichier <code>six-pans-4-axes.nc</code> : six plats indexés tous les 60°, une gorge sur un tour complet (A seul), puis une rainure hélicoïdale où X et A bougent ensemble.', () => D.pieces4 > 0]
+];
+function guide() { const el = $('guide'); const h = GUIDE.map(([t, d, f]) => `<li class="${f() ? 'ok' : ''}"><b>${t}</b><p>${d}</p></li>`).join(''); if (el.dataset.h !== h) { el.innerHTML = '<ol>' + h + '</ol>'; el.dataset.h = h; } }
+function pageAide() {
+  $('o-aide').innerHTML = `<h2>Machine et logiciel</h2><dl style="display:grid;grid-template-columns:minmax(90px,auto) 1fr;gap:6px 12px">${[
+    ['Pilotage', 'Pas de pupitre : la machine se commande depuis un logiciel (ordinateur ou tablette). Ici : état, origine, pause, arrêt et déblocage en haut ; onglets Commande, Programme et Console.'],
+    ['Repère machine', 'Positions du nez de broche, 0 au point de référence en haut à l’arrière droit, courses de −360 (X), −240 (Y) et −140 mm (Z). Supposé, non relevé sur la machine.'],
+    ['Origine pièce', 'G54 seulement. « Définir ici » donne la valeur tapée à la position actuelle de la pointe. Longueur d’outil : mesurée par le capteur à chaque M6, appliquée sans G43.'],
+    ['Changeur', 'T1 à T6 au changeur, T0 palpeur sans fil, T-1 aucun outil. <code>M6 T3</code> change d’outil et mesure sa longueur ; <code>M491</code> remesure l’outil en broche.'],
+    ['4e axe', 'A en degrés, rotation autour d’un axe parallèle à X. <code>G0 A90</code> indexe ; <code>G1 X-40 A360 F1200</code> bouge X et A ensemble (hélice). Avance : les degrés comptent comme des millimètres (supposé). Barre ronde ou carrée, Ø92 au plus, sans contre-pointe.'],
+    ['Codes', 'G0 G1 G2 G3 G4 G17 à G19 G20 G21 G28 G53 G54 G90 G91, G81 à G83, M3 M5 M6 M30 M491, S F T. Les autres codes de la machine (aspiration, laser, palpage automatique) ne sont pas simulés.'],
+    ['Sécurité', 'Capot ouvert : pas de démarrage ; ouvert pendant l’usinage : pause. Jamais de broche avec le palpeur.']].map(([a, b]) => `<dt><b>${a}</b></dt><dd style="margin:0">${b}</dd>`).join('')}</dl>
+    <h3>Limites du simulateur</h3><p><small>La barre du 4e axe est décrite par son rayon dans chaque direction depuis l’axe : les flancs d’une rainure profonde sont dessinés rayonnants. Pas de collision du porte-outil hors broche et pince, pas de contre-pointe, pas de cycle de palpage automatique.</small></p>`;
+}
+
+/* ---------- Démarrage ---------- */
+const obs = new ResizeObserver(() => { sale = true; }); obs.observe(cv);
+cv.addEventListener('webglcontextlost', e => e.preventDefault()); cv.addEventListener('webglcontextrestored', () => { prepGL(); scene(); });
+window.__carvera = { R, D: () => D, cam, piece: () => piece, vue: () => { sale = true; }, lancer, avance, jog, tout };
+function demarre() {
+  try { const x = JSON.parse(localStorage.getItem(CLE)); if (x && x.progs && x.wcs) D = { ...D, ...x }; } catch {}
+  D.outils = K.changeurValide(D.outils) || copy(K.OUTILS); if (!D.progs[D.cur]) D.cur = Object.keys(D.progs).sort()[0];
+  R.pos = (D.pos || C.allumage).slice(); R.a = D.a || 0; R.tool = outilN(D.outil);
+  $('texte').value = D.progs[D.cur]; try { prepGL(); } catch (e) { G = null; $('dro').textContent = 'Vue 3D indisponible.'; console.warn(e); }
+  brutNeuf(); scene(); prevoir(); pageBrut(); pageAide(); tout(); requestAnimationFrame(boucle);
+}
+demarre();
+}
+</script></body></html>
