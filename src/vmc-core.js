@@ -24,6 +24,26 @@ const MAGASIN = [
   { n: 8, nom: 'Fraise 2 tailles Ø16', type: 'plate', d: 16, L: 112 },
   { n: 10, nom: 'Palpeur d’arête électronique Ø10', type: 'palpeur', d: 10, L: 120 }
 ];
+// Paramétrage des outils par l'utilisateur : types reconnus par le moteur et limites de saisie
+const TYPES = { plate: 'Fraise à bout plat', boule: 'Fraise boule', foret: 'Foret', pointe: 'Foret à pointer 90°', palpeur: 'Palpeur d’arête' };
+const LIMITES = { d: [0.5, 80], L: [60, 250] };
+// Contrôle un outil saisi : renvoie l'outil nettoyé, ou une chaîne (message d'erreur). autres : outils déjà au magasin.
+function outilValide(o, autres = []) {
+  const n = +o.n, d = +o.d, L = +o.L, nom = String(o.nom || '').trim().slice(0, 40);
+  if (!Number.isInteger(n) || n < 1 || n > CONF.poches) return `Numéro d’outil : entier de 1 à ${CONF.poches}.`;
+  if (autres.some(t => t.n === n)) return `La poche T${n} est déjà occupée.`;
+  if (!TYPES[o.type]) return 'Type d’outil inconnu.';
+  if (!(d >= LIMITES.d[0] && d <= LIMITES.d[1])) return `Diamètre : de ${LIMITES.d[0]} à ${LIMITES.d[1]} mm.`;
+  if (!(L >= LIMITES.L[0] && L <= LIMITES.L[1])) return `Longueur L : de ${LIMITES.L[0]} à ${LIMITES.L[1]} mm.`;
+  return { n, nom: nom || `${TYPES[o.type]} Ø${+d.toFixed(3)}`, type: o.type, d: +d.toFixed(3), L: +L.toFixed(3) };
+}
+// Contrôle une liste entière (sauvegarde) : renvoie la liste triée par numéro, ou null si un outil est invalide
+function magasinValide(liste) {
+  if (!Array.isArray(liste) || !liste.length || liste.length > CONF.poches) return null;
+  const ok = [];
+  for (const o of liste) { const t = outilValide(o, ok); if (typeof t === 'string') return null; ok.push(t); }
+  return ok.sort((a, b) => a.n - b.n);
+}
 // Vitesses de JOG selon la position du commutateur d'avance (mm/min) : échelle habituelle des pupitres
 const JOG = [0, 2, 3.2, 5, 7.9, 12.6, 20, 32, 50, 79, 126, 200, 320, 500, 790, 1260];
 const OVR = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150];
@@ -144,6 +164,6 @@ function aLancer(progs, cur, ligne = 0) {
   return [debut.join('\n'), ...Object.keys(progs).filter(k => k !== cur).map(k => progs[k])].join('\n');
 }
 
-return { CONF, MAGASIN, JOG, OVR, coin, brides, reglageIdeal, hautSous, jeu, montage, course, mots, Editeur, numero, nomProg, aLancer, distRect };
+return { CONF, MAGASIN, TYPES, LIMITES, outilValide, magasinValide, JOG, OVR, coin, brides, reglageIdeal, hautSous, jeu, montage, course, mots, Editeur, numero, nomProg, aLancer, distRect };
 })();
 if (typeof module !== 'undefined') module.exports = VMC;

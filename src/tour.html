@@ -95,7 +95,8 @@ small{font-size:14px;color:var(--doux)}
 #guide ol{padding-left:22px;margin:0}#guide li{margin:0 0 12px}#guide li.ok{color:#0d6b33}#guide li.ok::marker{content:"✓  ";font-weight:700}
 #guide li p{margin:2px 0}code{font-family:var(--mono);font-size:14px;background:#e4e1d8;padding:0 4px;border-radius:3px}
 .grille{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.grille label{display:grid;gap:2px}.grille input{width:100%;min-height:44px;border:1px solid #8b949c;border-radius:4px;padding:4px 8px}
-#tOut{border-collapse:collapse;width:100%}#tOut td,#tOut th{padding:4px 6px;text-align:left;border-bottom:1px solid #ddd}
+#tOut{border-collapse:collapse;width:100%}#tOut td,#tOut th{padding:4px 6px;text-align:left;border-bottom:1px solid #ddd}#tOut tr.sel td{background:#fff3c4}#tOut button{min-height:36px;padding:2px 8px}
+.grille select{width:100%;min-height:44px;border:1px solid #8b949c;border-radius:4px;padding:4px 8px;background:#fff}#outMsg{color:#7a4300;min-height:1em}
 .avert{font-size:14px;color:var(--doux);margin-top:16px}
 </style></head><body>
 <header><h1>Simulateur de tour · commande type GSK 980TDc</h1><a href="vmc.html">Centre d’usinage VMC-850 →</a><a href="index.html">Accueil</a></header>
@@ -119,7 +120,7 @@ small{font-size:14px;color:var(--doux)}
 </section>
 
 <section id="atelier" aria-label="Atelier">
-<div class="onglets" role="tablist"><button data-o="guide">Guide pas à pas</button><button data-o="brut">Brut et tourelle</button><button data-o="aide">Aide du pupitre</button></div>
+<div class="onglets" role="tablist"><button data-o="guide">Guide pas à pas</button><button data-o="brut">Brut et outils</button><button data-o="aide">Aide du pupitre</button></div>
 <div id="o-guide"><h2>Mettre en route, régler les outils et tourner un axe</h2><div id="guide"></div></div>
 <div id="o-brut" hidden></div>
 <div id="o-aide" hidden></div>
@@ -137,13 +138,14 @@ small{font-size:14px;color:var(--doux)}
 {
 const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const C = TOUR.CONF, TUR = TOUR.TOURELLE, CLE = 'simu-tour-gsk-v1';
+const copy = o => JSON.parse(JSON.stringify(o)), TUR0 = copy(TUR); // tourelle d'origine (les outils peuvent être paramétrés)
 const nb = s => parseFloat(String(s).replace(',', '.')), f3 = v => (Math.abs(v) < 5e-4 ? 0 : v).toFixed(3), pad = (v, n = 10) => f3(v).padStart(n);
 const EXT = () => EXEMPLES.tour.filter(([, t]) => !/T0?[5-9]\d\d/.test(t));
 
 /* ---------- Données conservées ---------- */
 function defaut() {
   const progs = {}; for (const [, t] of EXT()) progs[VMC.numero(t)] = t.replace(/\r/g, '');
-  return { progs, cur: Object.keys(progs).sort()[0], ofs: { g: {}, w: {} }, brut: { ...BRUTS.tour }, micron: false, prot: false, pos: C.allumage.slice(), outil: 1, ofsNo: 0, pieces: 0 };
+  return { progs, cur: Object.keys(progs).sort()[0], ofs: { g: {}, w: {} }, brut: { ...BRUTS.tour }, micron: false, prot: false, pos: C.allumage.slice(), outil: 1, ofsNo: 0, pieces: 0, outils: copy(TUR0) };
 }
 let D = defaut();
 const garde = () => { try { D.pos = R.pos.map(v => +v.toFixed(4)); D.outil = R.tool.n; D.ofsNo = R.modal.d; localStorage.setItem(CLE, JSON.stringify(D)); } catch {} };
@@ -765,8 +767,41 @@ function pageBrut() {
   $('o-brut').innerHTML = `<h2>Brut (barre ronde)</h2><div class="grille">${[['d', 'Diamètre', 10, 120], ['l', 'Longueur hors mors', 20, 200], ['sur', 'Surépaisseur en bout', 0, 5]].map(([k, l, a, z]) => `<label>${l} (mm)<input id="b-${k}" data-a="${a}" data-z="${z}" inputmode="decimal" value="${b[k]}"></label>`).join('')}</div>
   <p class="rang" style="margin-top:10px"><button id="neuf" data-keep="1">Remettre une barre neuve</button><button id="auto" data-keep="1">Faire les réglages à ma place</button><button id="usine" data-keep="1">Réinitialiser tout</button></p>
   <p><small>La barre est serrée dans un mandrin 3 mors Ø200. Z0 des programmes : face finie, la barre dépasse de la surépaisseur. « Faire les réglages à ma place » remplit les correcteurs 001 à 004 comme si chaque outil avait été réglé sur cette face finie et sur l’axe.</small></p>
-  <h2>Tourelle électrique 4 postes (côté opérateur)</h2><table id="tOut"><tr><th>Poste</th><th>Outil</th><th>Appel</th></tr>${TUR.map(t => `<tr><td>T${String(t.n).padStart(2, '0')}</td><td>${esc(t.nom)}</td><td><code>T${String(t.n).padStart(2, '0')}${String(t.n).padStart(2, '0')}</code></td></tr>`).join('')}</table>
-  <p><small>T0101 : poste 1 avec le correcteur 01. Chaque outil dépasse différemment de la tourelle : on mesure un correcteur X et Z par outil (écran OFT). Avec la tourelle devant l’axe, +X va vers l’opérateur ; les programmes s’écrivent comme sur un tour à tourelle arrière.</small></p>`;
+  <div id="outils"></div>`; pageOutils();
+}
+/* ---------- Paramétrage des outils ---------- */
+let outEd = 0; // poste en cours de modification (0 : aucun)
+const p2 = n => String(n).padStart(2, '0');
+function chargeOutils() { D.outils = TOUR.tourelleValide(D.outils) || copy(TUR0); TUR.splice(0, TUR.length, ...copy(D.outils)); R.tool = TUR.find(t => t.n === (R.tool && R.tool.n)) || TUR[0]; }
+function pageOutils(note = '') {
+  const el = $('outils'); if (!el) return; const t = outEd && TUR.find(q => q.n === outEd), L = TOUR.LIMITES;
+  el.innerHTML = `<h2>Tourelle électrique 4 postes (côté opérateur)</h2><table id="tOut"><tr><th>Poste</th><th>Outil</th><th>Pointe X / Z</th><th></th></tr>${TUR.map(q => `<tr${outEd === q.n ? ' class="sel"' : ''}><td>T${p2(q.n)}</td><td>${esc(q.nom)}${q.type === 'gorge' ? ` <small>(${q.w} mm)</small>` : ''}<br><code>T${p2(q.n)}${p2(q.n)}</code></td><td>${q.tx} / ${q.tz}</td><td><button data-ed="${q.n}" data-keep="1" aria-label="Modifier l’outil du poste ${q.n}">Modifier</button></td></tr>`).join('')}</table>
+  <p class="rang" style="margin-top:8px"><button id="outOrig" data-keep="1">Remettre les outils d’origine</button></p>
+  ${t ? `<div class="cadre" id="outForm"><h3 style="margin-top:0">Modifier l’outil du poste ${t.n}</h3><div class="grille">
+  <label style="grid-column:1/-1">Type<select id="o-type">${Object.entries(TOUR.TYPES).map(([k, l]) => `<option value="${k}"${k === t.type ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
+  <label style="grid-column:1/-1">Désignation<input id="o-nom" maxlength="40" value="${esc(t.nom)}" placeholder="(automatique)"></label>
+  <label>Pointe X (Ø, mm)<input id="o-tx" inputmode="decimal" value="${t.tx}"></label>
+  <label>Pointe Z (mm)<input id="o-tz" inputmode="decimal" value="${t.tz}"></label>
+  <label>Largeur gorge (mm)<input id="o-w" inputmode="decimal" value="${t.w || 3}"></label></div>
+  <p class="rang" style="margin-top:10px"><button id="outOk" data-keep="1">Enregistrer</button><button id="outAnn" data-keep="1">Annuler</button></p>
+  <p><small>Pointe X : deux fois la distance du centre de la tourelle à la pointe (en diamètre, de ${L.tx[0]} à ${L.tx[1]}). Pointe Z : décalage de la pointe vers le mandrin (de ${L.tz[0]} à ${L.tz[1]}). Largeur : outil à gorge seulement (de ${L.w[0]} à ${L.w[1]}).</small></p></div>` : ''}
+  <p id="outMsg" role="status">${esc(note)}</p>
+  <p><small>T0101 : poste 1 avec le correcteur 01. Chaque outil dépasse différemment de la tourelle : on mesure un correcteur X et Z par outil (écran OFT). Après avoir changé la position d’une pointe, refaites son correcteur. Avec la tourelle devant l’axe, +X va vers l’opérateur ; les programmes s’écrivent comme sur un tour à tourelle arrière.</small></p>`;
+}
+function outilsChanges(note) { D.outils = copy(TUR); outEd = 0; R.tool = TUR.find(t => t.n === R.tool.n) || TUR[0]; meshTourelle(); garde(); prevoir(); pageOutils(note); msg(note); tout(); }
+function clicOutils(b) {
+  const dit = s => { const m = $('outMsg'); if (m) m.textContent = s; msg(s); };
+  if (b.dataset.ed) { outEd = +b.dataset.ed; pageOutils(); $('outForm').scrollIntoView({ block: 'nearest' }); return true; }
+  if (b.id === 'outAnn') { outEd = 0; pageOutils(); return true; }
+  if (!['outOk', 'outOrig'].includes(b.id)) return false;
+  if (enMarche()) { dit('Arrêtez le cycle (RESET) avant de modifier les outils.'); return true; }
+  if (b.id === 'outOrig') { if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = 'Confirmer : outils d’origine ?'; setTimeout(() => { if (b.isConnected) { delete b.dataset.ok; b.textContent = 'Remettre les outils d’origine'; } }, 4000); return true; }
+    TUR.splice(0, TUR.length, ...copy(TUR0)); outilsChanges('Outils d’origine remis sur la tourelle.'); return true; }
+  const val = k => $('o-' + k).value, t = TOUR.outilValide({ n: outEd, nom: val('nom'), type: val('type'), tx: nb(val('tx')), tz: nb(val('tz')), w: nb(val('w')) });
+  if (typeof t === 'string') { dit(t); return true; }
+  const i = TUR.findIndex(q => q.n === t.n), avant = TUR[i]; TUR[i] = t;
+  if (val('nom').trim() === avant.nom && avant.w && t.w && avant.w !== t.w) t.nom = t.nom.replace(avant.w + ' mm', t.w + ' mm'); // désignation non retouchée : suit la largeur
+  outilsChanges(avant.tx !== t.tx || avant.tz !== t.tz ? `Poste ${t.n} enregistré. Refaites le correcteur ${p2(t.n)} (X et Z).` : `Poste ${t.n} enregistré.`); return true;
 }
 function pageAide() {
   $('o-aide').innerHTML = `<h2>Pupitre et écran</h2><dl style="display:grid;grid-template-columns:minmax(90px,auto) 1fr;gap:6px 12px">${[
@@ -808,10 +843,11 @@ const GUIDE = [
 function guide() { const el = $('guide'); if (!el) return; if (R.etat !== 'repos' && R.sbk && R.mode === 'AUTO') GUIDE.vu = true; const h = GUIDE.map(([t, d, f]) => `<li class="${f() ? 'ok' : ''}"><b>${t}</b><p>${d}</p></li>`).join(''); if (el.dataset.h !== h) { el.innerHTML = '<ol>' + h + '</ol>'; el.dataset.h = h; } }
 $('atelier').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.o) { document.querySelectorAll('.onglets button').forEach(x => x.setAttribute('aria-selected', x === b)); ['guide', 'brut', 'aide'].forEach(o => $('o-' + o).hidden = o !== b.dataset.o); return; }
+  if (clicOutils(b)) return;
   if (b.id === 'neuf') { if (enMarche()) return; brutNeuf(); msg('Barre neuve en place.'); }
   if (b.id === 'auto') { const r = TOUR.reglageIdeal(D.brut, TUR); for (const t of TUR) { D.ofs.g[t.n] = [r[t.n][0], r[t.n][1], 0.4, 3]; D.ofs.w[t.n] = [0, 0]; } garde(); prevoir(); msg('Correcteurs 001 à 004 réglés.'); tout(); }
-  if (b.id === 'usine') { if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = 'Confirmer : tout effacer ?'; setTimeout(() => { if (b.isConnected) { delete b.dataset.ok; b.textContent = 'Réinitialiser tout'; } }, 4000); return; } localStorage.removeItem(CLE); D = defaut(); R.pos = D.pos.slice(); R.tool = TUR[0]; R.tAng = 0; R.on = false; R.ref = [false, true, false]; progOuvert(D.cur); brutNeuf(); pageBrut(); tout(); } });
-$('o-brut').addEventListener('change', e => { const i = e.target, v = nb(i.value); if (!i.id.startsWith('b-')) return; if (enMarche()) { pageBrut(); return; } if (!(v >= +i.dataset.a && v <= +i.dataset.z)) { pageBrut(); return msg(`Brut : entre ${i.dataset.a} et ${i.dataset.z} mm.`); } D.brut[i.id.slice(2)] = v; garde(); brutNeuf(); prevoir(); tout(); });
+  if (b.id === 'usine') { if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = 'Confirmer : tout effacer ?'; setTimeout(() => { if (b.isConnected) { delete b.dataset.ok; b.textContent = 'Réinitialiser tout'; } }, 4000); return; } localStorage.removeItem(CLE); D = defaut(); outEd = 0; chargeOutils(); meshTourelle(); R.pos = D.pos.slice(); R.tool = TUR[0]; R.tAng = 0; R.on = false; R.ref = [false, true, false]; progOuvert(D.cur); brutNeuf(); pageBrut(); tout(); } });
+$('o-brut').addEventListener('change', e => { const i = e.target, v = nb(i.value); if (!i.id || !i.id.startsWith('b-')) return; if (enMarche()) { pageBrut(); return; } if (!(v >= +i.dataset.a && v <= +i.dataset.z)) { pageBrut(); return msg(`Brut : entre ${i.dataset.a} et ${i.dataset.z} mm.`); } D.brut[i.id.slice(2)] = v; garde(); brutNeuf(); prevoir(); tout(); });
 
 /* ---------- Démarrage ---------- */
 const obs = new ResizeObserver(() => { sale = true; }); obs.observe(cv);
@@ -819,7 +855,7 @@ cv.addEventListener('webglcontextlost', e => e.preventDefault()); cv.addEventLis
 window.__tour = { R, D: () => D, cam, vue: () => { sale = true; }, piece: () => piece, touche, tape, avance, va, mode: v => mode(v), fonction: f => fonction(f), tx: () => tx, mdiTx: () => mdiTx, TOUR, tout };
 function demarre() {
   try { const x = JSON.parse(localStorage.getItem(CLE)); if (x && x.progs && x.ofs) D = { ...D, ...x }; } catch {}
-  R.pos = (D.pos || C.allumage).slice(); R.tool = TUR.find(t => t.n === D.outil) || TUR[0]; R.tAng = -(R.tool.n - 1) * Math.PI / 2; if (!D.progs[D.cur]) D.cur = Object.keys(D.progs).sort()[0] || '';
+  chargeOutils(); R.pos = (D.pos || C.allumage).slice(); R.tool = TUR.find(t => t.n === D.outil) || TUR[0]; R.tAng = -(R.tool.n - 1) * Math.PI / 2; if (!D.progs[D.cur]) D.cur = Object.keys(D.progs).sort()[0] || '';
   if (D.cur) progOuvert(D.cur); try { prepGL(); } catch (e) { G = null; $('dro').textContent = 'Vue 3D indisponible.'; console.warn(e); } brutNeuf(); prevoir(); pageBrut(); pageAide();
   document.querySelector('.onglets [data-o=guide]').setAttribute('aria-selected', true); tout(); requestAnimationFrame(boucle);
 }

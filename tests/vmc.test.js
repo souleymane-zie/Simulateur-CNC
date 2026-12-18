@@ -53,4 +53,19 @@ r = CNC.interpret('T6 M06', { ...o, outil: 1, pos: [-100, -100, -300] }); ok(r.e
     for (const x of [le.a, le.b]) { const m = V.montage(b, tool, x, tool.L); if (m) hit = hit || m; } const h = CNC.usiner(p, 'fraise', tool, le, 0, L, L); if (h) { hit = hit || h; } }
   ok(!hit, 'O0101 sans collision', hit);
   near(p.mesure(60, 40), -7, .01, 'poche'); near(p.mesure(4, 40), -11, .01, 'contour extérieur'); near(p.mesure(6, 40), -1, .01, 'surfaçage'); near(p.mesure(20, 20), -25, .01, 'trou débouchant'); }
+
+/* Paramétrage des outils */
+ok(V.magasinValide(V.MAGASIN).length === V.MAGASIN.length, 'magasin d’origine valide');
+ok(/1 à 24/.test(V.outilValide({ n: 25, type: 'plate', d: 10, L: 100 })) && /1 à 24/.test(V.outilValide({ n: 2.5, type: 'plate', d: 10, L: 100 })), 'numéro hors magasin refusé');
+ok(/occupée/.test(V.outilValide({ n: 1, type: 'plate', d: 10, L: 100 }, V.MAGASIN)), 'poche déjà occupée refusée');
+ok(/Type/.test(V.outilValide({ n: 7, type: 'scie', d: 10, L: 100 })) && /Diamètre/.test(V.outilValide({ n: 7, type: 'plate', d: 0, L: 100 })) && /Longueur/.test(V.outilValide({ n: 7, type: 'plate', d: 10, L: 20 })), 'type, diamètre et longueur contrôlés');
+{ const t = V.outilValide({ n: 7, type: 'boule', d: 8.0004, L: '110', nom: '  ' }, V.MAGASIN); ok(t.n === 7 && t.d === 8 && t.L === 110 && t.nom === 'Fraise boule Ø8', 'outil accepté, nom automatique', t); }
+ok(V.magasinValide([...V.MAGASIN, { ...V.MAGASIN[0] }]) === null && V.magasinValide([]) === null, 'sauvegarde invalide écartée');
+// Cotes avec un outil modifié : T1 devient Ø12, L 150 ; rainure de 3 mm de profondeur
+{ const mag = V.MAGASIN.map(q => q.n === 1 ? V.outilValide({ ...q, d: 12, L: 150 }) : q), rg = V.reglageIdeal(b, mag), t1 = mag.find(q => q.n === 1), p = new CNC.Bloc(b);
+  ok(rg.h[1] === +(c[2] + 150).toFixed(3), 'H idéal suit la nouvelle longueur', rg.h[1]);
+  const q = CNC.interpret('G90 G54 G00 X20. Y20.\nG43 H1 Z5.\nM03 S2000\nG01 Z-3. F200\nX60.\nG00 Z50.', { ...o, decal: { 54: rg.g54 }, hofs: h => rg.h[h] || 0, outils: mag.map(m => ({ n: m.n, d: m.d, type: m.type })), outil: 1, pos: [-100, -100, -50] });
+  ok(!q.alarm, 'rainure sans alarme', q.alarm);
+  for (const ev of q.ev) { if (ev.t !== 'mv') continue; const l = x => [x[0] - c[0], x[1] - c[1], x[2] - t1.L - c[2]], le = { ...ev, a: l(ev.a), b: l(ev.b) }, L = CNC.dist(le, 'fraise'); if (L > 1e-9) CNC.usiner(p, 'fraise', t1, le, 0, L, L); }
+  near(p.mesure(40, 20), -3, .01, 'outil modifié : profondeur 3'); near(p.mesure(40, 25.6), -3, .01, 'outil modifié : Ø12 coupe à 5,6 mm de l’axe'); near(p.mesure(40, 26.8), 0, .01, 'outil modifié : pas de coupe à 6,8 mm'); }
 console.log(ko ? `${ko} échec(s)` : 'Tous les tests VMC passent');

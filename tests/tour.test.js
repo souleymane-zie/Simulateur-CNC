@@ -60,4 +60,18 @@ const ms = T.mesure(piece); ok(ms.some(x => Math.abs(x.d - 32) < 0.01) && ms.som
     const L = CNC.dist(ev, 'tour'); let l = 0; while (l < L - 1e-7) { l = Math.min(L, l + 0.3); const p2 = ev.b.map((v, k) => ev.a[k] + (v - ev.a[k]) * l / L), le = { ...ev, a: T.pointe(pos, o, b), b: T.pointe(p2, o, b), ph: ev.ph === undefined ? undefined : ev.ph + C.ZR + o.tz - b.l }, d = CNC.dist(le, 'tour'); if (d > 1e-9) CNC.usiner(pc, 'tour', o, le, 0, d, d); pos = p2; } }
   near(pc.mesure(-35).ext, 32, 0.01, 'pas de 0,3 mm : Ø32 à Z-35'); near(pc.mesure(-55).ext, 40, 0.01, 'pas de 0,3 mm : Ø40 à Z-55'); }
 
+/* Paramétrage des outils */
+ok(T.tourelleValide(T.TOURELLE) !== null, 'tourelle d’origine valide');
+ok(/Position X/.test(T.outilValide({ ...T.TOURELLE[0], tx: 100 })) && /Position Z/.test(T.outilValide({ ...T.TOURELLE[0], tz: -20 })), 'position de pointe contrôlée');
+ok(/Largeur/.test(T.outilValide({ ...T.TOURELLE[2], w: 10 })) && /Poste/.test(T.outilValide({ ...T.TOURELLE[0], n: 5 })) && /Type/.test(T.outilValide({ ...T.TOURELLE[0], type: 'x' })), 'largeur, poste et type contrôlés');
+ok(T.outilValide({ ...T.TOURELLE[0], w: 99 }).w === undefined, 'largeur ignorée hors outil à gorge');
+ok(T.tourelleValide(T.TOURELLE.slice(0, 3)) === null && T.tourelleValide([T.TOURELLE[0], T.TOURELLE[0], T.TOURELLE[2], T.TOURELLE[3]]) === null, 'tourelle incomplète écartée');
+// Cotes avec un outil modifié : gorge de 4 mm, pointe déplacée ; gorge Ø30 de Z-20 à Z-16
+{ const tur = T.TOURELLE.map(q => q.n === 3 ? T.outilValide({ ...q, w: 4, tx: 200, tz: -90 }) : q), o3 = tur[2], R3 = T.reglageIdeal(b, tur), pc = new CNC.Barre(b);
+  near(R3[3][0], 200 - C.XR, 1e-9, 'correcteur X idéal suit la pointe');
+  const q = CNC.interpret(`O1\nT0303\nM03 S500\nG00 X${b.d + 5} Z-20.\nG01 X30. F0.05\nG00 X${b.d + 5}\nM30`, opts({ outils: tur.map(t => ({ n: t.n, type: t.type, w: t.w })), tofs: n => R3[n] || [0, 0] }));
+  ok(!q.alarm, 'gorge sans alarme', q.alarm);
+  for (const ev of q.ev) { if (ev.t !== 'mv') continue; const le = { ...ev, a: T.pointe(ev.a, o3, b), b: T.pointe(ev.b, o3, b) }, L = CNC.dist(le, 'tour'); if (L > 1e-9) CNC.usiner(pc, 'tour', o3, le, 0, L, L); }
+  near(pc.mesure(-18).ext, 30, 0.01, 'gorge de 4 mm : Ø30 au milieu'); near(pc.mesure(-16.2).ext, 30, 0.01, 'gorge de 4 mm : Ø30 à Z-16,2'); near(pc.mesure(-15.5).ext, b.d, 0.01, 'gorge de 4 mm : brut à Z-15,5'); near(pc.mesure(-20.5).ext, b.d, 0.01, 'gorge : brut à Z-20,5'); }
+
 if (!ko) console.log('Tous les tests du tour passent');

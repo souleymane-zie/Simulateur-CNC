@@ -85,7 +85,9 @@ Conventions :
   Pour enlever la matière, `loc()` les ramène dans le repère du brut (coin avant gauche du dessus, `VMC.coin`).
 - Méthode de réglage enseignée : G54 X Y au palpeur, G54 Z = 0, H = Z machine quand la pointe touche le dessus.
 - Avant la prise d'origine, la position machine affichée part de 0 à la mise sous tension et les limites logicielles sont inactives.
-- Sauvegarde : `localStorage`, clé `simu-vmc-v1` (programmes, correcteurs, origines, brut, position, outil en broche).
+- Sauvegarde : `localStorage`, clé `simu-vmc-v1` (programmes, correcteurs, origines, brut, position, outil en broche, magasin `outils`).
+- Paramétrage des outils (atelier, onglet « Brut et outils ») : ajouter, modifier (type, Ø, L, désignation), retirer, remettre les outils d’origine.
+  Contrôle dans `VMC.outilValide` / `magasinValide` (`VMC.TYPES`, `VMC.LIMITES`) ; la page remplace le contenu de `VMC.MAGASIN` (même tableau, `MAG`). Refusé pendant le cycle ; l’outil en broche ne peut pas être retiré. Les correcteurs H et D ne sont pas recalculés : l’élève refait la mesure.
 - Non vérifié dans le manuel FANUC : sens exact de [MESURE] dans l'écran des correcteurs (ici H = Z machine − G54 Z − valeur tapée),
   numéros d'alarme, comportement de RESET (ici : arrêt broche et retour en début de programme), effacement du MDI après exécution.
 - Présents depuis les photos : DRN (essai à vide, avance JOG), MLK (axes fixes, positions ABS/REL qui avancent), ZLK, MST LK, AUTO P.OFF, OT REL (fin de course matérielle OT0506/0507 à dégager), clé PROGRAM PROTECT, SHIFT du clavier 0i-F.
@@ -102,7 +104,9 @@ Conventions :
 - `CNC.usiner` au tour échantillonne chaque case de 0,1 mm traversée : la cote ne dépend pas du découpage du mouvement.
 - Touches doubles du clavier (P/Q, H/Y…, − + espace, . < >, / * #) : un second appui dans la seconde remplace le caractère par le suivant.
 - Bas du pupitre : boutons rouge et vert sans inscription, supposés arrêt et marche de la commande, puis du groupe hydraulique (`R.hyd`, sans effet sur l'usinage).
-- Éditeur caractère par caractère (`TOUR.Texte`), INSERT/ALTER, EOB = nouvelle ligne. Sauvegarde : `localStorage`, clé `simu-tour-gsk-v1`.
+- Éditeur caractère par caractère (`TOUR.Texte`), INSERT/ALTER, EOB = nouvelle ligne. Sauvegarde : `localStorage`, clé `simu-tour-gsk-v1` (dont la tourelle `outils`).
+- Paramétrage des outils (atelier) : pour chacun des 4 postes, type d’arête, désignation, largeur de gorge et position de la pointe (`tx`, `tz`).
+  Contrôle dans `TOUR.outilValide` / `tourelleValide` (`TOUR.TYPES`, `TOUR.LIMITES`) ; la page remplace le contenu de `TOUR.TOURELLE` (`TUR`) et reconstruit la tourelle 3D. Correcteurs à refaire par l’élève.
 - Non vérifié dans le manuel GSK : numéros d'alarme (ici ESP, ZRN, SL±, HL±, PS… du moteur, SIM), disposition exacte des touches,
   obligation du retour machine zéro (paramètre), effet de TOOL CHANGE sur le correcteur, contenu des écrans SET, PAR et DGN.
 - Absents : PROGRAM ZERO (G50), MPG TRIAL CUT, PLC, DATA OUTPUT, CHANGE, ORIENTATION, avance pas à pas, contre-pointe et lunette, collision des outils non actifs, rayon de bec.

@@ -20,6 +20,27 @@ const TOURELLE = [
   { n: 3, nom: 'Gorge / tronçonnage 3 mm', type: 'gorge', w: 3, tx: 196.8, tz: -78.5 },
   { n: 4, nom: 'Filetage extérieur 60°', type: 'filetage', tx: 192.2, tz: -86 }
 ];
+// Paramétrage des outils : 4 postes fixes ; type d'arête, largeur de gorge et position de la pointe modifiables.
+// Limites : la plaquette doit sortir de la tourelle (tx) et rester devant sa face (tz).
+const TYPES = { ebauche: 'Ébauche extérieure 80° (CNMG)', finition: 'Finition extérieure 35° (VNMG)', gorge: 'Gorge / tronçonnage', filetage: 'Filetage extérieur 60°' };
+const LIMITES = { tx: [160, 220], tz: [-100, -60], w: [1, 6] };
+// Contrôle un outil saisi : renvoie l'outil nettoyé, ou une chaîne (message d'erreur)
+function outilValide(o) {
+  const n = +o.n, tx = +o.tx, tz = +o.tz, w = +o.w, nom = String(o.nom || '').trim().slice(0, 40);
+  if (!Number.isInteger(n) || n < 1 || n > CONF.postes) return `Poste : entier de 1 à ${CONF.postes}.`;
+  if (!TYPES[o.type]) return 'Type d’outil inconnu.';
+  if (!(tx >= LIMITES.tx[0] && tx <= LIMITES.tx[1])) return `Position X de la pointe : de ${LIMITES.tx[0]} à ${LIMITES.tx[1]} mm (en diamètre).`;
+  if (!(tz >= LIMITES.tz[0] && tz <= LIMITES.tz[1])) return `Position Z de la pointe : de ${LIMITES.tz[0]} à ${LIMITES.tz[1]} mm.`;
+  const t = { n, nom: nom || TYPES[o.type], type: o.type, tx: +tx.toFixed(3), tz: +tz.toFixed(3) };
+  if (o.type === 'gorge') { if (!(w >= LIMITES.w[0] && w <= LIMITES.w[1])) return `Largeur de gorge : de ${LIMITES.w[0]} à ${LIMITES.w[1]} mm.`; t.w = +w.toFixed(3); }
+  return t;
+}
+// Contrôle la tourelle entière (sauvegarde) : un outil par poste, triés ; null si invalide
+function tourelleValide(liste) {
+  if (!Array.isArray(liste) || liste.length !== CONF.postes) return null;
+  const ok = liste.map(outilValide).sort((a, b) => a.n - b.n);
+  return ok.every((t, i) => typeof t === 'object' && t.n === i + 1) ? ok : null;
+}
 const JOG = [0, 2, 3.2, 5, 7.9, 12.6, 20, 32, 50, 79, 126, 200, 320, 500, 790, 1260];
 const OVR = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150];
 
@@ -82,6 +103,6 @@ class Texte {
   debut() { this.l = 0; this.c = 0; }
 }
 
-return { CONF, TOURELLE, JOG, OVR, pointe, machine, reglageIdeal, course, montage, mesure, profil, Texte };
+return { CONF, TOURELLE, TYPES, LIMITES, outilValide, tourelleValide, JOG, OVR, pointe, machine, reglageIdeal, course, montage, mesure, profil, Texte };
 })();
 if (typeof module !== 'undefined') module.exports = TOUR;
