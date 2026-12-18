@@ -33,7 +33,7 @@ Points restés sans réponse :
 ## État
 
 Version 0.1, fonctionnelle. `npm test` passe. Pages publiées (privées, compte de l'utilisateur) :
-https://claude.ai/artifact/TqULpJoRke7TVmtJj6NNn3 (accueil), https://claude.ai/artifact/PauYZeXkHR8MGc1qQbpFpg (VMC), https://claude.ai/artifact/GCsfYfpn6cj3ZwdgCj2usA (tour).
+https://claude.ai/artifact/TqULpJoRke7TVmtJj6NNn3 (accueil), https://claude.ai/artifact/PauYZeXkHR8MGc1qQbpFpg (VMC), https://claude.ai/artifact/GCsfYfpn6cj3ZwdgCj2usA (tour). Fraiseuse de bureau Carvera : pas encore publiée.
 L'ancien simulateur général (tour, fraiseuse et découpe, `page.html`) a été retiré le 18/12/2026 à la demande de l'utilisateur ; le moteur garde ses fonctions de découpe, sans page.
 Site public : Vercel, relié au dépôt, déploie `main` (branche par défaut du dépôt depuis le 17/12/2026) (`vercel.json` : tests, build, dossier `dist/`, adresses sans `.html`).
 
@@ -47,6 +47,9 @@ Site public : Vercel, relié au dépôt, déploie `main` (branche par défaut du
 | `src/vmc-core.js` | VMC sans DOM : courses, montage, contacts, éditeur mot à mot, programmes |
 | `src/vmc.html` | VMC : rendu 3D (la table bouge en X Y), écran, clavier MDI, pupitre, manivelle, guide |
 | `src/tour-core.js` | Tour GSK sans DOM : repère machine, tourelle, courses, mandrin, pied à coulisse, éditeur plein écran |
+| `src/carvera-core.js` | Fraiseuse de bureau type Carvera sans DOM : courses, montage 3 et 4 axes, changeur, outils, exemples |
+| `src/carvera.html` | Fraiseuse de bureau 4 axes pilotée par logiciel : rendu 3D, commande, programme, console, guide |
+| `tests/carvera.test.js` | Axe A, matière `Rotatif`, M6/M491, plaque 3 axes et six pans 4 axes complets |
 | `src/tour.html` | Tour GSK 980TDc : rendu 3D (tourelle avant), écran, clavier, pupitre, manivelle, guide |
 | `src/son.js` | Effets sonores synthétisés (Web Audio) : broche, axes, coupe, arrosage, touches, alarmes, outils |
 | `src/rendu.js` | Rendu 3D commun VMC et tour (WebGL 2) : matières, éclairage, reflets, ombres, construction des maillages |
@@ -113,6 +116,18 @@ Conventions :
 - Rayon de bec : `rb` de l'outil (forme réelle du bec dans `Barre.forme`, pointe fictive = coin des tangentes parallèles aux axes). G41/G42 au tour (`compTour` dans le moteur) : trajet du centre du bec calculé comme en fraisage dans le plan (Z, X/2), puis pointe fictive = centre + `POINTE[T]` × R, avec R et T du correcteur (option `tnr`). Pas de correction dans les cycles G71 à G76, G90, G92, G94 ; G70 est corrigé (retour au point de départ hors correction). Table des codes T 1 à 8 non vérifiée dans le manuel GSK (T3 extérieur, T2 intérieur).
 - Usure physique de l'outil (`ux` au rayon, `uz`) : `TOUR.pointe` recule la pointe. Les réglages automatiques restent sur l'outil neuf : l'élève compense avec WEAR.
 - Absents : PROGRAM ZERO (G50), MPG TRIAL CUT, PLC, DATA OUTPUT, CHANGE, ORIENTATION, avance pas à pas, contre-pointe et lunette, collision des outils non actifs, correction de bec dans G71/G72/G73.
+
+## Fraiseuse de bureau type Carvera (carvera.html)
+
+Demande : « Ajoute la machine Makera CNC de bureau Carvera avec l'option 4 axes » (18/12/2026). Aucun logo, avertissement « sans lien avec Makera ».
+
+- Vérifié sur la fiche du constructeur et des revendeurs : zone 360 × 240 × 140 mm, broche 200 W de 1 000 à 15 000 tr/min, changeur 6 outils, palpeur sans fil T0, T-1 = broche vide, `M6 T1`, mesure de longueur M491, module 4e axe Ø92 × 240 mm, micrologiciel dérivé de Smoothieware.
+- Supposé (sites makera.com et gitbook bloqués par le réseau de la session) : sens et zéro des axes (zéro en haut à l'arrière droit, courses négatives), A autour d'un axe parallèle à X, positions du changeur, du capteur et du module (`CARVERA.CONF`), mesure automatique de la longueur à chaque M6, avance des degrés comptés comme des mm, capot obligatoire pour lancer, logiciel de pilotage (écran imaginé, pas celui de Makera).
+- Repère machine : nez de broche ; pointe = nez − L. Le moteur reçoit `tlo(n, frais)` (longueur mesurée, appliquée sans G43) et `axeA` ; ses événements portent `aa`/`ab` (A de travail, la page ajoute `wcs[3]`).
+- Matière 4 axes : `CNC.Rotatif`, rayon par case de 0,5 mm en X et 288 angles. Repère : x depuis la face du mandrin, A en degrés. Les flancs d'une rainure sont rayonnants (limite du modèle). `coupe` renvoie 99 pour un choc avec le mandrin.
+- Le changement d'outil remonte Z à 0 ; le mouvement suivant part de la position réelle (`R.depuis`).
+- Sauvegarde : `localStorage`, clé `simu-carvera-v1`.
+- Absents : laser, aspiration, cycles de palpage automatique (le palpeur T0 s'utilise à la main), contre-pointe, collision du porte-outil hors pince, autres codes M propres à la machine.
 
 ## Effets sonores (son.js, VMC et tour)
 

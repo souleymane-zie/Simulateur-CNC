@@ -5,7 +5,7 @@
   "description": "Simulateur CNC pédagogique en français : centre d'usinage VMC (FANUC 0i-MF) et tour (GSK 980TDc)",
   "scripts": {
     "build": "node build.js",
-    "test": "node tests/moteur.test.js && node tests/vmc.test.js && node tests/tour.test.js"
+    "test": "node tests/moteur.test.js && node tests/vmc.test.js && node tests/tour.test.js && node tests/carvera.test.js"
   },
   "engines": { "node": ">=18" }
 }
