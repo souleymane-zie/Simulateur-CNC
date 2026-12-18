@@ -88,6 +88,7 @@ Conventions :
 - Sauvegarde : `localStorage`, clé `simu-vmc-v1` (programmes, correcteurs, origines, brut, position, outil en broche, magasin `outils`).
 - Paramétrage des outils (atelier, onglet « Brut et outils ») : ajouter, modifier (type, Ø, L, désignation), retirer, remettre les outils d’origine.
   Contrôle dans `VMC.outilValide` / `magasinValide` (`VMC.TYPES`, `VMC.LIMITES`) ; la page remplace le contenu de `VMC.MAGASIN` (même tableau, `MAG`). Refusé pendant le cycle ; l’outil en broche ne peut pas être retiré. Les correcteurs H et D ne sont pas recalculés : l’élève refait la mesure.
+- Rayon de coin `rc` (fraise à bout plat torique, dans `Bloc.coupe`) ; usure `ur` (au rayon) et `ul` (longueur) : `VMC.reel(t)` donne l’outil réel qui coupe et touche (`reel()` dans la page). Réglages automatiques sur l’outil neuf.
 - Non vérifié dans le manuel FANUC : sens exact de [MESURE] dans l'écran des correcteurs (ici H = Z machine − G54 Z − valeur tapée),
   numéros d'alarme, comportement de RESET (ici : arrêt broche et retour en début de programme), effacement du MDI après exécution.
 - Présents depuis les photos : DRN (essai à vide, avance JOG), MLK (axes fixes, positions ABS/REL qui avancent), ZLK, MST LK, AUTO P.OFF, OT REL (fin de course matérielle OT0506/0507 à dégager), clé PROGRAM PROTECT, SHIFT du clavier 0i-F.
@@ -109,7 +110,9 @@ Conventions :
   Contrôle dans `TOUR.outilValide` / `tourelleValide` (`TOUR.TYPES`, `TOUR.LIMITES`) ; la page remplace le contenu de `TOUR.TOURELLE` (`TUR`) et reconstruit la tourelle 3D. Correcteurs à refaire par l’élève.
 - Non vérifié dans le manuel GSK : numéros d'alarme (ici ESP, ZRN, SL±, HL±, PS… du moteur, SIM), disposition exacte des touches,
   obligation du retour machine zéro (paramètre), effet de TOOL CHANGE sur le correcteur, contenu des écrans SET, PAR et DGN.
-- Absents : PROGRAM ZERO (G50), MPG TRIAL CUT, PLC, DATA OUTPUT, CHANGE, ORIENTATION, avance pas à pas, contre-pointe et lunette, collision des outils non actifs, rayon de bec.
+- Rayon de bec : `rb` de l'outil (forme réelle du bec dans `Barre.forme`, pointe fictive = coin des tangentes parallèles aux axes). G41/G42 au tour (`compTour` dans le moteur) : trajet du centre du bec calculé comme en fraisage dans le plan (Z, X/2), puis pointe fictive = centre + `POINTE[T]` × R, avec R et T du correcteur (option `tnr`). Pas de correction dans les cycles G71 à G76, G90, G92, G94 ; G70 est corrigé (retour au point de départ hors correction). Table des codes T 1 à 8 non vérifiée dans le manuel GSK (T3 extérieur, T2 intérieur).
+- Usure physique de l'outil (`ux` au rayon, `uz`) : `TOUR.pointe` recule la pointe. Les réglages automatiques restent sur l'outil neuf : l'élève compense avec WEAR.
+- Absents : PROGRAM ZERO (G50), MPG TRIAL CUT, PLC, DATA OUTPUT, CHANGE, ORIENTATION, avance pas à pas, contre-pointe et lunette, collision des outils non actifs, correction de bec dans G71/G72/G73.
 
 ## Effets sonores (son.js, VMC et tour)
 
@@ -142,7 +145,6 @@ Conventions :
 
 - Numéros d'alarme, messages et comportement par défaut du style GSK (G98 à la mise sous tension) écrits de mémoire, **non vérifiés dans les manuels**.
 - Le style GSK ne change que l'écran et l'avance par défaut au tour.
-- G41/G42 sans effet au tour : le rayon de bec n'est pas simulé.
 - G71/G72 : profils monotones seulement (type I).
 - Absents : `,C` `,R`, G10, G52, G68, axes 4 et 5, outils tournants, axe C, électroérosion, rectification, syntaxe Siemens.
 - Pas de collision du porte-outil ni de la longueur de coupe ; seul l'outil est contrôlé. Les brides ne sont que décoratives.
@@ -156,7 +158,7 @@ Conventions :
 0 bis. Tour GSK 980TDc (`tour.html`, faite) : vérifier sur un manuel 980TDc et des photos de près du pupitre (touches, écrans, alarmes) ; relever courses et cotes de tourelle.
 
 1. Obtenir le modèle et le manuel, puis corriger alarmes, écrans et valeurs par défaut.
-2. Simuler le rayon de bec et G41/G42 au tour.
+2. Usure progressive des outils avec la longueur coupée ; correction de bec dans les cycles G71/G72/G73.
 3. Séparer les dialectes (FANUC, GSK, Siemens) en modules de configuration.
 4. Ajouter outils tournants et axe C, puis 4e et 5e axes. Ces derniers exigent un autre modèle de matière.
 5. Découper les scripts de `vmc.html` et `tour.html`, denses, en modules.
