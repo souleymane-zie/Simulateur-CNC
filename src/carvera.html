@@ -29,7 +29,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr);max-width:1600px;margin:au
 #ctl button{box-shadow:none;border-radius:0;font-weight:400;padding:0}
 #ctl button:active:not(:disabled){transform:none}
 .cap{font:600 13px "Barlow Semi Condensed",sans-serif;color:#8d969e;padding:0 2px}
-.ico{width:24px;height:24px;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ico{width:24px;height:24px;display:block;background:currentColor;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}img.ico{background:none;-webkit-mask:none;mask:none;object-fit:contain}
 #haut{display:flex;flex-wrap:wrap;gap:3px;padding:3px;border:1px solid var(--k-cadre)}
 .tuile{flex:1 0 95px;width:95px;height:44px;background:var(--k-tuile)!important;color:var(--k-texte);display:grid!important;grid-template-columns:22% 78%;align-items:center;padding:3px!important;text-align:right}
 .tuile .s{font-size:23px;color:var(--c,#e1e1e1);text-align:center;display:grid;place-items:center}.tuile .s .ico{width:26px;height:26px}
@@ -165,7 +165,7 @@ table.etats{border-collapse:collapse}table.etats td{padding:2px 10px 2px 0;borde
   <div id="droite">
    <canvas id="apercu" aria-label="Aperçu du trajet"></canvas>
    <div id="outilsA">
-    <button class="tb" data-ap="orbit" aria-label="Orbite" data-i="orbit"></button><button class="tb" data-ap="pan" aria-label="Déplacer la vue" data-i="pan"></button><button class="tb" data-ap="moins" aria-label="Zoom arrière" data-i="zoom_out"></button><button class="tb" data-ap="plus" aria-label="Zoom avant" data-i="zoom_in"></button><button class="tb" data-ap="cadre" aria-label="Tout voir" data-i="zoom_fit"></button>
+    <button class="tb" data-ap="orbit" aria-label="Orbite" data-i="orbit"></button><button class="tb" data-ap="pan" aria-label="Déplacer la vue" data-i="pan"></button><button class="tb" data-ap="plus" aria-label="Zoom avant" data-i="zoom_out"></button><button class="tb" data-ap="moins" aria-label="Zoom arrière" data-i="zoom_in"></button><button class="tb" data-ap="cadre" aria-label="Tout voir" data-i="zoom_fit"></button>
     <span style="flex:1"></span><span id="tT"></span><button class="tb" data-ap="laser" aria-label="Laser" data-i="laser" disabled></button><button class="tb" data-ap="oeil" aria-label="Tout afficher ou masquer" data-i="eye"></button>
    </div>
    <div id="lecture"><div class="rangee"><button class="tb g" data-lec="debut" aria-label="Début" data-i="to_start"></button><button class="tb g" data-lec="arr" aria-label="Reculer" data-i="backward"></button><button class="tb g" data-lec="jouer" aria-label="Lire l'aperçu" data-i="start"></button><button class="tb g" data-lec="av" aria-label="Avancer" data-i="forward"></button><button class="tb g" data-lec="fin" aria-label="Fin" data-i="to_end"></button></div><input type="range" id="curseur" min="0" max="0" value="0" aria-label="Position dans l'aperçu"></div>
@@ -210,7 +210,7 @@ table.etats{border-collapse:collapse}table.etats td{padding:2px 10px 2px 0;borde
  <textarea id="texte" spellcheck="false" aria-label="Programme G-code"></textarea>
 </div>
 <div id="o-aide" hidden></div>
-<p class="avert">Outil d’apprentissage indépendant, sans lien avec Makera. Le logiciel de pilotage est redessiné d’après le code source du logiciel du constructeur (CarveraController, licence GPL v3) et sa traduction française : disposition, couleurs, libellés et commandes envoyées. Les icônes sont redessinées, la machine en 3D et son comportement restent en partie supposés (voir Aide). Sur une vraie machine, suivez le manuel du constructeur, fermez le capot et faites toujours un essai à vide.</p>
+<p class="avert">Outil d’apprentissage indépendant, sans lien avec Makera. Le logiciel de pilotage est redessiné d’après le code source du logiciel du constructeur (CarveraController, licence GPL v3) et sa traduction française : disposition, couleurs, libellés et commandes envoyées. Les icônes sont celles du logiciel (licence GPL v3, comme ce simulateur), sans le logo. La machine en 3D et son comportement restent en partie supposés (voir Aide). Sur une vraie machine, suivez le manuel du constructeur, fermez le capot et faites toujours un essai à vide.</p>
 </section>
 </main>
 <script>
@@ -225,42 +225,12 @@ const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']
 const C = CARVERA.CONF, K = CARVERA, CLE = 'simu-carvera-v1', AX = 'XYZA', RAD = Math.PI / 180;
 const copy = o => JSON.parse(JSON.stringify(o)), nb = s => parseFloat(String(s).replace(',', '.')), f3 = v => (Math.abs(v) < 5e-4 ? 0 : v).toFixed(3);
 
-/* ---------- Icônes redessinées (traits blancs, comme celles du logiciel) ---------- */
-const ICO = {
-  status: '<circle cx="12" cy="12" r="10.5" fill="currentColor" stroke="none" opacity=".35"/><circle cx="12" cy="12" r="7" fill="currentColor" stroke="none"/>',
-  feed: '<path d="M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/><circle cx="12" cy="12" r="3.5" fill="#505050"/>',
-  spindle: '<path d="M19.5 12a7.5 7.5 0 0 1-13 5.1M4.5 12a7.5 7.5 0 0 1 13-5.1"/><path d="M17.8 3v4h-4M6.2 21v-4h4"/><path d="M10 8.5h3a2 2 0 0 1 0 4h-3v-4zM10 12.5v4"/>',
-  tool: '<path d="M7 3v14h14M3 7h4M17 21v-4"/><path d="M20 3.5 12 11.5l-1.5 3 3-1.5 8-8z"/>',
-  laser: '<path d="M21 3 13 11M10 14l-1 1M7 17l-1 1M4 20l-1 1"/><path d="M6 10l2 1M10 6l1 2M3 14h3M14 3v3"/>',
-  list: '<path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1.4" fill="currentColor"/><circle cx="3.5" cy="12" r="1.4" fill="currentColor"/><circle cx="3.5" cy="18" r="1.4" fill="currentColor"/>',
-  file: '<path d="M6 2h8l5 5v15H6zM14 2v5h5M9 12h7M9 16h7"/>',
-  config_start: '<path d="M10 2.5h3l.5 2.5 2 1 2.3-1.3 2.1 2.1-1.3 2.3.6 1.4M4.5 12l-2-.5v-3l2.5-.5 1-2L4.7 3.7l2.1-2.1M13 21.5h-3l-.5-2.5-2-1-2.3 1.3-2.1-2.1 1.3-2.3"/><circle cx="11.5" cy="12" r="3"/><path d="M14 13l8 4.5-8 4.5z" fill="currentColor"/>',
-  start: '<path d="M6 3l15 9-15 9z" fill="currentColor" stroke="none"/>',
-  previous: '<path d="M18 3 3 12l15 9z" fill="currentColor" stroke="none"/>',
-  suspend: '<rect x="6" y="4" width="3.5" height="16" rx="1" fill="currentColor" stroke="none"/><rect x="14.5" y="4" width="3.5" height="16" rx="1" fill="currentColor" stroke="none"/>',
-  abort: '<rect x="4" y="4" width="16" height="16" rx="2" fill="currentColor" stroke="none"/>',
-  feedhold1: '<path d="M6 2.5h12M6 21.5h12M7.5 2.5c0 5 9 6 9 9.5s-9 4.5-9 9.5M16.5 2.5c0 5-9 6-9 9.5s9 4.5 9 9.5"/><path d="M9 20.5c1-1.8 5-1.8 6 0z" fill="currentColor"/>',
-  feedhold2: '<path d="M6 2.5h12M6 21.5h12M7.5 2.5c0 5 9 6 9 9.5s-9 4.5-9 9.5M16.5 2.5c0 5-9 6-9 9.5s9 4.5 9 9.5"/><path d="M8.6 4.5c1.5 2.5 5.3 2.5 6.8 0z" fill="currentColor"/>',
-  stop: '<circle cx="12" cy="12" r="11" fill="#d42a20" stroke="#fff" stroke-width="1.3"/><text x="12" y="15.2" font-size="8.6" font-weight="700" font-family="Arial,sans-serif" text-anchor="middle" fill="#fff" stroke="none">stop</text>',
-  orbit: '<rect x="8" y="8" width="8" height="8"/><path d="M20 9a8.5 8.5 0 0 0-13.5-4M4 15a8.5 8.5 0 0 0 13.5 4M6 2v3.5h3.5M18 22v-3.5h-3.5"/>',
-  pan: '<path d="M8 13V5a1.5 1.5 0 0 1 3 0v6M11 11V3.5a1.5 1.5 0 0 1 3 0V11M14 11V5a1.5 1.5 0 0 1 3 0v7M17 9a1.5 1.5 0 0 1 3 0v6a7 7 0 0 1-7 7h-1c-2.5 0-4-1-5.5-3L3 14a1.5 1.5 0 0 1 2.3-2L8 14.5"/>',
-  zoom_out: '<circle cx="10" cy="10" r="7"/><path d="M15 15l6 6M7 10h6"/>',
-  zoom_in: '<circle cx="10" cy="10" r="7"/><path d="M15 15l6 6M7 10h6M10 7v6"/>',
-  zoom_fit: '<path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5"/><rect x="8" y="8" width="8" height="8"/>',
-  eye: '<path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/>',
-  to_start: '<path d="M5 4v16"/><path d="M19 4 8 12l11 8z" fill="currentColor" stroke="none"/>',
-  backward: '<path d="M12 5 2 12l10 7zM22 5l-10 7 10 7z" fill="currentColor" stroke="none"/>',
-  forward: '<path d="M2 5l10 7-10 7zM12 5l10 7-10 7z" fill="currentColor" stroke="none"/>',
-  to_end: '<path d="M19 4v16"/><path d="M5 4l11 8-11 8z" fill="currentColor" stroke="none"/>',
-  move: '<path d="M12 2v20M2 12h20M8.5 5.5 12 2l3.5 3.5M8.5 18.5 12 22l3.5-3.5M5.5 8.5 2 12l3.5 3.5M18.5 8.5 22 12l-3.5 3.5"/>',
-  diagnose: '<circle cx="11" cy="11" r="8.5"/><path d="M17 17l5 5M4.5 11.5h3l1.5-3 2.5 6 1.5-3h3.5"/>',
-  wifi: '<path d="M2 9a15 15 0 0 1 20 0M5.5 12.5a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0"/><circle cx="12" cy="19.5" r="1.3" fill="currentColor"/>',
-  pairing: '<path d="M9 7H6a5 5 0 0 0 0 10h3M15 7h3a5 5 0 0 1 0 10h-3M8 12h8"/>',
-  upgrade: '<path d="M12 21V8M6 13l6-6 6 6M4 3h16"/>',
-  language: '<circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5c3 3 3 16 0 19M12 2.5c-3 3-3 16 0 19"/>',
-  configure: '<circle cx="12" cy="12" r="3.5"/><path d="M10.5 2h3l.6 2.7 2.2 1 2.4-1.5 2.1 2.1-1.5 2.4 1 2.2 2.7.6v3l-2.7.6-1 2.2 1.5 2.4-2.1 2.1-2.4-1.5-2.2 1-.6 2.7h-3l-.6-2.7-2.2-1-2.4 1.5-2.1-2.1 1.5-2.4-1-2.2L2 13.5v-3l2.7-.6 1-2.2-1.5-2.4 2.1-2.1 2.4 1.5 2.2-1z"/>'
-};
-const ico = n => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICO[n]}</svg>`;
+/* ---------- Icônes du logiciel CarveraController (GPL v3, src/carvera-icones) ----------
+   Une seule couleur : dessinées en masque, teintées par la couleur du texte (actif, grisé, couleur d'état).
+   « stop » est en couleurs : image telle quelle. */
+const PNG = Object.assign({}, /*ICONES*/);
+(() => { const st = document.createElement('style'); st.textContent = Object.entries(PNG).map(([n, u]) => `.i-${n}{--m:url(${u})}`).join(''); document.head.append(st); })();
+const ico = n => n === 'stop' ? `<img class="ico" src="${PNG.stop || ''}" alt="" draggable="false">` : `<i class="ico i-${n}" aria-hidden="true"></i>`;
 document.querySelectorAll('[data-i]').forEach(e => e.innerHTML = ico(e.dataset.i));
 
 /* ---------- Données conservées ---------- */
@@ -844,7 +814,7 @@ function pageAide() {
     ['Codes G', 'G0 G1 G2 G3 G4 G17 à G19 G20 G21 G28 G53 G54 G90 G91, G81 à G83, M3 M5 M6 M30 M491, S F T, A en degrés.'],
     ['4e axe', 'A tourne autour d’un axe parallèle à X. <code>G0 A90</code> indexe ; <code>G1 X-40 A360 F1200</code> bouge X et A ensemble (hélice). Avance : les degrés comptent comme des millimètres (supposé).']].map(([a, b]) => d(a, b)).join('')}</dl>
     <h3>États affichés (en anglais, comme dans le logiciel)</h3><table class="etats">${[['N/A', 'non connecté'], ['Idle', 'à l’arrêt, prêt'], ['Home', 'prise d’origine'], ['Run', 'tâche en cours'], ['Tool', 'changement d’outil'], ['Pause', 'tâche en pause'], ['Hold', 'maintien d’avance'], ['Alarm', 'alarme : Déverrouiller']].map(([a, b]) => `<tr><td><b style="color:${COUL[a]};text-shadow:0 0 1px #000">${a}</b></td><td>${b}</td></tr>`).join('')}</table>
-    <h3>Ce qui vient du logiciel du constructeur</h3><p><small>Disposition, couleurs et libellés relevés dans le code source de CarveraController (makera.kv, Controller.py, CNC.py) et sa traduction française (fr.po). Certains libellés ne sont pas traduits dans le logiciel et restent en anglais (« Probe... », « Clearance », « Tool: 1 »…). Icônes redessinées. Positions des ancres, de la zone « Clearance » et du 4e axe : valeurs par défaut du logiciel.</small></p>
+    <h3>Ce qui vient du logiciel du constructeur</h3><p><small>Disposition, couleurs et libellés relevés dans le code source de CarveraController (makera.kv, Controller.py, CNC.py) et sa traduction française (fr.po). Certains libellés ne sont pas traduits dans le logiciel et restent en anglais (« Probe... », « Clearance », « Tool: 1 »…). Icônes reprises telles quelles du logiciel (GPL v3), sans le logo de la marque. Positions des ancres, de la zone « Clearance » et du 4e axe : valeurs par défaut du logiciel.</small></p>
     <h3>Ce qui est supposé ou absent</h3><p><small>Machine en 3D, hauteur du plateau et de l’axe A, changeur, prise d’origine obligatoire avant de travailler, comportement de « Réinitialiser » et de « Aller à... » (Z remonte d’abord), capot obligatoire. Non simulés : laser, aspiration, palpage automatique (Sonde Z, 3D Probe), nivellement, appariement de la sonde, Wi-Fi, mises à jour, réglages. La barre du 4e axe est décrite par son rayon dans chaque direction : les flancs d’une rainure profonde sont dessinés rayonnants.</small></p>`;
 }
 
