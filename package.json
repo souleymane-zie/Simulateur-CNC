@@ -2,7 +2,8 @@
   "name": "simulateur-cnc",
   "version": "0.1.0",
   "private": true,
-  "description": "Simulateur CNC pédagogique en français : centre d'usinage VMC (FANUC 0i-MF) et tour (GSK 980TDc)",
+  "license": "GPL-3.0-or-later",
+  "description": "Simulateur CNC pédagogique en français : centre d'usinage VMC (FANUC 0i-MF) tour (GSK 980TDc) et fraiseuse de bureau 4 axes type Carvera",
   "scripts": {
     "build": "node build.js",
     "test": "node tests/moteur.test.js && node tests/vmc.test.js && node tests/tour.test.js && node tests/carvera.test.js"
