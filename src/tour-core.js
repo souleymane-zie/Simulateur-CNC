@@ -44,8 +44,10 @@ function outilValide(o) {
 // Contrôle la tourelle entière (sauvegarde) : un outil par poste, triés ; null si invalide
 function tourelleValide(liste) {
   if (!Array.isArray(liste) || liste.length !== CONF.postes) return null;
-  const ok = liste.map(outilValide).sort((a, b) => a.n - b.n);
-  return ok.every((t, i) => typeof t === 'object' && t.n === i + 1) ? ok : null;
+  const ok = [];
+  for (const o of liste) { const t = outilValide(o); if (typeof t === 'string') return null; ok.push(t); }
+  ok.sort((a, b) => a.n - b.n);
+  return ok.every((t, i) => t.n === i + 1) ? ok : null;
 }
 const JOG = [0, 2, 3.2, 5, 7.9, 12.6, 20, 32, 50, 79, 126, 200, 320, 500, 790, 1260];
 const OVR = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150];
@@ -112,4 +114,4 @@ class Texte {
 
 return { CONF, TOURELLE, TYPES, LIMITES, outilValide, tourelleValide, JOG, OVR, pointe, machine, reglageIdeal, course, montage, mesure, profil, Texte };
 })();
-if (typeof module !== 'undefined') module.exports = TOUR;
+export default TOUR;

@@ -175,4 +175,4 @@ function aLancer(progs, cur, ligne = 0) {
 
 return { CONF, MAGASIN, TYPES, LIMITES, outilValide, magasinValide, reel, JOG, OVR, coin, brides, reglageIdeal, hautSous, jeu, montage, course, mots, Editeur, numero, nomProg, aLancer, distRect };
 })();
-if (typeof module !== 'undefined') module.exports = VMC;
+export default VMC;

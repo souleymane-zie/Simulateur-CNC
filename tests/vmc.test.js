@@ -1,5 +1,7 @@
 // Tests du centre d'usinage : éditeur mot à mot, contacts, courses, montage et coordonnées machine du moteur
-const CNC = require('../src/engine.js'), V = require('../src/vmc-core.js'), { EXEMPLES, BRUTS } = require('../src/data.js');
+import CNC from '../src/engine.js';
+import V from '../src/vmc-core.js';
+import { EXEMPLES, BRUTS } from '../src/data.js';
 let ko = 0;
 const ok = (c, m, got) => { console.log(c ? 'ok ' : 'KO ', m, c ? '' : JSON.stringify(got)); if (!c) { ko++; process.exitCode = 1; } };
 const near = (a, b, t, m) => ok(Math.abs(a - b) <= t, `${m} (${+a.toFixed(4)} attendu ${b})`, a);

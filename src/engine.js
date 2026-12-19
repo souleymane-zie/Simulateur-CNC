@@ -1,7 +1,9 @@
 // Moteur : interprète le G-code et enlève la matière. Aucune dépendance au navigateur.
 const CNC = (() => {
 const RAD = Math.PI / 180, EPS = 1e-6;
-class Alarm extends Error { constructor(no, msg, line) { super(msg); this.no = no; this.line = line; } }
+class Alarm extends Error {
+  constructor(no, msg, line) { super(msg); this.no = no; this.line = line; /** @type {any[] | undefined} mouvements déjà calculés (G41/G42) */ this.ev = undefined; }
+}
 const HOME = { tour: [200, 0, 120], fraise: [150, 110, 100], coupe: [0, 0, 3] };
 const RAPID = { tour: 8000, fraise: 12000, coupe: 12000 };
 
@@ -182,7 +184,7 @@ function interpret(text, o) {
   function assign(s) { const e = s.indexOf('='); if (s[0] !== '#' || e < 0) A('PS0114', 'Affectation incorrecte'); const t = s.slice(1, e); const n = expr(t, vars, line).all(); vars.set(n, expr(s.slice(e + 1), vars, line).all()); }
 
   function block(w, idx, end) {
-    const g = [], ms = [], v = {}; let cyc65 = null;
+    const g = [], ms = [], v = {};
     for (const [c, x, int] of w) {
       if (c === 'G') g.push(x); else if (c === 'M') ms.push(x);
       else v[c] = { v: x, int };
@@ -522,7 +524,7 @@ class Barre {
 }
 /* ---------- Matière : bloc ---------- */
 class Bloc {
-  constructor(b) { Object.assign(this, b); this.res = Math.max(0.4, Math.max(b.x, b.y) / 300); this.nx = Math.round(b.x / this.res) + 1; this.ny = Math.round(b.y / this.res) + 1; this.rx = b.x / (this.nx - 1); this.ry = b.y / (this.ny - 1); this.h = new Float32Array(this.nx * this.ny).fill(0); this.v = 0; }
+  constructor(b) { Object.assign(this, b); /** @type {number} hauteur du brut */ this.z = b.z; this.res = Math.max(0.4, Math.max(b.x, b.y) / 300); this.nx = Math.round(b.x / this.res) + 1; this.ny = Math.round(b.y / this.res) + 1; this.rx = b.x / (this.nx - 1); this.ry = b.y / (this.ny - 1); this.h = new Float32Array(this.nx * this.ny).fill(0); this.v = 0; }
   coupe(t, x, y, z, test) {
     const R = t.d / 2, i0 = Math.max(0, Math.ceil((x - R) / this.rx)), i1 = Math.min(this.nx - 1, Math.floor((x + R) / this.rx)), j0 = Math.max(0, Math.ceil((y - R) / this.ry)), j1 = Math.min(this.ny - 1, Math.floor((y + R) / this.ry)); let mx = 0;
     for (let j = j0; j <= j1; j++) { const dy = j * this.ry - y; for (let i = i0; i <= i1; i++) {
@@ -604,4 +606,4 @@ function usiner(piece, M, outil, e, l0, l1, L) {
 }
 return { interpret, Barre, Bloc, Rotatif, usiner, rpm, feed, dist, duration, HOME, RAPID };
 })();
-if (typeof module !== 'undefined') module.exports = CNC;
+export default CNC;

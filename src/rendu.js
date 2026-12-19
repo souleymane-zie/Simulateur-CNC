@@ -190,7 +190,7 @@ class Nuage {
   constructor(gl, max) {
     this.gl = gl; this.max = max; this.P = new Float32Array(max * 3); this.C = new Float32Array(max * 3); this.S = new Float32Array(max); this.n = 0; this.b = [];
     this.vao = gl.createVertexArray(); gl.bindVertexArray(this.vao);
-    for (const [loc, k, d] of [[0, 3, this.P], [2, 3, this.C], [4, 1, this.S]]) { const q = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, q); gl.bufferData(gl.ARRAY_BUFFER, d.byteLength, gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, k, gl.FLOAT, false, 0, 0); this.b.push(q); }
+    for (const [loc, k, d] of /** @type {[number, number, Float32Array][]} */ ([[0, 3, this.P], [2, 3, this.C], [4, 1, this.S]])) { const q = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, q); gl.bufferData(gl.ARRAY_BUFFER, d.byteLength, gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, k, gl.FLOAT, false, 0, 0); this.b.push(q); }
     gl.bindVertexArray(null);
   }
   v(x, y, z, k, s) { if (this.n >= this.max) return; const i = this.n++, P = this.P, C = this.C; P[i * 3] = x; P[i * 3 + 1] = y; P[i * 3 + 2] = z; C[i * 3] = k[0]; C[i * 3 + 1] = k[1]; C[i * 3 + 2] = k[2]; this.S[i] = s; }
@@ -272,6 +272,7 @@ class Jet {
 function carter(gl, o) {
   const [x0, x1] = o.x, [y0, y1] = o.y, [z0, z1] = o.z, [xa, xb, za, zb] = o.ouv, e = 4, VITRE = F([.62, .72, .78], M.VERRE), POIGNEE = F([.15, .16, .18], M.FONTE);
   const P = (a, b, f, n, c) => ({ o: envoie(gl, new Maille().boite(a, b, f, 2)), n, c });
+  /** @type {any[]} */
   const parois = [P([x0, y1 - e, z0], [x1, y1, z1], o.tole, [0, 1, 0], [0, y1, 0]), P([x0, y0, z0], [x0 + e, y1, z1], o.tole, [-1, 0, 0], [x0, 0, 0]),
     P([x1 - e, y0, z0], [x1, y1, z1], o.tole, [1, 0, 0], [x1, 0, 0]), P([x0, y0, z1 - e], [x1, y1, z1], o.tole, [0, 0, 1], [0, 0, z1])];
   const f = new Maille(); f.boite([x0, y0, z0], [x1, y0 + e, za], o.bande, 2).boite([x0, y0, zb], [x1, y0 + e, z1], o.tole, 2).boite([x0, y0, za], [xa, y0 + e, zb], o.tole, 2).boite([xb, y0, za], [x1, y0 + e, zb], o.tole, 2);
@@ -297,3 +298,4 @@ function carterObjs(c, eye, ouv) {
 
 return { M, F, init, Maille, rotZ, rotX, envoie: (gl, m, l) => envoie(gl, m, l), libere, camera, image, Copeaux, Jet, carter, carterObjs };
 })();
+export default RENDU;

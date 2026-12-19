@@ -53,12 +53,23 @@ Site public : Vercel, relié au dépôt, déploie `main` (branche par défaut du
 | `src/tour.html` | Tour GSK 980TDc : rendu 3D (tourelle avant), écran, clavier, pupitre, manivelle, guide |
 | `src/son.js` | Effets sonores synthétisés (Web Audio) : broche, axes, coupe, arrosage, touches, alarmes, outils |
 | `src/rendu.js` | Rendu 3D commun VMC et tour (WebGL 2) : matières, éclairage, reflets, ombres, construction des maillages |
-| `build.js` | Insère moteur, données, modules VMC, tour, Carvera, son, rendu et icônes Carvera dans les pages |
+| `build.js` | Regroupe avec esbuild les modules de chaque page (`src/entrees/`) en un script inséré à la place de `/*MODULES*/`, et les icônes Carvera à la place de `/*ICONES*/` |
+| `src/entrees/` | Un fichier par page : importe les modules et les expose en variables globales (`CNC`, `VMC`…) au script de la page, pas encore découpé |
+| `tsconfig.json` | Vérification des types du JavaScript de `src/` (`npm run verifie`, TypeScript, sans compilation) |
 | `src/carvera-icones/` | Icônes PNG du logiciel CarveraController (GPL v3), sans les logos |
 | `tests/moteur.test.js` | Exemples, cotes, alarmes, cycles |
 | `tests/vmc.test.js` | Éditeur, contacts, courses, montage, repère machine, O0101 complet |
 | `tests/tour.test.js` | Tour GSK : repère, correcteurs, mandrin, éditeur, O0001 complet (aussi par pas de 0,3 mm) |
 | `docs/photos/` | Photos des machines de l'utilisateur et relevé des touches (`README.md`) |
+
+## Méthode (depuis le 19/12/2026)
+
+- JavaScript sans bibliothèque à l'exécution, dans le navigateur. Choix confirmé à l'analyse : utilisable sur téléphone sans installation.
+- `src/*.js` sont des **modules ES** (`export default CNC`, `export { OUTILS, … }`), `package.json` est en `"type": "module"` ; les tests les importent directement.
+- Outils de développement seulement (`devDependencies`) : esbuild (assemblage) et TypeScript (vérification). `npm install` avant le premier `npm test`.
+- `npm run verifie` : `tsc` en `checkJs` sur `src/` (`strict` désactivé, `noUnusedLocals` activé). Les tests et les scripts écrits dans les pages HTML ne sont pas encore vérifiés. Ajouter des annotations JSDoc plutôt que du TypeScript, pour que le code reste exécutable tel quel.
+- Vercel lance `verifie`, `test` puis `build`.
+- Suite prévue : sortir les scripts des pages HTML en modules (`src/vmc/`, `src/tour/`, `src/carvera/`, plus un dossier commun), puis les faire entrer dans la vérification ; durcir ensuite (`strictNullChecks`, environ 100 erreurs le 19/12/2026).
 
 ## Fonctionnement
 

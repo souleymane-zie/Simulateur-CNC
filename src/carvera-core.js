@@ -55,8 +55,10 @@ function outilValide(o) {
 // Changeur complet (sauvegarde) : palpeur T0 d'origine + postes 1 à 6 ; null si invalide
 function changeurValide(l) {
   if (!Array.isArray(l) || l.length !== CONF.postes + 1) return null;
-  const ok = l.filter(t => t.n !== 0).map(outilValide).sort((a, b) => a.n - b.n);
-  return ok.length === CONF.postes && ok.every((t, i) => typeof t === 'object' && t.n === i + 1) ? [{ ...OUTILS[0] }, ...ok] : null;
+  const ok = [];
+  for (const o of l.filter(t => t.n !== 0)) { const t = outilValide(o); if (typeof t === 'string') return null; ok.push(t); }
+  ok.sort((a, b) => a.n - b.n);
+  return ok.length === CONF.postes && ok.every((t, i) => t.n === i + 1) ? [{ ...OUTILS[0] }, ...ok] : null;
 }
 // Outil réel, usure comprise
 const reel = t => t && (t.ur || t.ul) ? { ...t, d: t.d - 2 * (t.ur || 0), L: t.L - (t.ul || 0), rc: t.rc ? Math.min(t.rc, t.d / 2 - (t.ur || 0)) : t.rc } : t;
@@ -115,4 +117,4 @@ const EXEMPLES = [['Plaque : surfaçage, poche, chanfrein, perçages (3 axes)', 
 
 return { CONF, TYPES, LIMITES, OUTILS, BRUTS, outilValide, changeurValide, reel, coin, local4, reglageIdeal, course, montage, EXEMPLES };
 })();
-if (typeof module !== 'undefined') module.exports = CARVERA;
+export default CARVERA;

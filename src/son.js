@@ -7,7 +7,7 @@ const SON = (() => {
   const t0 = () => ctx.currentTime;
   const vers = (p, x, tc = .06) => p.setTargetAtTime(x, t0(), tc);
   function cree() {
-    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
+    const AC = window.AudioContext || /** @type {any} */ (window).webkitAudioContext; if (!AC) return false;
     ctx = new AC(); M = ctx.createGain(); M.gain.value = actif ? .6 : 0; M.connect(ctx.destination);
     bruit = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate); const d = bruit.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     const gain = (dest = M) => { const g = ctx.createGain(); g.gain.value = 0; g.connect(dest); return g; };
@@ -45,7 +45,7 @@ const SON = (() => {
   const verrou = () => { ton(160, 0, .08, .3, 'sine', 70); rafale(.06, 900, 'lowpass', .35); };
   const pneumatique = () => { rafale(.45, 3000, 'bandpass', .25, .6); setTimeout(verrou, 380); };
   // Touches et sélecteurs : clic à l'appui
-  addEventListener('pointerdown', e => { if (e.target.closest('#op button, #clav button, #soft button, #sLab span, #pan button, .kb')) { if (e.target.closest('#urg')) urgence(); else clic(); } }, true);
+  addEventListener('pointerdown', e => { const c = /** @type {Element} */ (e.target); if (c.closest('#op button, #clav button, #soft button, #sLab span, #pan button, .kb')) { if (c.closest('#urg')) urgence(); else clic(); } }, true);
   function maj(e) {
     if (!ctx || ctx.state !== 'running') return;
     const on = actif && e.on, rpm = on ? e.rpm || 0 : 0, v = on ? Math.min(15000, e.v || 0) : 0;
@@ -65,3 +65,4 @@ const SON = (() => {
   function bascule() { actif = !actif; try { localStorage.setItem('simu-son', actif ? '1' : '0'); } catch {} eveil(); if (M) vers(M.gain, actif ? .6 : 0, .05); return actif; }
   return { maj, cran, bip, bascule, get actif() { return actif; } };
 })();
+export default SON;

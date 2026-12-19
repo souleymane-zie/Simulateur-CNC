@@ -1,5 +1,7 @@
 // Tests du tour GSK : repère machine, correcteurs, courses, mandrin, éditeur plein écran et O0001 usiné en coordonnées machine
-const CNC = require('../src/engine.js'), T = require('../src/tour-core.js'), { EXEMPLES, BRUTS } = require('../src/data.js');
+import CNC from '../src/engine.js';
+import T from '../src/tour-core.js';
+import { EXEMPLES, BRUTS } from '../src/data.js';
 let ko = 0;
 const ok = (c, m, got) => { console.log(c ? 'ok ' : 'KO ', m, c ? '' : JSON.stringify(got)); if (!c) { ko++; process.exitCode = 1; } };
 const near = (a, b, t, m) => ok(Math.abs(a - b) <= t, `${m} (${+a.toFixed(4)} attendu ${b})`, a);

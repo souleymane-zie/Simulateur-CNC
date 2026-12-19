@@ -1,5 +1,6 @@
-const C = require('../src/engine.js'), { OUTILS, BRUTS, EXEMPLES } = require('../src/data.js');
-const assert = require('assert');
+import C from '../src/engine.js';
+import { OUTILS, BRUTS, EXEMPLES } from '../src/data.js';
+import assert from 'node:assert';
 function run(M, src, opt = {}) {
   const outils = OUTILS[M].map(t => ({ ...t })), b = BRUTS[M];
   const piece = M === 'tour' ? new C.Barre(b) : new C.Bloc(b);

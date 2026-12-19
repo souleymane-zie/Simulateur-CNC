@@ -1,5 +1,6 @@
 // Tests de la fraiseuse de bureau de type Carvera : outils, axe A, matière en 4 axes, programmes d'exemple complets
-const CNC = require('../src/engine.js'), K = require('../src/carvera-core.js');
+import CNC from '../src/engine.js';
+import K from '../src/carvera-core.js';
 let ko = 0;
 const ok = (c, m, got) => { console.log(c ? 'ok ' : 'KO ', m, c ? '' : JSON.stringify(got)); if (!c) { ko++; process.exitCode = 1; } };
 const near = (a, b, t, m) => ok(a !== null && Math.abs(a - b) <= t, `${m} (${a === null ? a : +a.toFixed(4)} attendu ${+b.toFixed(4)})`, a);

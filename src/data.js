@@ -320,4 +320,4 @@ fraise: [['G00','Déplacement rapide'],['G01','Avance en ligne droite'],['G02 / 
 coupe: [['M03 / M05','Torche ou faisceau allumé / éteint'],['G04 P500','Temps de perçage de la tôle, en ms'],['G00 / G01','Rapide / coupe en ligne droite'],['G02 / G03','Arcs et cercles'],['G41 / G42','Compense la largeur de saignée, à gauche / à droite'],['G40','Annule la compensation']],
 commun: [['M00 / M01','Arrêt programmé / optionnel'],['M03 M04 M05','Broche sens horaire, anti-horaire, arrêt'],['M08 / M09','Arrosage marche / arrêt'],['M98 P… L…','Appel de sous-programme'],['M99 / M30','Retour / fin de programme'],['#1=…','Variable Macro B'],['IF […] GOTO n','Saut conditionnel'],['WHILE […] DO1 … END1','Boucle'],['G65 P… A… B…','Appel de macro avec arguments']]
 };
-if (typeof module !== 'undefined') module.exports = { OUTILS, BRUTS, EXEMPLES, CODES };
+export { OUTILS, BRUTS, EXEMPLES, CODES };

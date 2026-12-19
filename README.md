@@ -26,9 +26,13 @@ Seules les polices viennent d'internet ; sans connexion, des polices de secours 
 ## Modifier
 
 ```
-npm run build   # assemble src/ dans dist/ (index, vmc, tour, carvera)
-npm test        # teste le moteur, le VMC, le tour GSK et la Carvera (Node 18 ou plus, aucune dépendance)
+npm install       # une fois : esbuild (assemblage) et TypeScript (vérification), outils de développement seulement
+npm run verifie   # vérifie les types du JavaScript de src/ (rien n'est compilé)
+npm test          # teste le moteur, le VMC, le tour GSK et la Carvera (Node 18 ou plus)
+npm run build     # assemble src/ dans dist/ (index, vmc, tour, carvera)
 ```
+
+Les fichiers de `src/*.js` sont des modules JavaScript (`import` / `export`). Les pages publiées restent des fichiers uniques, sans dépendance.
 
 Ne modifiez pas les fichiers de `dist/` à la main : ils sont régénérés.
 
