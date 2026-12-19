@@ -13,5 +13,7 @@
     "noUnusedLocals": true,
     "skipLibCheck": true
   },
-  "include": ["src/**/*.js", "src/types.d.ts"]
+  // src/pwa/ : service worker et icône dessinée sous Node, hors des types du navigateur
+  "include": ["src/**/*.js", "src/types.d.ts"],
+  "exclude": ["src/pwa/**"]
 }

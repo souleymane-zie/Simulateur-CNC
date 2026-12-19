@@ -129,7 +129,63 @@ small{font-size:14px;color:var(--doux)}
 #tOut{border-collapse:collapse;width:100%}#tOut td,#tOut th{padding:4px 6px;text-align:left;border-bottom:1px solid #ddd}#tOut tr.sel td{background:#fff3c4}#tOut button{min-height:36px;padding:2px 8px}
 .grille select{width:100%;min-height:44px;border:1px solid #8b949c;border-radius:4px;padding:4px 8px;background:#fff}#outMsg{color:#7a4300;min-height:1em}small.use{color:#a33a00}
 .avert{font-size:14px;color:var(--doux);margin-top:16px}
-</style></head><body>
+/* ---------- Rendu réaliste (relief, matières, éclairage venant du haut) ---------- */
+/* Disposition sur ordinateur : la vue 3D prend toute la hauteur de la commande (plus de vide sous elle) */
+@media(min-width:1000px){#vue{height:auto;align-self:stretch;min-height:480px}}
+/* Boutons tournants : bakélite noire, reflet et ombre portée */
+.kb .kc{fill:url(#rBouton);stroke:#000;filter:url(#fOmbre)}.kb .kh{fill:url(#lPoignee);stroke:#000}
+.kb .ki{stroke:#f4f4f0}
+/* Touches carrées : capuchon noir brillant dans une collerette grise */
+.kp{background:linear-gradient(170deg,#34363a 0%,#17181a 38%,#0b0b0c 62%,#151618 100%);
+  box-shadow:0 0 0 2px #070708,0 0 0 3.5px #55585d,0 0 0 4.5px #1d1e20,0 4px 5px 4px #0009,inset 0 1px 0 #6a6d72,inset 0 -3px 3px #000,inset 0 0 0 1px #000}
+.kp:active,.kp[aria-pressed=true]:active{background:linear-gradient(170deg,#1f2023,#0b0b0c 60%,#111214);box-shadow:0 0 0 2px #070708,0 0 0 3.5px #55585d,0 0 0 4.5px #1d1e20,0 2px 3px 3px #0009,inset 0 2px 4px #000}
+#pan .kp.jaune{background:linear-gradient(170deg,#fff27a 0%,#f2d21b 40%,#d7b30d 100%)}
+#pan .kp.rouge{background:linear-gradient(170deg,#ff7469 0%,#e3262c 42%,#b3161c 100%)}
+.kp span,.kp b,#pan .kp.ax,#pan .kp.fk{text-shadow:0 1px 0 #000}
+#pan .kp.jaune span{text-shadow:none}
+/* Mise sous tension : boutons sous capot transparent */
+#pan .cap{border-radius:10px 10px 18px 18px;background:linear-gradient(160deg,#ffffff55 0%,#ffffff12 28%,#ffffff06 60%,#ffffff22 100%);
+  box-shadow:inset 0 0 0 2px #d6d9dd,inset 0 2px 0 3px #ffffff3a,inset 0 -6px 10px #0006,0 4px 0 #000,0 6px 8px #0008}
+.cap i{background:radial-gradient(circle at 38% 30%,#fff 0,#f4f1e7 35%,#cfc9b8 100%);box-shadow:inset 0 0 0 3px #bdb8aa,inset 0 -3px 5px #8a8473,0 2px 3px #0008}
+#off.cap i{background:radial-gradient(circle at 38% 30%,#6c7074,#26282a 45%,#0a0a0b);box-shadow:inset 0 0 0 3px #0c0c0c,inset 0 -3px 5px #000,0 2px 3px #0008}
+#on.cap.allume i{background:radial-gradient(circle at 38% 30%,#fff,#fffbe2 40%,#f3e4a8);box-shadow:inset 0 0 0 3px #d9cf9e,0 0 16px 6px #fff2b0}
+/* Arrêt d'urgence : champignon rouge, socle noir */
+#urg{background:radial-gradient(circle at 40% 30%,#ff9a8f 0,#f0473b 22%,#cf2a20 52%,#8f1610 86%,#5e0c08 100%);
+  box-shadow:0 0 0 3px #1b0806,0 0 0 7px #2a2b2d,0 0 0 8px #000,0 9px 0 3px #3b0905,0 12px 14px 4px #000a,inset 0 -6px 10px #4d0905,inset 0 3px 4px #ffb3aa66}
+#urg[aria-pressed=true]{transform:translateY(5px);background:radial-gradient(circle at 40% 30%,#f2867b,#d8392e 25%,#b2231a 55%,#760f0a);box-shadow:0 0 0 3px #1b0806,0 0 0 7px #2a2b2d,0 0 0 8px #000,0 3px 0 3px #3b0905,0 5px 8px 3px #000a,inset 0 -5px 9px #4d0905}
+/* CYCLE START / STOP : bouton bombé dans une bague chromée */
+#pan .rond{box-shadow:0 0 0 6px #0d0d0e,0 0 0 9px #9ea2a7,0 0 0 10px #3b3d40,0 0 0 11px #000,0 6px 8px 10px #0008,inset 0 -5px 8px #0006,inset 0 3px 3px #fff6}
+#start{background:radial-gradient(circle at 38% 30%,#fff 0,#f6f3ea 40%,#cdc7b6 100%)}#hold{background:radial-gradient(circle at 38% 30%,#65686c 0,#1d1e20 45%,#000 100%)}
+#start.on{box-shadow:0 0 0 6px #0d0d0e,0 0 0 9px #9ea2a7,0 0 0 11px #7ef0a7,0 0 18px 12px #7ef0a766,inset 0 -5px 8px #0006}
+#hold.on{box-shadow:0 0 0 6px #0d0d0e,0 0 0 9px #9ea2a7,0 0 0 11px #ffd27a,0 0 18px 12px #ffd27a66,inset 0 -5px 8px #0006}
+/* Afficheurs à 7 segments derrière une vitre fumée */
+.seg7{background:linear-gradient(#1d0a09,#0d0404);box-shadow:inset 0 2px 6px #000,inset 0 0 0 1px #000}
+.seg7::after{content:"";position:absolute;inset:0;background:linear-gradient(160deg,#ffffff1c,transparent 45%);pointer-events:none}
+.seg7 b{text-shadow:0 0 6px #ff3b2fb0,0 0 1px #ff8a80}.seg7 b::before{text-shadow:none}
+/* Voyants : pastilles bombées */
+.led i{background:radial-gradient(circle at 35% 30%,#7a7c80,#2c2d2f);box-shadow:inset 0 -1px 1px #000}
+.led.on i{background:radial-gradient(circle at 35% 30%,#d8ffe2,#3dff73 45%,#13a63c)}.led.al i{background:radial-gradient(circle at 35% 30%,#ffd0cc,#ff3b30 45%,#a8130c)}
+/* Clé PROGRAM PROTECT : barillet chromé et clé engagée */
+#pan #cle{background:radial-gradient(circle at 38% 30%,#fff 0,#c8cbcf 30%,#7c8085 70%,#45484c 100%);box-shadow:0 0 0 2px #1b1c1e,0 0 0 4px #5a5d62,0 4px 5px 3px #000a,inset 0 -3px 4px #0007}
+#cle i{background:linear-gradient(90deg,#9a7a2c,#f0d78b 45%,#b5913a);box-shadow:0 1px 2px #000a;width:7px;height:26px;margin:-13px 0 0 -3.5px}
+#cle i::after{content:"";position:absolute;left:-4.5px;top:-8px;width:16px;height:10px;border-radius:6px 6px 2px 2px;background:linear-gradient(#f5dc90,#a98431);box-shadow:0 1px 2px #000a}
+/* Écran : vitre avec reflet, dalle légèrement bombée */
+#ecran{position:relative;border-color:#111213;box-shadow:inset 0 0 0 1px #000,0 0 0 2px #2a2c2e,inset 0 0 22px #0000002e}
+#ecran::after{content:"";position:absolute;inset:0;background:linear-gradient(155deg,#ffffff2a 0%,#ffffff08 30%,transparent 50%,#00000010 100%);pointer-events:none}
+#ecran.eteint{background:radial-gradient(ellipse at 40% 30%,#1d2124,#07090a 70%)}
+/* Bloc de la commande : façade en plastique noir moulé */
+#unite{background:linear-gradient(#383a3d,#26282a 40%,#202123);box-shadow:inset 0 1px 0 #55585c,inset 0 0 0 2px #151617,0 8px 18px #000a}
+#bandeau{background:linear-gradient(#ffe44a,#e9c813);box-shadow:inset 0 -1px 0 #9e8606}
+#clav{background:linear-gradient(#4a4c4f,#3a3c3e);box-shadow:inset 0 1px 0 #66696d,inset 0 0 0 1px #262729}
+#clav button{background:linear-gradient(170deg,#2c2e31,#111213 45%,#070708);box-shadow:0 0 0 2px #1d1e20,0 3px 3px 1px #000a,inset 0 1px 0 #55585c,inset 0 -3px 2px #000}
+#clav button:active{background:linear-gradient(170deg,#151618,#060607);box-shadow:0 0 0 2px #1d1e20,inset 0 2px 4px #000}
+#clav .rs{background:linear-gradient(170deg,#ffffff,#e9e9e3 55%,#cfcfc7);box-shadow:0 0 0 2px #1d1e20,0 3px 3px 1px #000a,inset 0 -3px 2px #a7a7a0}
+#soft button{background:linear-gradient(#26282a,#0c0c0d);box-shadow:inset 0 1px 0 #4c4e52,inset 0 -3px 0 #000,0 0 0 1px #000,0 2px 2px #0008}
+#vert span{background:linear-gradient(#202123,#0d0d0e);box-shadow:inset 0 1px 0 #44464a,inset 0 0 0 1px #000,0 2px 2px #0008}
+/* Manivelle : boutons + et − en relief */
+#mpg button{text-shadow:0 1px 0 #fff8}
+#op{background:linear-gradient(#34383c,#2a2d31)}
+</style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1d2330"><link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-192.png"><script>if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script></head><body>
 <header><h1>Simulateur VMC-850 · commande type FANUC 0i-MF</h1><a href="tour.html">Tour GSK 980TDc →</a><a href="index.html">Accueil</a></header>
 <main>
 <section id="vue" aria-label="Vue de la machine"><canvas id="gl" aria-label="Centre d'usinage en 3D"></canvas><div id="dro"></div><div id="voyants"></div>
@@ -921,7 +977,7 @@ void main(){
  if(m==4){o=vec4(C,1.);return;}
  vec3 e=normalize(eye-w),fn=normalize(cross(dFdx(w),dFdy(w)));if(dot(fn,e)<0.)fn=-fn;
  vec3 n=dot(N,N)>.01?normalize(N):fn;if(dot(n,fn)<0.)n=-n;
- int id=S;vec3 b=lin(C);float met=0.,ro=.5,al=1.,em=0.;
+ int id=S;vec3 b=lin(C),tv=vec3(0.);float met=0.,ro=.5,al=1.,em=0.;
  if(m==2){id=K>.5||H>-.01?5:6;}
  if(id==0){ro=.36+.1*vn(w*.08);b*=.96+.08*vn(w*.02);}
  else if(id==1){met=.55;ro=.45+.1*vn(w*.3);}
@@ -938,7 +994,7 @@ void main(){
  else if(id==8){ro=.42+.25*vn(w*.01);b*=.85+.3*vn(w*.004)*vn(w*.05);al=1.-smoothstep(sol.z*.45,sol.z,length(w.xy-sol.xy));}
  else if(id==9){em=1.;}
  else if(id==10){ro=.07;al=.75;}
- else if(id==11){ro=.04;b=vec3(.01,.012,.014);}
+ else if(id==11){ro=.04;tv=b;b=vec3(.01,.012,.014);}
  if(em>0.){o=vec4(pow(aces(b*3.*expo),vec3(1./2.2)),1.);return;}
  float nl=max(dot(n,ld),0.),nv=max(dot(n,e),1e-3);vec3 hv=normalize(ld+e);float nh=max(dot(n,hv),0.),vh=max(dot(e,hv),0.);
  float a2=ro*ro*ro*ro,dd=nh*nh*(a2-1.)+1.,D=a2/(PI*dd*dd),k=(ro+1.)*(ro+1.)/8.,G=nv/(nv*(1.-k)+k)*nl/(nl*(1.-k)+k);
@@ -948,7 +1004,7 @@ void main(){
  col+=kd*b/PI*max(dot(n,normalize(vec3(.7,-.55,.3))),0.)*vec3(.55,.62,.75)*.9;
  col+=kd*b*mix(vec3(.05,.05,.055),vec3(.3,.32,.35),n.z*.5+.5)*ao;
  vec2 ab=brdf(nv,ro);col+=env(reflect(-e,n),ro)*(F0*ab.x+ab.y)*(.35+.65*s)*mix(1.,ao,.5);
- if(id==11){float r=dot(col,vec3(.3,.5,.2));al=clamp(.1+.5*pow(1.-nv,5.)+r*.6,0.,.85);col/=max(al,.1);}
+ if(id==11){float r=dot(col,vec3(.3,.5,.2)),t=clamp(1.-dot(tv,vec3(.333))*2.2,0.,1.),fr=pow(1.-nv,5.);al=clamp(.1+.5*fr+r*.6,0.,.85);col/=max(al,.1);col=mix(col,tv*1.7,.6*t*(1.-fr));al=max(al,.42*t);}
  o=vec4(pow(aces(col*expo),vec3(1./2.2)),al);}`;
     function compile(gl2, vs, fs) {
       const p = gl2.createProgram();
@@ -1065,18 +1121,18 @@ void main(){
         }
         return this;
       }
-      // Surface de révolution ; prof : [axial, rayon, finition?]. o.axe 'z' (défaut) ou 'x', o.o centre, o.N secteurs,
+      // Surface de révolution ; prof : [axial, rayon, finition?]. o.axe 'z' (défaut), 'x' ou 'y', o.o centre, o.N secteurs,
       // o.a0 angle de départ, o.q : la finition d'un tronçon est celle de son point d'arrivée (sinon de départ).
       tourne(prof, f, o = {}) {
-        const N = o.N || 32, a0 = o.a0 || 0, O = o.o || [0, 0, 0], X = o.axe === "x", sec = o.sec || 2 * Math.PI;
+        const N = o.N || 32, a0 = o.a0 || 0, O = o.o || [0, 0, 0], X = o.axe === "x", Y = o.axe === "y", sec = o.sec || 2 * Math.PI;
         const cs = [], sn = [];
         for (let i = 0; i <= N; i++) {
           const g = a0 + i / N * sec;
           cs.push(Math.cos(g));
           sn.push(Math.sin(g));
         }
-        const P = (t, r, i) => X ? [O[0] + t, O[1] + cs[i] * r, O[2] + sn[i] * r] : [O[0] + cs[i] * r, O[1] + sn[i] * r, O[2] + t];
-        const Nn = (nt, nr, i) => X ? [nt, cs[i] * nr, sn[i] * nr] : [cs[i] * nr, sn[i] * nr, nt];
+        const P = (t, r, i) => X ? [O[0] + t, O[1] + cs[i] * r, O[2] + sn[i] * r] : Y ? [O[0] + sn[i] * r, O[1] + t, O[2] + cs[i] * r] : [O[0] + cs[i] * r, O[1] + sn[i] * r, O[2] + t];
+        const Nn = (nt, nr, i) => X ? [nt, cs[i] * nr, sn[i] * nr] : Y ? [sn[i] * nr, nt, cs[i] * nr] : [cs[i] * nr, sn[i] * nr, nt];
         for (let j = 0; j < prof.length - 1; j++) {
           const p = prof[j], q = prof[j + 1];
           if (p[1] < 1e-4 && q[1] < 1e-4) continue;
@@ -1379,28 +1435,34 @@ void main(){
       }
     }
     function carter(gl2, o) {
-      const [x0, x1] = o.x, [y0, y1] = o.y, [z0, z1] = o.z, [xa, xb, za, zb] = o.ouv, e = 4, VITRE = F([0.62, 0.72, 0.78], M.VERRE), POIGNEE = F([0.15, 0.16, 0.18], M.FONTE);
+      const [x0, x1] = o.x, [y0, y1] = o.y, [z0, z1] = o.z, [xa, xb, za, zb] = o.ouv, e = 4, VITRE = o.vitre || F([0.62, 0.72, 0.78], M.VERRE), POIGNEE = o.poigneeC || F([0.15, 0.16, 0.18], M.FONTE), COTE2 = o.cote || o.tole;
       const P = (a, b, f2, n, c) => ({ o: envoie2(gl2, new Maille().boite(a, b, f2, 2)), n, c });
       const parois = [
         P([x0, y1 - e, z0], [x1, y1, z1], o.tole, [0, 1, 0], [0, y1, 0]),
-        P([x0, y0, z0], [x0 + e, y1, z1], o.tole, [-1, 0, 0], [x0, 0, 0]),
-        P([x1 - e, y0, z0], [x1, y1, z1], o.tole, [1, 0, 0], [x1, 0, 0]),
-        P([x0, y0, z1 - e], [x1, y1, z1], o.tole, [0, 0, 1], [0, 0, z1])
+        P([x0, y0, z0], [x0 + e, y1, z1], COTE2, [-1, 0, 0], [x0, 0, 0]),
+        P([x1 - e, y0, z0], [x1, y1, z1], COTE2, [1, 0, 0], [x1, 0, 0])
       ];
+      if (o.toit !== false) parois.push(P([x0, y0, z1 - e], [x1, y1, z1], o.tole, [0, 0, 1], [0, 0, z1]));
       const f = new Maille();
       f.boite([x0, y0, z0], [x1, y0 + e, za], o.bande, 2).boite([x0, y0, zb], [x1, y0 + e, z1], o.tole, 2).boite([x0, y0, za], [xa, y0 + e, zb], o.tole, 2).boite([xb, y0, za], [x1, y0 + e, zb], o.tole, 2);
       f.boite([x0, y0 - 35, zb], [x1, y0, zb + 30], o.bande, 4).boite([x0, y0 - 35, za - 30], [x1, y0, za], o.bande, 4);
-      parois.push({ o: envoie2(gl2, f), toujours: true });
+      if (o.facade) o.facade(f);
+      parois.push({ o: envoie2(gl2, f), toujours: true, facade: true });
       const w = (xb - xa) / 2 + 20, h = zb - za, portes = [];
       for (const g of [-1, 1]) {
         const c = new Maille(), v = new Maille(), b = 48, yy = [y0 - 30, y0 - 8];
         c.boite([0, yy[0], za], [b, yy[1], zb], o.cadre, 3).boite([w - b, yy[0], za], [w, yy[1], zb], o.cadre, 3).boite([b, yy[0], za], [w - b, yy[1], za + b], o.cadre, 3).boite([b, yy[0], zb - b], [w - b, yy[1], zb], o.cadre, 3);
-        const xp = g < 0 ? w - b - 30 : b + 30;
-        c.boite([xp - 9, yy[0] - 40, za + h * 0.38], [xp + 9, yy[0] - 22, za + h * 0.62], POIGNEE, 4).boite([xp - 7, yy[0] - 24, za + h * 0.38], [xp + 7, yy[0], za + h * 0.41], POIGNEE, 2).boite([xp - 7, yy[0] - 24, za + h * 0.59], [xp + 7, yy[0], za + h * 0.62], POIGNEE, 2);
+        const xp = g < 0 ? w - b - 30 : b + 30, [p0, p1] = o.poignee === "longue" ? [0.2, 0.8] : [0.38, 0.62];
+        c.boite([xp - 9, yy[0] - 40, za + h * p0], [xp + 9, yy[0] - 22, za + h * p1], POIGNEE, 4).boite([xp - 7, yy[0] - 24, za + h * p0], [xp + 7, yy[0], za + h * p0 + 12], POIGNEE, 2).boite([xp - 7, yy[0] - 24, za + h * p1 - 12], [xp + 7, yy[0], za + h * p1], POIGNEE, 2);
+        if (o.grille) {
+          const [nx, ny] = o.grille, lx = (w - 2 * b) / nx, lz = (h - 2 * b) / ny, m = 11;
+          for (let i = 1; i < nx; i++) c.boite([b + i * lx - m, yy[0] + 2, za + b], [b + i * lx + m, yy[1], zb - b], o.cadre, 2);
+          for (let j = 1; j < ny; j++) c.boite([b, yy[0] + 2, za + b + j * lz - m], [w - b, yy[1], za + b + j * lz + m], o.cadre, 2);
+        }
         v.boite([b - 2, yy[0] + 8, za + b - 2], [w - b + 2, yy[0] + 14, zb - b + 2], VITRE);
         portes.push({ cadre: envoie2(gl2, c), verre: envoie2(gl2, v), x: g < 0 ? xa - 20 : xb - w + 20, dx: g * (w - 60) });
       }
-      return { parois, portes, libere() {
+      return { parois, portes, y0, za, zb, xa, xb, libere() {
         for (const q of parois) libere2(gl2, q.o);
         for (const q of portes) {
           libere2(gl2, q.cadre);
@@ -1408,10 +1470,11 @@ void main(){
         }
       } };
     }
-    function carterObjs(c, eye, ouv) {
+    function carterObjs(c, eye, ouv, proche = false) {
       if (!c) return [];
       const r = [];
-      for (const q of c.parois) if (q.toujours || (eye[0] - q.c[0]) * q.n[0] + (eye[1] - q.c[1]) * q.n[1] + (eye[2] - q.c[2]) * q.n[2] < 0) r.push({ o: q.o, ombre: false });
+      const cache = proche && eye[1] < c.y0 && (eye[2] > c.zb || eye[2] < c.za || eye[0] < c.xa || eye[0] > c.xb);
+      for (const q of c.parois) if (q.facade ? !cache : q.toujours || (eye[0] - q.c[0]) * q.n[0] + (eye[1] - q.c[1]) * q.n[1] + (eye[2] - q.c[2]) * q.n[2] < 0) r.push({ o: q.o, ombre: false });
       for (const q of c.portes) {
         const T = [q.x + q.dx * ouv, 0, 0];
         r.push({ o: q.cadre, T, ombre: false }, { o: q.verre, T, ombre: false, tr: true });
@@ -1451,7 +1514,7 @@ void main(){
   };
   var libere = (o) => rendu_default.libere(gl, o);
   var envoie = (m, l) => rendu_default.envoie(gl, m, l);
-  var VERT = Fi([0.17, 0.4, 0.29]);
+  var PEINT = Fi([0.78, 0.78, 0.74]);
   var CREME = Fi([0.85, 0.84, 0.78]);
   var GRIS = Fi([0.36, 0.39, 0.41]);
   var SOMBRE = Fi([0.13, 0.14, 0.15]);
@@ -1491,18 +1554,18 @@ void main(){
     }
     G.table = envoie(t);
     const f = new rendu_default.Maille();
-    f.boite([B[0], B[2], tz - 480], [B[1], B[3], tz - 190], VERT, 10);
+    f.boite([B[0], B[2], tz - 480], [B[1], B[3], tz - 190], PEINT, 10);
     f.boite([B[0] + 20, B[2] + 20, tz - 505], [B[1] - 20, B[3] - 20, tz - 480], SOMBRE, 2);
     for (const x of [-250, 250]) f.boite([x - 18, B[2] + 40, tz - 190], [x + 18, K[2], tz - 168], RECT, 2);
-    f.boite([K[0], K[2], tz - 190], [K[1], K[3], 560], VERT, 12);
-    f.boite([K[0] + 30, K[2] + 40, 560], [K[1] - 30, K[3] - 40, 580], VERT, 6);
+    f.boite([K[0], K[2], tz - 190], [K[1], K[3], 560], PEINT, 12);
+    f.boite([K[0] + 30, K[2] + 40, 560], [K[1] - 30, K[3] - 40, 580], PEINT, 6);
     for (const x of [-235, 235]) f.boite([x - 20, K[2] - 22, tz - 100], [x + 20, K[2], 540], RECT, 2);
     f.tourne([[580, 0], [580, 70], [720, 70], [740, 55], [740, 0]], SOMBRE, { o: [0, 820, 0], N: 28 });
     for (const x of [B[0] + 60, B[1] - 60]) for (const y of [B[2] + 60, B[3] - 60]) f.tourne([[tz - 540, 0], [tz - 540, 45], [tz - 520, 45], [tz - 505, 22], [tz - 505, 0]], NOIR, { o: [x, y, 0], N: 16 });
     f.quad([-3500, -3500, tz - 540], [3500, -3500, tz - 540], [3500, 3500, tz - 540], [-3500, 3500, tz - 540], SOL);
     G.fixe = envoie(f);
     const s = new rendu_default.Maille(), sy = [T.y[0] + 20, T.y[1] - 20];
-    s.boite([COTE.selle[0], sy[0], tz - 168], [COTE.selle[1], sy[1], tz - 95], VERT, 8);
+    s.boite([COTE.selle[0], sy[0], tz - 168], [COTE.selle[1], sy[1], tz - 95], GRIS, 8);
     for (const y of [sy[0] + 90, sy[1] - 90]) s.boite([COTE.selle[0] - 60, y - 16, tz - 95], [COTE.selle[1] + 60, y + 16, tz - 75], RECT, 2);
     G.selle = envoie(s);
     G.cache = envoie(new rendu_default.Maille().boite([-300, 0, 0], [300, 1, 1], TOLE));
@@ -1522,9 +1585,39 @@ void main(){
     }
     G.tete = envoie(h);
     if (G.carter) G.carter.libere();
-    G.carter = rendu_default.carter(gl, { x: [-1300, 1300], y: [-900, 1150], z: [tz - 480, 760], ouv: [-700, 700, tz - 60, 640], tole: Fi([0.8, 0.81, 0.8]), bande: Fi([0.26, 0.28, 0.31]), cadre: Fi([0.3, 0.32, 0.35]) });
+    G.carter = rendu_default.carter(gl, {
+      x: [-1300, 1300],
+      y: [-900, 1150],
+      z: [tz - 480, 760],
+      ouv: [-700, 700, tz - 60, 640],
+      toit: false,
+      tole: Fi([0.87, 0.85, 0.78]),
+      cote: Fi([0.66, 0.68, 0.7]),
+      bande: Fi([0.6, 0.62, 0.65], MT.ACIER),
+      cadre: Fi([0.89, 0.87, 0.8]),
+      vitre: Fi([0.5, 0.4, 0.16], MT.VERRE),
+      poignee: "longue",
+      poigneeC: Fi([0.88, 0.72, 0.36], MT.ACIER),
+      facade: pupitreBras
+    });
     meshMatiere();
     meshOutil();
+  }
+  function pupitreBras(f) {
+    const tz = Z0(), y0 = -900, BOITIER = Fi([0.88, 0.87, 0.82]), BRAS = Fi([0.86, 0.85, 0.8]), ECRAN = Fi([0.03, 0.035, 0.04], MT.VERRE), FACE = Fi([0.13, 0.17, 0.3]), ROUGE = Fi([0.8, 0.12, 0.08], MT.CAOUTCHOUC);
+    f.boite([-1320, y0 - 25, tz - 545], [1320, 1170, tz - 480], Fi([0.55, 0.6, 0.66]), 6);
+    f.boite([-1320, y0 - 12, tz - 480], [-760, y0 + 2, 760], Fi([0.66, 0.68, 0.7]), 4);
+    f.boite([760, y0 - 12, tz - 480], [1320, y0 + 2, 760], Fi([0.66, 0.68, 0.7]), 4);
+    f.boite([1240, -520, 760], [1310, -450, 1010], BRAS, 10).boite([1240, -1010, 940], [1310, -450, 1010], BRAS, 10);
+    f.boite([1240, -1010, 800], [1310, -940, 1010], BRAS, 10);
+    const x0 = 1330, x1 = 1830, yb = -1060, za = 260, zb = 800;
+    f.boite([1250, -1020, 790], [1330, -950, 830], BRAS, 6);
+    f.boite([x0, yb, za], [x1, yb + 140, zb], BOITIER, 16);
+    f.boite([x0 + 40, yb - 4, zb - 240], [x1 - 140, yb + 2, zb - 40], ECRAN, 3);
+    f.boite([x1 - 120, yb - 4, zb - 240], [x1 - 40, yb + 2, zb - 40], Fi([0.1, 0.1, 0.11]), 3);
+    f.boite([x0 + 30, yb - 4, za + 40], [x1 - 30, yb + 2, zb - 270], FACE, 4);
+    f.tourne([[0, 0], [0, 22], [4, 26], [30, 26], [30, 0]], ROUGE, { axe: "y", o: [x0 + 90, yb - 30, za + 150], N: 20 });
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) f.boite([x0 + 180 + i * 46, yb - 6, za + 70 + j * 46], [x0 + 214 + i * 46, yb + 2, za + 104 + j * 46], Fi([0.06, 0.06, 0.07]), 3);
   }
   function meshOutil() {
     if (!G) return;
@@ -1632,8 +1725,8 @@ void main(){
     const b = D.brut, c = vmc_core_default.coin(b), dep = [-R.pos[0], -R.pos[1], 0], tip = [0, 0, R.pos[2] - Lout()], tz = Z0();
     let ctr, r;
     if (cam.m === "machine") {
-      ctr = [0, 100, tz + 560];
-      r = voirCarter ? 1500 : 980;
+      ctr = voirCarter ? [250, 0, tz + 560] : [0, 100, tz + 560];
+      r = voirCarter ? 1850 : 980;
     } else if (cam.m === "outil") {
       ctr = tip;
       r = Math.max(45, (R.tool ? R.tool.d : 20) * 2.2);
@@ -1665,7 +1758,7 @@ void main(){
       voirTraj && G.lig ? { o: G.lig, m: 4, T: dep } : {},
       G.cop.L.length ? { o: G.cop.maille(), T: dep } : {},
       G.jet.actif ? { o: G.jet.maille(), tr: true, ombre: false } : {},
-      ...rendu_default.carterObjs(voirCarter && G.carter, eye, porteA)
+      ...rendu_default.carterObjs(voirCarter && G.carter, eye, porteA, cam.m !== "machine")
     ] });
   }
   {
@@ -3484,6 +3577,25 @@ void main(){
     fixeSale(true);
   }
 
+  // src/commun/relief.js
+  var DEFS = `<svg id="reliefDefs" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+<radialGradient id="rBouton" cx="36%" cy="28%" r="78%"><stop offset="0" stop-color="#6a6d72"/><stop offset=".3" stop-color="#2a2c2f"/><stop offset=".85" stop-color="#0b0b0c"/><stop offset="1" stop-color="#000"/></radialGradient>
+<radialGradient id="rBoutonClair" cx="36%" cy="28%" r="78%"><stop offset="0" stop-color="#5a5d61"/><stop offset=".35" stop-color="#1d1e20"/><stop offset="1" stop-color="#000"/></radialGradient>
+<linearGradient id="lPoignee" x1="0" x2="1"><stop offset="0" stop-color="#121314"/><stop offset=".42" stop-color="#46494e"/><stop offset=".58" stop-color="#2b2d30"/><stop offset="1" stop-color="#040405"/></linearGradient>
+<linearGradient id="lPlaque" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#45484c"/><stop offset=".5" stop-color="#3a3c3f"/><stop offset="1" stop-color="#2f3134"/></linearGradient>
+<linearGradient id="lPlaqueGsk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4b5154"/><stop offset="1" stop-color="#363b3e"/></linearGradient>
+<linearGradient id="lCadre" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2b2d"/><stop offset="1" stop-color="#0c0c0d"/></linearGradient>
+<linearGradient id="lJaune" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd83a"/><stop offset="1" stop-color="#d9a80f"/></linearGradient>
+<radialGradient id="rVis" cx="35%" cy="30%" r="70%"><stop offset="0" stop-color="#e4e6e9"/><stop offset=".55" stop-color="#8f9297"/><stop offset="1" stop-color="#45484d"/></radialGradient>
+<radialGradient id="rRoue" cx="40%" cy="30%" r="80%"><stop offset="0" stop-color="#3a3c40"/><stop offset=".6" stop-color="#151617"/><stop offset="1" stop-color="#050505"/></radialGradient>
+<filter id="fGrain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="7"/><feColorMatrix values="0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 .9 0"/><feComposite in2="SourceGraphic" operator="in"/></filter>
+<filter id="fOmbre" x="-40%" y="-40%" width="180%" height="190%"><feDropShadow dx="0" dy="3.5" stdDeviation="2.4" flood-color="#000" flood-opacity=".7"/></filter>
+</defs></svg>`;
+  document.body.insertAdjacentHTML("afterbegin", DEFS);
+  var grain = (x, y, w, h, rx = 0, op = 0.16) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="#808080" filter="url(#fGrain)" opacity="${op}" style="mix-blend-mode:overlay" pointer-events="none"/>`;
+  var reflet = (x, y, w, h, rx = 0) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="url(#lReflet)" pointer-events="none"/>`;
+  document.getElementById("reliefDefs").querySelector("defs").insertAdjacentHTML("beforeend", '<linearGradient id="lReflet" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".09"/><stop offset=".35" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".14"/></linearGradient>');
+
   // src/vmc/pupitre.js
   var PW = 900;
   var PH = 540;
@@ -3719,7 +3831,7 @@ void main(){
     const T = (x, y, t, c = "t", an = "middle") => `<text x="${x}" y="${y}" class="${c}" text-anchor="${an}">${t}</text>`;
     const onde = (x, y) => `<path class="tr" d="M${x - 9} ${y}l3-6 3 6 3-6 3 6 3-6 3 6"/>`;
     const pill = (x, y, id, html, titre) => `<span class="led" id="${id}" style="${at(x, y, 38, 24)}" title="${titre}"><i></i>${html}</span>`;
-    let g = `<rect width="900" height="540" rx="12" fill="#131415"/><rect x="11" y="10" width="878" height="520" rx="6" fill="#3a3c3f" stroke="#222325" stroke-width="3"/>`;
+    let g = `<rect width="900" height="540" rx="12" fill="url(#lCadre)"/><rect x="11" y="10" width="878" height="520" rx="6" fill="url(#lPlaque)" stroke="#1c1d1f" stroke-width="3"/>${grain(11, 10, 878, 520, 6)}${reflet(11, 10, 878, 520, 6)}<rect x="12.5" y="11.5" width="875" height="517" rx="5" fill="none" stroke="#ffffff14"/>`;
     g += T(124, 42, "POWER", "t t24") + T(74, 64, "I", "t t14") + `<circle cx="163" cy="59" r="5" class="tr"/>` + T(72, 180, "ON", "t t14") + T(163, 180, "OFF", "t t14");
     g += T(312, 38, "MODE", "t t14");
     [61, 80, 101, 125].forEach((y, k) => {
@@ -3733,7 +3845,7 @@ void main(){
     g += `<path class="tr" d="M216 206V194H245 M315 194H348V206 M391 206V196H401 M423 196H433V206 M216 258V247H248 M312 247H348V258 M391 258V250H401 M423 250H433V258"/>` + T(280, 198, "(STATUS)", "t t12") + T(280, 251, "(ALARM)", "t t12") + T(412, 254, "Fn", "t t12") + `<circle cx="408" cy="193" r="4" class="tr"/><circle cx="416" cy="193" r="4" class="tr"/>`;
     g += T(503, 216, "MAG.TOOL") + T(559, 216, "SPD.TOOL") + T(616, 216, "MESSAGE") + T(690, 235, "PROGRAM") + T(690, 246, "PROTECT") + T(730, 218, "OFF") + T(764, 218, "ON") + `<path class="tr" d="M726 198l4-6 3 2-4 6z M760 198l4-6 3 2-4 6 M766 196l2 2"/>`;
     g += `<path class="tr" d="M52 375h26v12H52z M57 381h6 M84 381h-6 M146 375h26v12h-26z M156 381a3 3 0 1 0 6 0a3 3 0 1 0-6 0"/>` + T(66, 506, "CYCLE START", "t t12") + T(160, 506, "CYCLE STOP", "t t12") + T(866, 528, "ZF2-H8", "t t8");
-    g += `<circle cx="109" cy="282" r="68" fill="#f2c419"/><path id="arcUrg" d="M53 282a56 56 0 0 1 112 0" fill="none"/><path id="arcUrg2" d="M57 288a52 52 0 0 0 104 0" fill="none"/>
+    g += `<circle cx="109" cy="282" r="68" fill="url(#lJaune)" filter="url(#fOmbre)"/><circle cx="109" cy="282" r="66.5" fill="none" stroke="#fff3" stroke-width="1.5"/><path id="arcUrg" d="M53 282a56 56 0 0 1 112 0" fill="none"/><path id="arcUrg2" d="M57 288a52 52 0 0 0 104 0" fill="none"/>
     <text style="font:700 13px Arial,sans-serif;fill:#3a2a00;letter-spacing:2px"><textPath href="#arcUrg" startOffset="50%" text-anchor="middle">EMERGENCY</textPath></text><text style="font:700 13px Arial,sans-serif;fill:#3a2a00;letter-spacing:3px"><textPath href="#arcUrg2" startOffset="50%" text-anchor="middle">STOP</textPath></text>`;
     let h = `<svg viewBox="0 0 900 540" aria-hidden="false">${g}</svg>`;
     h += `<button class="cap" id="on" style="${at(64, 114, 70, 82)}" aria-label="Mise sous tension (POWER ON)"><i></i></button><button class="cap" id="off" style="${at(153, 114, 70, 82)}" aria-label="Mise hors tension (POWER OFF)"><i></i></button>`;
@@ -3761,7 +3873,7 @@ void main(){
     });
     $("pan").innerHTML = h;
     const m = `<svg class="fond" viewBox="0 0 230 470" width="230" height="470"><path d="M70 62V22a16 16 0 0 1 16-16h58a16 16 0 0 1 16 16v40" fill="none" stroke="#151515" stroke-width="13"/>
-    <path d="M6 70a14 14 0 0 1 14-14h190a14 14 0 0 1 14 14v200l-14 14v150a30 30 0 0 1-30 30H50a30 30 0 0 1-30-30V284L6 270z" fill="#141414"/>
+    <path d="M6 70a14 14 0 0 1 14-14h190a14 14 0 0 1 14 14v200l-14 14v150a30 30 0 0 1-30 30H50a30 30 0 0 1-30-30V284L6 270z" fill="url(#lCadre)" stroke="#2c2d30" stroke-width="1.5"/><path d="M9 70a11 11 0 0 1 11-11h190a11 11 0 0 1 11 11" fill="none" stroke="#ffffff22" stroke-width="2"/>
     <path d="M16 74a8 8 0 0 1 8-8h182a8 8 0 0 1 8 8v178l-12 14q-87-38-174 0L16 252z" fill="#ebe8df"/><circle cx="119" cy="86" r="5" fill="#2a2a2a"/>
     ${knobSvg("kAxe", K_AXE)}${knobSvg("kMul", K_MUL)}<text x="115" y="204" text-anchor="middle" style="font:700 14px Arial,sans-serif;fill:#141414">MANUAL PULSE</text><text x="115" y="222" text-anchor="middle" style="font:700 14px Arial,sans-serif;fill:#141414">GENERATOR</text>
     <path d="M115 270l-5-8h10z" fill="#2a2a2a"/></svg><svg id="roue" viewBox="-100 -100 200 200" role="slider" aria-label="Manivelle : sens horaire = +" tabindex="0"></svg><button id="hMoins" aria-label="Manivelle, un cran en moins">−</button><button id="hPlus" aria-label="Manivelle, un cran en plus">+</button>`;
@@ -3991,7 +4103,7 @@ void main(){
   $("on").dataset.keep = 1;
   {
     const s = $("roue"), P = (a, r) => [Math.sin(a * Math.PI / 180) * r, -Math.cos(a * Math.PI / 180) * r];
-    s.innerHTML = `<circle r="98" fill="#121212"/><g id="rG"><circle r="88" fill="#0b0b0b" stroke="#2a2a2a"/>${[...Array(100)].map((_, i) => {
+    s.innerHTML = `<circle r="98" fill="url(#rRoue)" filter="url(#fOmbre)"/><g id="rG"><circle r="88" fill="#0b0b0b" stroke="#2a2a2a"/>${[...Array(100)].map((_, i) => {
       const a = i * 3.6, [x1, y1] = P(a, i % 5 ? 82 : 78), [x2, y2] = P(a, 87);
       return `<line x1="${f1(x1)}" y1="${f1(y1)}" x2="${f1(x2)}" y2="${f1(y2)}" stroke="#e8e4d8" stroke-width="${i % 5 ? 0.8 : 1.4}"/>`;
     }).join("")}
@@ -3999,7 +4111,7 @@ void main(){
       const n = k * 10, a = (10 - n) * 3.6, [x, y] = P(a, 69);
       return `<text x="${f1(x)}" y="${f1(y)}" transform="rotate(${f1(a)} ${f1(x)} ${f1(y)})" text-anchor="middle" dominant-baseline="middle" style="font:700 11px Arial,sans-serif;fill:#e8e4d8">${n}</text>`;
     }).join("")}
-    <circle r="58" fill="#161616" stroke="#2c2c2c" stroke-width="3"/><circle r="40" fill="#0e0e0e"/><circle cx="-20" cy="52" r="11" fill="#202020" stroke="#444"/><circle cx="-20" cy="52" r="4" fill="#777"/></g>`;
+    <circle r="58" fill="url(#rBouton)" stroke="#2c2c2c" stroke-width="3"/><circle r="40" fill="url(#rRoue)"/><circle cx="-20" cy="52" r="11" fill="url(#rBouton)" stroke="#555" filter="url(#fOmbre)"/><circle cx="-20" cy="52" r="4" fill="url(#rVis)"/></g><circle r="97" fill="none" stroke="#ffffff10" stroke-width="2"/>`;
     let ang = null, acc = 0, tot = 0;
     const angle = (e) => {
       const r = s.getBoundingClientRect();

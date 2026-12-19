@@ -10,6 +10,7 @@ import { manuel } from './manuel.js';
 import { depart, indexe } from './cycle.js';
 import { affiche, tout } from './ecran.js';
 import { softG } from './clavier.js';
+import { grain, reflet, vis } from '../commun/relief.js';
 
 /* ---------- Pupitre ---------- */
 /* ---------- Pupitre opérateur du 980TDc ----------
@@ -37,9 +38,10 @@ const DROITE = [[['cool', 'COOLING', 'cool', 'arrosage'], ['cw', 'S. CW', 'broch
 const AXES = [[['↖', '@Y', -1, 0, -45], ['−X', '@X', 0, -1, 0], ['↗', '@4th', -1, 0, 45], ['↻', '@C', -1, 0, 'c']], [['−Z', '@Z', 2, -1, -90], ['RAPID', '', 'R'], ['+Z', '', 2, 1, 90], ['C/S', '', -1, 0, 'cs']], [['↙', '', -1, 0, -135], ['+X', '', 0, 1, 180], ['↘', '', -1, 0, 135], ['↺', '', -1, 0, 'cc']]];
 {
   const X10 = [48, 105, 163, 221, 279, 338, 396, 455, 514, 573];
-const FOND = `<svg viewBox="0 0 1200 455"><rect width="1200" height="455" fill="#e3e3df"/><rect x="2" y="0" width="1196" height="200" rx="6" fill="#3f4547"/><rect x="12" y="8" width="606" height="184" rx="4" fill="#c8cbc8"/>
-    <rect x="626" y="8" width="230" height="184" rx="4" fill="#c8cbc8"/><rect x="866" y="8" width="326" height="184" rx="4" fill="#c8cbc8"/><rect x="0" y="222" width="1200" height="233" rx="6" fill="#3b4043"/><rect x="18" y="236" width="1150" height="205" rx="4" fill="#33383b"/>
-    ${[[14, 232], [1186, 232], [14, 445], [1186, 445]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4" fill="#c9ccce"/>`).join('')}</svg>`;
+const FOND = `<svg viewBox="0 0 1200 455"><rect width="1200" height="455" fill="#e3e3df"/><rect x="2" y="0" width="1196" height="200" rx="6" fill="url(#lPlaqueGsk)"/>${grain(2, 0, 1196, 200, 6, .2)}${reflet(2, 0, 1196, 200, 6)}<rect x="12" y="8" width="606" height="184" rx="4" fill="#c8cbc8"/>
+    <rect x="626" y="8" width="230" height="184" rx="4" fill="#c8cbc8"/><rect x="866" y="8" width="326" height="184" rx="4" fill="#c8cbc8"/><rect x="0" y="222" width="1200" height="233" rx="6" fill="url(#lPlaqueGsk)"/><rect x="18" y="236" width="1150" height="205" rx="4" fill="#30353a"/>${grain(0, 222, 1200, 233, 6, .2)}${reflet(0, 222, 1200, 233, 6)}
+    <rect x="18" y="236" width="1150" height="205" rx="4" fill="none" stroke="#00000055" stroke-width="2"/><rect x="19" y="237" width="1148" height="203" rx="4" fill="none" stroke="#ffffff10"/>
+    ${[[14, 232], [1186, 232], [14, 445], [1186, 445], [600, 6], [14, 8], [1186, 8]].map(([x, y]) => vis(x, y, 4)).join('')}</svg>`;
   let hA = '', hB = '', hC = '';
   hA += `<div id="softP">${['◀', 'F1', 'F2', 'F3', 'F4', 'F5', '▶'].map((t, i) => `<button class="kg sk" data-sk="${i}" style="${at([67, 143, 222, 302, 382, 462, 538][i], 30, 56, 36)}" aria-label="${i === 0 ? 'Touche logicielle gauche' : i === 6 ? 'Touche logicielle droite' : 'Touche logicielle ' + t}">${t}</button>`).join('')}</div>`;
   hA += `<span class="seg7" style="${at(X10[0], 90, 52, 50)}"><small>GEAR/TOOL NO.</small><b id="sTool"></b></span>`;
@@ -61,7 +63,7 @@ const FOND = `<svg viewBox="0 0 1200 455"><rect width="1200" height="455" fill="
   $('pan').innerHTML = bande(GR[0], hA) + bande(GR[1], hB) + bande(GR[2], hC);
 
   // Manivelle séparée (boîtier noir accroché au pupitre sur la vue d'ensemble ; non photographiée de près)
-  $('mpg').innerHTML = `<svg class="fond" viewBox="0 0 220 300" width="220" height="300"><rect x="6" y="6" width="208" height="288" rx="22" fill="#151515"/><rect x="16" y="16" width="188" height="44" rx="8" fill="#2a2a2a"/>
+  $('mpg').innerHTML = `<svg class="fond" viewBox="0 0 220 300" width="220" height="300"><rect x="6" y="6" width="208" height="288" rx="22" fill="url(#lCadre)" stroke="#2c2d30" stroke-width="1.5"/><rect x="16" y="16" width="188" height="44" rx="8" fill="#2a2a2a"/>
     <text x="110" y="44" text-anchor="middle" style="font:700 13px Arial,sans-serif;fill:#e8e8e8">MPG</text></svg><svg id="roue" viewBox="-100 -100 200 200" role="slider" aria-label="Manivelle : sens horaire = +" tabindex="0"></svg>
     <button id="hMoins" aria-label="Manivelle, un cran en moins">−</button><button id="hPlus" aria-label="Manivelle, un cran en plus">+</button>`;
 }
@@ -119,9 +121,9 @@ $('urg').onclick = () => { R.urg = !R.urg; if (R.urg) { R.ev = null; R.etat = 'r
 $('urg').dataset.keep = 1; $('on').dataset.keep = 1;
 // Manivelle : 100 crans par tour, graduée de 0 à 90
 { const s = $('roue'), P = (a, r) => [Math.sin(a * Math.PI / 180) * r, -Math.cos(a * Math.PI / 180) * r];
-  s.innerHTML = `<circle r="98" fill="#121212"/><g id="rG"><circle r="88" fill="#0b0b0b" stroke="#2a2a2a"/>${[...Array(100)].map((_, i) => { const a = i * 3.6, [x1, y1] = P(a, i % 5 ? 82 : 78), [x2, y2] = P(a, 87); return `<line x1="${F1(x1)}" y1="${F1(y1)}" x2="${F1(x2)}" y2="${F1(y2)}" stroke="#e8e4d8" stroke-width="${i % 5 ? .8 : 1.4}"/>`; }).join('')}
+  s.innerHTML = `<circle r="98" fill="url(#rRoue)" filter="url(#fOmbre)"/><g id="rG"><circle r="88" fill="#0b0b0b" stroke="#2a2a2a"/>${[...Array(100)].map((_, i) => { const a = i * 3.6, [x1, y1] = P(a, i % 5 ? 82 : 78), [x2, y2] = P(a, 87); return `<line x1="${F1(x1)}" y1="${F1(y1)}" x2="${F1(x2)}" y2="${F1(y2)}" stroke="#e8e4d8" stroke-width="${i % 5 ? .8 : 1.4}"/>`; }).join('')}
     ${[...Array(10)].map((_, k) => { const n = k * 10, a = (10 - n) * 3.6, [x, y] = P(a, 69); return `<text x="${F1(x)}" y="${F1(y)}" transform="rotate(${F1(a)} ${F1(x)} ${F1(y)})" text-anchor="middle" dominant-baseline="middle" style="font:700 11px Arial,sans-serif;fill:#e8e4d8">${n}</text>`; }).join('')}
-    <circle r="58" fill="#161616" stroke="#2c2c2c" stroke-width="3"/><circle r="40" fill="#0e0e0e"/><circle cx="-20" cy="52" r="11" fill="#202020" stroke="#444"/><circle cx="-20" cy="52" r="4" fill="#777"/></g>`;
+    <circle r="58" fill="url(#rBouton)" stroke="#2c2c2c" stroke-width="3"/><circle r="40" fill="url(#rRoue)"/><circle cx="-20" cy="52" r="11" fill="url(#rBouton)" stroke="#555" filter="url(#fOmbre)"/><circle cx="-20" cy="52" r="4" fill="url(#rVis)"/></g><circle r="97" fill="none" stroke="#ffffff10" stroke-width="2"/>`;
   let ang = null, acc = 0, tot = 0; const angle = e => { const r = s.getBoundingClientRect(); return Math.atan2(e.clientX - r.left - r.width / 2, -(e.clientY - r.top - r.height / 2)); };
   const cran = n => { if (!n || !R.on) return; if (R.mode !== 'MPG') return msg('Manivelle : mode MPG.'); tot += n; $('rG').setAttribute('transform', `rotate(${tot * 3.6})`); SON.cran(); manuel(R.hAxe, n * R.hMul, false); };
   s.addEventListener('pointerdown', e => { try { s.setPointerCapture(e.pointerId); } catch {} ang = angle(e); acc = 0; });

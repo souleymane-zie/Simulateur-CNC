@@ -17,7 +17,8 @@ function prepGL() {
 const buf = (loc, n, data, dyn) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, dyn ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, n, gl.FLOAT, false, 0, 0); return b; };
 const libere = o => RENDU.libere(gl, o), envoie = (m, l) => RENDU.envoie(gl, m, l);
 // Finitions : peinture de la machine (vert d'après la photo), crème de la tête, acier rectifié, fonte brunie…
-const VERT = Fi([.17, .4, .29]), CREME = Fi([.85, .84, .78]), GRIS = Fi([.36, .39, .41]), SOMBRE = Fi([.13, .14, .15]),
+// Couleurs relevées sur la photo de la machine (docs/photos/vmc-850-vue-ensemble.jpg) : fonderie crème, flancs gris, portes crème à vitres ambrées
+const PEINT = Fi([.78, .78, .74]), CREME = Fi([.85, .84, .78]), GRIS = Fi([.36, .39, .41]), SOMBRE = Fi([.13, .14, .15]),
   RECT = Fi([.62, .64, .66], MT.ACIER), TOLE = Fi([.58, .6, .62], MT.ACIER), BRUNI = Fi([.16, .17, .19], MT.FONTE),
   NOIR = Fi([.07, .07, .08], MT.CAOUTCHOUC), SOL = Fi([.33, .36, .36], MT.SOL), ORANGE = Fi([.85, .42, .1], MT.CAOUTCHOUC);
 const Z0 = () => C.table.z;                 // dessus de table
@@ -42,10 +43,10 @@ function scene() {
   G.table = envoie(t);
   // Socle, glissières Y, colonne, glissières Z, sol
   const f = new RENDU.Maille();
-  f.boite([B[0], B[2], tz - 480], [B[1], B[3], tz - 190], VERT, 10);
+  f.boite([B[0], B[2], tz - 480], [B[1], B[3], tz - 190], PEINT, 10);
   f.boite([B[0] + 20, B[2] + 20, tz - 505], [B[1] - 20, B[3] - 20, tz - 480], SOMBRE, 2);
   for (const x of [-250, 250]) f.boite([x - 18, B[2] + 40, tz - 190], [x + 18, K[2], tz - 168], RECT, 2);
-  f.boite([K[0], K[2], tz - 190], [K[1], K[3], 560], VERT, 12); f.boite([K[0] + 30, K[2] + 40, 560], [K[1] - 30, K[3] - 40, 580], VERT, 6);
+  f.boite([K[0], K[2], tz - 190], [K[1], K[3], 560], PEINT, 12); f.boite([K[0] + 30, K[2] + 40, 560], [K[1] - 30, K[3] - 40, 580], PEINT, 6);
   for (const x of [-235, 235]) f.boite([x - 20, K[2] - 22, tz - 100], [x + 20, K[2], 540], RECT, 2);
   f.tourne([[580, 0], [580, 70], [720, 70], [740, 55], [740, 0]], SOMBRE, { o: [0, 820, 0], N: 28 }); // moteur Z
   for (const x of [B[0] + 60, B[1] - 60]) for (const y of [B[2] + 60, B[3] - 60]) f.tourne([[tz - 540, 0], [tz - 540, 45], [tz - 520, 45], [tz - 505, 22], [tz - 505, 0]], NOIR, { o: [x, y, 0], N: 16 });
@@ -53,7 +54,7 @@ function scene() {
   G.fixe = envoie(f);
   // Selle (axe Y) avec ses glissières X
   const s = new RENDU.Maille(), sy = [T.y[0] + 20, T.y[1] - 20];
-  s.boite([COTE.selle[0], sy[0], tz - 168], [COTE.selle[1], sy[1], tz - 95], VERT, 8);
+  s.boite([COTE.selle[0], sy[0], tz - 168], [COTE.selle[1], sy[1], tz - 95], GRIS, 8);
   for (const y of [sy[0] + 90, sy[1] - 90]) s.boite([COTE.selle[0] - 60, y - 16, tz - 95], [COTE.selle[1] + 60, y + 16, tz - 75], RECT, 2);
   G.selle = envoie(s);
   // Capot télescopique : boîte unité étirée en Y par Sc
@@ -69,8 +70,27 @@ function scene() {
   for (const x of [-38, 38]) h.boite([x - 7, -8, -6], [x + 7, 8, 0.5], RECT, 1);
   for (const sx of [-1, 1]) { for (let i = 0; i < 18; i++) { const u = i / 17, q = [sx * (105 - 45 * u), -95 + 30 * u, 80 - 110 * u * u - 15 * u]; h.tourne([[0, 0], [0, 6.5], [7, 6.5], [9, 4], [9, 0]], ORANGE, { o: q, N: 10 }); } }
   G.tete = envoie(h);
-  if (G.carter) G.carter.libere(); G.carter = RENDU.carter(gl, { x: [-1300, 1300], y: [-900, 1150], z: [tz - 480, 760], ouv: [-700, 700, tz - 60, 640], tole: Fi([.8, .81, .8]), bande: Fi([.26, .28, .31]), cadre: Fi([.3, .32, .35]) });
+  if (G.carter) G.carter.libere(); G.carter = RENDU.carter(gl, { x: [-1300, 1300], y: [-900, 1150], z: [tz - 480, 760], ouv: [-700, 700, tz - 60, 640], toit: false,
+    tole: Fi([.87, .85, .78]), cote: Fi([.66, .68, .7]), bande: Fi([.6, .62, .65], MT.ACIER), cadre: Fi([.89, .87, .8]),
+    vitre: Fi([.5, .4, .16], MT.VERRE), poignee: 'longue', poigneeC: Fi([.88, .72, .36], MT.ACIER), facade: pupitreBras });
   meshMatiere(); meshOutil();
+}
+// Socle gris-bleu, montant gris à gauche et pupitre sur bras à droite (photo de la machine), ajoutés à la façade du carénage
+function pupitreBras(f) {
+  const tz = Z0(), y0 = -900, BOITIER = Fi([.88, .87, .82]), BRAS = Fi([.86, .85, .8]), ECRAN = Fi([.03, .035, .04], MT.VERRE), FACE = Fi([.13, .17, .3]), ROUGE = Fi([.8, .12, .08], MT.CAOUTCHOUC);
+  f.boite([-1320, y0 - 25, tz - 545], [1320, 1170, tz - 480], Fi([.55, .6, .66]), 6);           // socle
+  f.boite([-1320, y0 - 12, tz - 480], [-760, y0 + 2, 760], Fi([.66, .68, .7]), 4);             // montant gauche
+  f.boite([760, y0 - 12, tz - 480], [1320, y0 + 2, 760], Fi([.66, .68, .7]), 4);               // montant droit
+  f.boite([1240, -520, 760], [1310, -450, 1010], BRAS, 10).boite([1240, -1010, 940], [1310, -450, 1010], BRAS, 10);   // bras
+  f.boite([1240, -1010, 800], [1310, -940, 1010], BRAS, 10);
+  const x0 = 1330, x1 = 1830, yb = -1060, za = 260, zb = 800;                                    // boîtier du pupitre
+  f.boite([1250, -1020, 790], [1330, -950, 830], BRAS, 6);
+  f.boite([x0, yb, za], [x1, yb + 140, zb], BOITIER, 16);
+  f.boite([x0 + 40, yb - 4, zb - 240], [x1 - 140, yb + 2, zb - 40], ECRAN, 3);                // écran
+  f.boite([x1 - 120, yb - 4, zb - 240], [x1 - 40, yb + 2, zb - 40], Fi([.1, .1, .11]), 3);    // clavier MDI
+  f.boite([x0 + 30, yb - 4, za + 40], [x1 - 30, yb + 2, zb - 270], FACE, 4);                   // pupitre opérateur
+  f.tourne([[0, 0], [0, 22], [4, 26], [30, 26], [30, 0]], ROUGE, { axe: 'y', o: [x0 + 90, yb - 30, za + 150], N: 20 });   // arrêt d'urgence
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) f.boite([x0 + 180 + i * 46, yb - 6, za + 70 + j * 46], [x0 + 214 + i * 46, yb + 2, za + 104 + j * 46], Fi([.06, .06, .07]), 3);
 }
 // Outil et porte-outil BT40 ; profil depuis la pointe (0) jusqu'au nez de broche (L)
 function meshOutil() {
@@ -100,7 +120,7 @@ function meshTraj() { if (!G) return; libere(G.lig); G.lig = null; const t = new
 function dessine() {
   if (!G) return; const dpr = Math.min(devicePixelRatio || 1, 2), W = Math.round(cv.clientWidth * dpr), H = Math.round(cv.clientHeight * dpr); if (!W || !H) return; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
   const b = D.brut, c = VMC.coin(b), dep = [-R.pos[0], -R.pos[1], 0], tip = [0, 0, R.pos[2] - Lout()], tz = Z0();
-  let ctr, r; if (cam.m === 'machine') { ctr = [0, 100, tz + 560]; r = voirCarter ? 1500 : 980; } else if (cam.m === 'outil') { ctr = tip; r = Math.max(45, (R.tool ? R.tool.d : 20) * 2.2); } else { ctr = [c[0] + b.x / 2 + dep[0], c[1] + b.y / 2 + dep[1], c[2] - b.z / 2 + 10]; r = Math.hypot(b.x, b.y) * .62 + 30; }
+  let ctr, r; if (cam.m === 'machine') { ctr = voirCarter ? [250, 0, tz + 560] : [0, 100, tz + 560]; r = voirCarter ? 1850 : 980; } /* avec le carénage : machine et pupitre sur son bras */ else if (cam.m === 'outil') { ctr = tip; r = Math.max(45, (R.tool ? R.tool.d : 20) * 2.2); } else { ctr = [c[0] + b.x / 2 + dep[0], c[1] + b.y / 2 + dep[1], c[2] - b.z / 2 + 10]; r = Math.hypot(b.x, b.y) * .62 + 30; }
   const { V, eye } = RENDU.camera(cam, ctr, r, W, H); majMatiere();
   // Capots télescopiques devant et derrière la selle : trois tôles qui coulissent l'une dans l'autre
   const sy = [C.table.y[0] + 20 + dep[1], C.table.y[1] - 20 + dep[1]], caches = [];
@@ -110,7 +130,7 @@ function dessine() {
   RENDU.image(G.ctx, { W, H, V, eye, ctr, r, ld: [-.5, -.75, 1.1], fond: -b.z, axe: 0, sol: [0, 150, 2600], expo: 1.05, objs: [
     { o: G.fixe }, ...caches, { o: G.selle, T: [0, dep[1], 0] }, { o: G.table, T: dep }, { o: G.mat, m: 2, T: [c[0] + dep[0], c[1] + dep[1], c[2]] },
     { o: G.tete, T: [0, 0, R.pos[2]] }, { o: G.outil, T: tip, rz: rotB, P: vit ? .5 : 1 }, voirTraj && G.lig ? { o: G.lig, m: 4, T: dep } : {},
-    G.cop.L.length ? { o: G.cop.maille(), T: dep } : {}, G.jet.actif ? { o: G.jet.maille(), tr: true, ombre: false } : {}, ...RENDU.carterObjs(voirCarter && G.carter, eye, porteA)] });
+    G.cop.L.length ? { o: G.cop.maille(), T: dep } : {}, G.jet.actif ? { o: G.jet.maille(), tr: true, ombre: false } : {}, ...RENDU.carterObjs(voirCarter && G.carter, eye, porteA, cam.m !== 'machine')] });
 }
 { const pts = new Map(); let ec = 0; cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); ec = 0; });
   cv.addEventListener('pointermove', e => { const q = pts.get(e.pointerId); if (!q) return; if (pts.size === 1) { cam.y -= (e.clientX - q[0]) * .008; cam.p = Math.max(-.1, Math.min(1.57, cam.p + (e.clientY - q[1]) * .008)); } pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 2) { const [a, b] = [...pts.values()], n = Math.hypot(a[0] - b[0], a[1] - b[1]); if (ec) cam.d = Math.max(.15, Math.min(4, cam.d * ec / n)); ec = n; } sale = true; });

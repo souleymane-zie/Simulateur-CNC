@@ -60,6 +60,9 @@ Site public : Vercel, relié au dépôt, déploie `main` (branche par défaut du
 | `src/entrees/` | Un fichier par page : importe ses modules dans l'ordre d'origine du script |
 | `src/types.d.ts` | Déclarations pour la vérification : `ICONES_CARVERA`, sélections du DOM typées en boutons et champs, `window.__vmc`… |
 | `tsconfig.json` | Vérification des types du JavaScript de `src/` (`npm run verifie`, TypeScript, sans compilation) |
+| `src/commun/relief.js` | Pupitres VMC et tour : dégradés et filtres SVG communs (boutons bombés, plaques, vis, grain, reflets) |
+| `src/pwa/` | Site installable et hors ligne : `sw.js` (service worker), `manifest.webmanifest`, `icone.js` (icône dessinée sous Node par `build.js`, sans logo) |
+| `tests/navigateur/fumee.cjs` | `npm run test:navigateur` : chaque page à 390 et 1280 px sans erreur, vues 3D, usinage complet jusqu'à la fin |
 | `tests/navigateur/compare.cjs` | Compare le comportement de deux assemblages dans Chromium : actions aléatoires sur tous les boutons, puis usinage complet |
 | `src/carvera-icones/` | Icônes PNG du logiciel CarveraController (GPL v3), sans les logos |
 | `tests/moteur.test.js` | Exemples, cotes, alarmes, cycles |
@@ -78,7 +81,9 @@ Site public : Vercel, relié au dépôt, déploie `main` (branche par défaut du
   - Un import ne peut pas être réaffecté : une variable modifiée depuis un autre module (`D`, `piece`, `G`, `sale`, `traj`…) l'est par sa fonction `fixeNom(valeur)`, déclarée dans le module d'origine (`fixeSale(true)` pour `sale = true`).
   - Ordre de chargement : esbuild suit l'ordre des modules ES, qui n'est pas celui de l'entrée quand un module en importe un plus loin. Vérifié au découpage : aucun module n'utilise au chargement un module chargé après lui. Garder cette règle (code exécuté au chargement : seulement ce qui vient des modules précédents).
   - Contrôle : `node tests/navigateur/compare.cjs <ancien dist> dist` a donné un comportement identique (375 états relevés au fil de 9 000 actions aléatoires, usinage complet des trois machines) et des captures identiques au pixel. À relancer après toute réorganisation sans changement voulu.
-- Suites possibles : mettre en commun ce que le VMC et le tour ont en double (`donnees`, `alarmes`, `boucle`, une partie de `vue3d`) ; durcir la vérification (`strictNullChecks`, environ 100 erreurs le 19/12/2026).
+- Tests : `node --test` (chaque fichier de `tests/*.test.js` est un essai ; `process.exitCode = 1` le fait échouer). Les essais dans Chromium (`test:navigateur`, `compare`) ne tournent pas sur Vercel (pas de navigateur).
+- Hors ligne (19/12/2026) : `build.js` ajoute dans chaque `<head>` le manifeste, les icônes et l'inscription du service worker (seulement en http(s), échec silencieux dans claude.ai ou en fichier local), et écrit `dist/sw.js` avec une version de cache tirée de l'empreinte des pages. Pages : réseau d'abord, cache sinon ; polices : cache d'abord. Vérifié dans Chromium hors ligne sur `/`, `/vmc`, `/tour`, `/carvera`.
+- Suites possibles : calcul du cycle dans un Web Worker (pas fait : tout le cycle est synchrone avec l'affichage) ; mettre en commun ce que le VMC et le tour ont en double (`donnees`, `alarmes`, `boucle`, une partie de `vue3d`) ; durcir la vérification (`strictNullChecks`, environ 100 erreurs le 19/12/2026).
 
 ## Fonctionnement
 
@@ -175,6 +180,13 @@ Demande : « Ajoute la machine Makera CNC de bureau Carvera avec l'option 4 axes
 - Carénage (`RENDU.carter`, `carterObjs`) : tôles en vue en coupe (une paroi vue de l'extérieur est masquée), façade avec deux portes coulissantes vitrées (matière 11, verre). Les tôles ne portent pas d'ombre. Boutons « Porte » (`R.porte`, animation `porteA`) et « Carter » (`voirCarter`) sous la vue ; la vue Machine recule quand le carénage est affiché.
 - Sécurité de porte (supposée, comme sur la plupart des machines récentes) : CYCLE START refusé porte ouverte ; ouvrir pendant le cycle fait un arrêt d'avance. Non vérifié dans les manuels ni sur les machines de l'utilisateur.
 - `__vmc.cam` / `__tour.cam` et `vue()` servent aux captures d'essai.
+- Retouche réaliste (19/12/2026, demande « le plus réaliste possible ») d'après `docs/photos/` :
+  - Couleurs : VMC gris clair et crème, vitres ambrées, poignée longue ; tour carénage blanc, porte bleu nuit à grille, poupée orange, coffret de commande blanc.
+  - `carter()` : options `cote`, `toit`, `vitre`, `poignee`, `poigneeC`, `grille: [nx, ny]` et `facade(maille)` (pupitre suspendu du VMC, `pupitreBras` ; façade du tour, `facadeTour`). `carterObjs(c, œil, ouv, proche)` masque la façade dans les vues rapprochées quand elle cacherait la pièce.
+  - `tourne(..., { axe: 'y' })` ; verre teinté (matière 11 : la couleur donne la teinte, plus opaque si sombre).
+  - Pupitres SVG : dégradés, ombres, grain et reflets de `src/commun/relief.js` ; touches CSS bombées, écran vitré, voyants en relief. Disposition inchangée.
+  - Bureau (≥ 1000 px) : la vue 3D s'étire à la hauteur du bloc commande.
+  - La géométrie 3D reste approximative (machines courantes, pas relevées).
 
 ## Ajouter un code G
 

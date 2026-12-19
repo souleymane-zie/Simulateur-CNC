@@ -9,6 +9,7 @@ import { EMG, msg, pret, refus, reset } from './alarmes.js';
 import { manuel } from './manuel.js';
 import { depart } from './cycle.js';
 import { affiche, tout } from './ecran.js';
+import { grain, reflet } from '../commun/relief.js';
 
 /* ---------- Pupitre opérateur ZF2-H8 ----------
    Dessin de 900 × 540 relevé sur la photo docs/photos/vmc-850-pupitre-zf2-h8.jpg (positions, inscriptions, couleurs).
@@ -79,7 +80,8 @@ const K_MUL = { id: 'kMul', aria: 'Multiplicateur de la manivelle', cx: 162, cy:
   const T = (x, y, t, c = 't', an = 'middle') => `<text x="${x}" y="${y}" class="${c}" text-anchor="${an}">${t}</text>`;
   const onde = (x, y) => `<path class="tr" d="M${x - 9} ${y}l3-6 3 6 3-6 3 6 3-6 3 6"/>`;
   const pill = (x, y, id, html, titre) => `<span class="led" id="${id}" style="${at(x, y, 38, 24)}" title="${titre}"><i></i>${html}</span>`;
-  let g = `<rect width="900" height="540" rx="12" fill="#131415"/><rect x="11" y="10" width="878" height="520" rx="6" fill="#3a3c3f" stroke="#222325" stroke-width="3"/>`;
+  // Cadre noir et plaque en tôle peinte (peinture poudre : grain fin, reflet de l'éclairage en haut)
+  let g = `<rect width="900" height="540" rx="12" fill="url(#lCadre)"/><rect x="11" y="10" width="878" height="520" rx="6" fill="url(#lPlaque)" stroke="#1c1d1f" stroke-width="3"/>${grain(11, 10, 878, 520, 6)}${reflet(11, 10, 878, 520, 6)}<rect x="12.5" y="11.5" width="875" height="517" rx="5" fill="none" stroke="#ffffff14"/>`;
   g += T(124, 42, 'POWER', 't t24') + T(74, 64, 'I', 't t14') + `<circle cx="163" cy="59" r="5" class="tr"/>` + T(72, 180, 'ON', 't t14') + T(163, 180, 'OFF', 't t14');
   // Sélecteur de mode et ses pictogrammes
   g += T(312, 38, 'MODE', 't t14');
@@ -97,7 +99,7 @@ const K_MUL = { id: 'kMul', aria: 'Multiplicateur de la manivelle', cx: 162, cy:
     + `<path class="tr" d="M726 198l4-6 3 2-4 6z M760 198l4-6 3 2-4 6 M766 196l2 2"/>`;
   g += `<path class="tr" d="M52 375h26v12H52z M57 381h6 M84 381h-6 M146 375h26v12h-26z M156 381a3 3 0 1 0 6 0a3 3 0 1 0-6 0"/>` + T(66, 506, 'CYCLE START', 't t12') + T(160, 506, 'CYCLE STOP', 't t12') + T(866, 528, 'ZF2-H8', 't t8');
   // Arrêt d'urgence : disque jaune et texte circulaire
-  g += `<circle cx="109" cy="282" r="68" fill="#f2c419"/><path id="arcUrg" d="M53 282a56 56 0 0 1 112 0" fill="none"/><path id="arcUrg2" d="M57 288a52 52 0 0 0 104 0" fill="none"/>
+  g += `<circle cx="109" cy="282" r="68" fill="url(#lJaune)" filter="url(#fOmbre)"/><circle cx="109" cy="282" r="66.5" fill="none" stroke="#fff3" stroke-width="1.5"/><path id="arcUrg" d="M53 282a56 56 0 0 1 112 0" fill="none"/><path id="arcUrg2" d="M57 288a52 52 0 0 0 104 0" fill="none"/>
     <text style="font:700 13px Arial,sans-serif;fill:#3a2a00;letter-spacing:2px"><textPath href="#arcUrg" startOffset="50%" text-anchor="middle">EMERGENCY</textPath></text><text style="font:700 13px Arial,sans-serif;fill:#3a2a00;letter-spacing:3px"><textPath href="#arcUrg2" startOffset="50%" text-anchor="middle">STOP</textPath></text>`;
   let h = `<svg viewBox="0 0 900 540" aria-hidden="false">${g}</svg>`;
   h += `<button class="cap" id="on" style="${at(64, 114, 70, 82)}" aria-label="Mise sous tension (POWER ON)"><i></i></button><button class="cap" id="off" style="${at(153, 114, 70, 82)}" aria-label="Mise hors tension (POWER OFF)"><i></i></button>`;
@@ -118,7 +120,7 @@ const K_MUL = { id: 'kMul', aria: 'Multiplicateur de la manivelle', cx: 162, cy:
   $('pan').innerHTML = h;
   // Manivelle séparée (photo vmc-850-manivelle.jpg)
   const m = `<svg class="fond" viewBox="0 0 230 470" width="230" height="470"><path d="M70 62V22a16 16 0 0 1 16-16h58a16 16 0 0 1 16 16v40" fill="none" stroke="#151515" stroke-width="13"/>
-    <path d="M6 70a14 14 0 0 1 14-14h190a14 14 0 0 1 14 14v200l-14 14v150a30 30 0 0 1-30 30H50a30 30 0 0 1-30-30V284L6 270z" fill="#141414"/>
+    <path d="M6 70a14 14 0 0 1 14-14h190a14 14 0 0 1 14 14v200l-14 14v150a30 30 0 0 1-30 30H50a30 30 0 0 1-30-30V284L6 270z" fill="url(#lCadre)" stroke="#2c2d30" stroke-width="1.5"/><path d="M9 70a11 11 0 0 1 11-11h190a11 11 0 0 1 11 11" fill="none" stroke="#ffffff22" stroke-width="2"/>
     <path d="M16 74a8 8 0 0 1 8-8h182a8 8 0 0 1 8 8v178l-12 14q-87-38-174 0L16 252z" fill="#ebe8df"/><circle cx="119" cy="86" r="5" fill="#2a2a2a"/>
     ${knobSvg('kAxe', K_AXE)}${knobSvg('kMul', K_MUL)}<text x="115" y="204" text-anchor="middle" style="font:700 14px Arial,sans-serif;fill:#141414">MANUAL PULSE</text><text x="115" y="222" text-anchor="middle" style="font:700 14px Arial,sans-serif;fill:#141414">GENERATOR</text>
     <path d="M115 270l-5-8h10z" fill="#2a2a2a"/></svg><svg id="roue" viewBox="-100 -100 200 200" role="slider" aria-label="Manivelle : sens horaire = +" tabindex="0"></svg><button id="hMoins" aria-label="Manivelle, un cran en moins">−</button><button id="hPlus" aria-label="Manivelle, un cran en plus">+</button>`;
@@ -179,9 +181,9 @@ $('urg').dataset.keep = 1; $('on').dataset.keep = 1;
 
 // Manivelle : 100 crans par tour, graduée de 0 à 90
 { const s = $('roue'), P = (a, r) => [Math.sin(a * Math.PI / 180) * r, -Math.cos(a * Math.PI / 180) * r];
-  s.innerHTML = `<circle r="98" fill="#121212"/><g id="rG"><circle r="88" fill="#0b0b0b" stroke="#2a2a2a"/>${[...Array(100)].map((_, i) => { const a = i * 3.6, [x1, y1] = P(a, i % 5 ? 82 : 78), [x2, y2] = P(a, 87); return `<line x1="${f1(x1)}" y1="${f1(y1)}" x2="${f1(x2)}" y2="${f1(y2)}" stroke="#e8e4d8" stroke-width="${i % 5 ? .8 : 1.4}"/>`; }).join('')}
+  s.innerHTML = `<circle r="98" fill="url(#rRoue)" filter="url(#fOmbre)"/><g id="rG"><circle r="88" fill="#0b0b0b" stroke="#2a2a2a"/>${[...Array(100)].map((_, i) => { const a = i * 3.6, [x1, y1] = P(a, i % 5 ? 82 : 78), [x2, y2] = P(a, 87); return `<line x1="${f1(x1)}" y1="${f1(y1)}" x2="${f1(x2)}" y2="${f1(y2)}" stroke="#e8e4d8" stroke-width="${i % 5 ? .8 : 1.4}"/>`; }).join('')}
     ${[...Array(10)].map((_, k) => { const n = k * 10, a = (10 - n) * 3.6, [x, y] = P(a, 69); return `<text x="${f1(x)}" y="${f1(y)}" transform="rotate(${f1(a)} ${f1(x)} ${f1(y)})" text-anchor="middle" dominant-baseline="middle" style="font:700 11px Arial,sans-serif;fill:#e8e4d8">${n}</text>`; }).join('')}
-    <circle r="58" fill="#161616" stroke="#2c2c2c" stroke-width="3"/><circle r="40" fill="#0e0e0e"/><circle cx="-20" cy="52" r="11" fill="#202020" stroke="#444"/><circle cx="-20" cy="52" r="4" fill="#777"/></g>`;
+    <circle r="58" fill="url(#rBouton)" stroke="#2c2c2c" stroke-width="3"/><circle r="40" fill="url(#rRoue)"/><circle cx="-20" cy="52" r="11" fill="url(#rBouton)" stroke="#555" filter="url(#fOmbre)"/><circle cx="-20" cy="52" r="4" fill="url(#rVis)"/></g><circle r="97" fill="none" stroke="#ffffff10" stroke-width="2"/>`;
   let ang = null, acc = 0, tot = 0; const angle = e => { const r = s.getBoundingClientRect(); return Math.atan2(e.clientX - r.left - r.width / 2, -(e.clientY - r.top - r.height / 2)); };
   const cran = n => { if (!n) return; if (!R.on) return; if (R.mode !== 'MPG') return msg('Manivelle : mettez le sélecteur de mode sur MPG.'); if (R.hAxe < 0) return msg('Manivelle sur OFF : choisissez X, Y ou Z.'); if (R.hAxe === 3) return msg('Pas de 4e axe installé sur cette machine.'); tot += n; $('rG').setAttribute('transform', `rotate(${tot * 3.6})`); SON.cran(); manuel(R.hAxe, n * R.hMul); };
   s.addEventListener('pointerdown', e => { try { s.setPointerCapture(e.pointerId); } catch {} ang = angle(e); acc = 0; });

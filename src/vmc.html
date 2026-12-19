@@ -129,6 +129,62 @@ small{font-size:14px;color:var(--doux)}
 #tOut{border-collapse:collapse;width:100%}#tOut td,#tOut th{padding:4px 6px;text-align:left;border-bottom:1px solid #ddd}#tOut tr.sel td{background:#fff3c4}#tOut button{min-height:36px;padding:2px 8px}
 .grille select{width:100%;min-height:44px;border:1px solid #8b949c;border-radius:4px;padding:4px 8px;background:#fff}#outMsg{color:#7a4300;min-height:1em}small.use{color:#a33a00}
 .avert{font-size:14px;color:var(--doux);margin-top:16px}
+/* ---------- Rendu réaliste (relief, matières, éclairage venant du haut) ---------- */
+/* Disposition sur ordinateur : la vue 3D prend toute la hauteur de la commande (plus de vide sous elle) */
+@media(min-width:1000px){#vue{height:auto;align-self:stretch;min-height:480px}}
+/* Boutons tournants : bakélite noire, reflet et ombre portée */
+.kb .kc{fill:url(#rBouton);stroke:#000;filter:url(#fOmbre)}.kb .kh{fill:url(#lPoignee);stroke:#000}
+.kb .ki{stroke:#f4f4f0}
+/* Touches carrées : capuchon noir brillant dans une collerette grise */
+.kp{background:linear-gradient(170deg,#34363a 0%,#17181a 38%,#0b0b0c 62%,#151618 100%);
+  box-shadow:0 0 0 2px #070708,0 0 0 3.5px #55585d,0 0 0 4.5px #1d1e20,0 4px 5px 4px #0009,inset 0 1px 0 #6a6d72,inset 0 -3px 3px #000,inset 0 0 0 1px #000}
+.kp:active,.kp[aria-pressed=true]:active{background:linear-gradient(170deg,#1f2023,#0b0b0c 60%,#111214);box-shadow:0 0 0 2px #070708,0 0 0 3.5px #55585d,0 0 0 4.5px #1d1e20,0 2px 3px 3px #0009,inset 0 2px 4px #000}
+#pan .kp.jaune{background:linear-gradient(170deg,#fff27a 0%,#f2d21b 40%,#d7b30d 100%)}
+#pan .kp.rouge{background:linear-gradient(170deg,#ff7469 0%,#e3262c 42%,#b3161c 100%)}
+.kp span,.kp b,#pan .kp.ax,#pan .kp.fk{text-shadow:0 1px 0 #000}
+#pan .kp.jaune span{text-shadow:none}
+/* Mise sous tension : boutons sous capot transparent */
+#pan .cap{border-radius:10px 10px 18px 18px;background:linear-gradient(160deg,#ffffff55 0%,#ffffff12 28%,#ffffff06 60%,#ffffff22 100%);
+  box-shadow:inset 0 0 0 2px #d6d9dd,inset 0 2px 0 3px #ffffff3a,inset 0 -6px 10px #0006,0 4px 0 #000,0 6px 8px #0008}
+.cap i{background:radial-gradient(circle at 38% 30%,#fff 0,#f4f1e7 35%,#cfc9b8 100%);box-shadow:inset 0 0 0 3px #bdb8aa,inset 0 -3px 5px #8a8473,0 2px 3px #0008}
+#off.cap i{background:radial-gradient(circle at 38% 30%,#6c7074,#26282a 45%,#0a0a0b);box-shadow:inset 0 0 0 3px #0c0c0c,inset 0 -3px 5px #000,0 2px 3px #0008}
+#on.cap.allume i{background:radial-gradient(circle at 38% 30%,#fff,#fffbe2 40%,#f3e4a8);box-shadow:inset 0 0 0 3px #d9cf9e,0 0 16px 6px #fff2b0}
+/* Arrêt d'urgence : champignon rouge, socle noir */
+#urg{background:radial-gradient(circle at 40% 30%,#ff9a8f 0,#f0473b 22%,#cf2a20 52%,#8f1610 86%,#5e0c08 100%);
+  box-shadow:0 0 0 3px #1b0806,0 0 0 7px #2a2b2d,0 0 0 8px #000,0 9px 0 3px #3b0905,0 12px 14px 4px #000a,inset 0 -6px 10px #4d0905,inset 0 3px 4px #ffb3aa66}
+#urg[aria-pressed=true]{transform:translateY(5px);background:radial-gradient(circle at 40% 30%,#f2867b,#d8392e 25%,#b2231a 55%,#760f0a);box-shadow:0 0 0 3px #1b0806,0 0 0 7px #2a2b2d,0 0 0 8px #000,0 3px 0 3px #3b0905,0 5px 8px 3px #000a,inset 0 -5px 9px #4d0905}
+/* CYCLE START / STOP : bouton bombé dans une bague chromée */
+#pan .rond{box-shadow:0 0 0 6px #0d0d0e,0 0 0 9px #9ea2a7,0 0 0 10px #3b3d40,0 0 0 11px #000,0 6px 8px 10px #0008,inset 0 -5px 8px #0006,inset 0 3px 3px #fff6}
+#start{background:radial-gradient(circle at 38% 30%,#fff 0,#f6f3ea 40%,#cdc7b6 100%)}#hold{background:radial-gradient(circle at 38% 30%,#65686c 0,#1d1e20 45%,#000 100%)}
+#start.on{box-shadow:0 0 0 6px #0d0d0e,0 0 0 9px #9ea2a7,0 0 0 11px #7ef0a7,0 0 18px 12px #7ef0a766,inset 0 -5px 8px #0006}
+#hold.on{box-shadow:0 0 0 6px #0d0d0e,0 0 0 9px #9ea2a7,0 0 0 11px #ffd27a,0 0 18px 12px #ffd27a66,inset 0 -5px 8px #0006}
+/* Afficheurs à 7 segments derrière une vitre fumée */
+.seg7{background:linear-gradient(#1d0a09,#0d0404);box-shadow:inset 0 2px 6px #000,inset 0 0 0 1px #000}
+.seg7::after{content:"";position:absolute;inset:0;background:linear-gradient(160deg,#ffffff1c,transparent 45%);pointer-events:none}
+.seg7 b{text-shadow:0 0 6px #ff3b2fb0,0 0 1px #ff8a80}.seg7 b::before{text-shadow:none}
+/* Voyants : pastilles bombées */
+.led i{background:radial-gradient(circle at 35% 30%,#7a7c80,#2c2d2f);box-shadow:inset 0 -1px 1px #000}
+.led.on i{background:radial-gradient(circle at 35% 30%,#d8ffe2,#3dff73 45%,#13a63c)}.led.al i{background:radial-gradient(circle at 35% 30%,#ffd0cc,#ff3b30 45%,#a8130c)}
+/* Clé PROGRAM PROTECT : barillet chromé et clé engagée */
+#pan #cle{background:radial-gradient(circle at 38% 30%,#fff 0,#c8cbcf 30%,#7c8085 70%,#45484c 100%);box-shadow:0 0 0 2px #1b1c1e,0 0 0 4px #5a5d62,0 4px 5px 3px #000a,inset 0 -3px 4px #0007}
+#cle i{background:linear-gradient(90deg,#9a7a2c,#f0d78b 45%,#b5913a);box-shadow:0 1px 2px #000a;width:7px;height:26px;margin:-13px 0 0 -3.5px}
+#cle i::after{content:"";position:absolute;left:-4.5px;top:-8px;width:16px;height:10px;border-radius:6px 6px 2px 2px;background:linear-gradient(#f5dc90,#a98431);box-shadow:0 1px 2px #000a}
+/* Écran : vitre avec reflet, dalle légèrement bombée */
+#ecran{position:relative;border-color:#111213;box-shadow:inset 0 0 0 1px #000,0 0 0 2px #2a2c2e,inset 0 0 22px #0000002e}
+#ecran::after{content:"";position:absolute;inset:0;background:linear-gradient(155deg,#ffffff2a 0%,#ffffff08 30%,transparent 50%,#00000010 100%);pointer-events:none}
+#ecran.eteint{background:radial-gradient(ellipse at 40% 30%,#1d2124,#07090a 70%)}
+/* Bloc de la commande : façade en plastique noir moulé */
+#unite{background:linear-gradient(#383a3d,#26282a 40%,#202123);box-shadow:inset 0 1px 0 #55585c,inset 0 0 0 2px #151617,0 8px 18px #000a}
+#bandeau{background:linear-gradient(#ffe44a,#e9c813);box-shadow:inset 0 -1px 0 #9e8606}
+#clav{background:linear-gradient(#4a4c4f,#3a3c3e);box-shadow:inset 0 1px 0 #66696d,inset 0 0 0 1px #262729}
+#clav button{background:linear-gradient(170deg,#2c2e31,#111213 45%,#070708);box-shadow:0 0 0 2px #1d1e20,0 3px 3px 1px #000a,inset 0 1px 0 #55585c,inset 0 -3px 2px #000}
+#clav button:active{background:linear-gradient(170deg,#151618,#060607);box-shadow:0 0 0 2px #1d1e20,inset 0 2px 4px #000}
+#clav .rs{background:linear-gradient(170deg,#ffffff,#e9e9e3 55%,#cfcfc7);box-shadow:0 0 0 2px #1d1e20,0 3px 3px 1px #000a,inset 0 -3px 2px #a7a7a0}
+#soft button{background:linear-gradient(#26282a,#0c0c0d);box-shadow:inset 0 1px 0 #4c4e52,inset 0 -3px 0 #000,0 0 0 1px #000,0 2px 2px #0008}
+#vert span{background:linear-gradient(#202123,#0d0d0e);box-shadow:inset 0 1px 0 #44464a,inset 0 0 0 1px #000,0 2px 2px #0008}
+/* Manivelle : boutons + et − en relief */
+#mpg button{text-shadow:0 1px 0 #fff8}
+#op{background:linear-gradient(#34383c,#2a2d31)}
 </style></head><body>
 <header><h1>Simulateur VMC-850 · commande type FANUC 0i-MF</h1><a href="tour.html">Tour GSK 980TDc →</a><a href="index.html">Accueil</a></header>
 <main>

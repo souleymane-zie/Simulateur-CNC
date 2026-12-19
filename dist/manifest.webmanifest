@@ -1,0 +1,16 @@
+{
+  "name": "Simulateur CNC (VMC FANUC, tour GSK, fraiseuse de bureau)",
+  "short_name": "Simulateur CNC",
+  "description": "Simulateur CNC pédagogique en français, utilisable sans réseau",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#e9e8e3",
+  "theme_color": "#1d2330",
+  "icons": [
+    { "src": "icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

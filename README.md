@@ -22,14 +22,16 @@ Quatre pages, à ouvrir dans un navigateur récent (WebGL 2 requis). Aucune inst
 En ligne : Vercel construit et publie `dist/` à chaque push sur `main` (réglages dans `vercel.json`) :
 `/`, `/vmc`, `/tour` et `/carvera`.
 Seules les polices viennent d'internet ; sans connexion, des polices de secours les remplacent.
+Le site public s'installe comme une application (« Ajouter à l'écran d'accueil ») et reste utilisable sans réseau après une première visite.
 
 ## Modifier
 
 ```
 npm install       # une fois : esbuild (assemblage) et TypeScript (vérification), outils de développement seulement
 npm run verifie   # vérifie les types du JavaScript de src/ (rien n'est compilé)
-npm test          # teste le moteur, le VMC, le tour GSK et la Carvera (Node 18 ou plus)
-npm run build     # assemble src/ dans dist/ (index, vmc, tour, carvera)
+npm test          # teste le moteur, le VMC, le tour GSK et la Carvera (node --test, Node 18 ou plus)
+npm run build     # assemble src/ dans dist/ (pages, manifeste, icônes, service worker)
+npm run test:navigateur   # essaie les pages assemblées dans Chromium (Playwright installé sur la machine)
 ```
 
 Le code est en modules JavaScript (`import` / `export`) : le moteur dans `src/*.js`, chaque page dans son dossier (`src/vmc/`, `src/tour/`, `src/carvera/`). Les pages publiées restent des fichiers uniques, sans dépendance.
@@ -37,7 +39,7 @@ Le code est en modules JavaScript (`import` / `export`) : le moteur dans `src/*.
 Après une réorganisation du code sans changement voulu, comparer le comportement avec l'assemblage précédent (Chromium et Playwright nécessaires) :
 
 ```
-node tests/navigateur/compare.cjs <ancien dossier dist> dist
+npm run compare -- <ancien dossier dist> dist
 ```
 
 Ne modifiez pas les fichiers de `dist/` à la main : ils sont régénérés.

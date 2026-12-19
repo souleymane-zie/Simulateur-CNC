@@ -98,6 +98,35 @@ small{font-size:14px;color:var(--doux)}
 #tOut{border-collapse:collapse;width:100%}#tOut td,#tOut th{padding:4px 6px;text-align:left;border-bottom:1px solid #ddd}#tOut tr.sel td{background:#fff3c4}#tOut button{min-height:36px;padding:2px 8px}
 .grille select{width:100%;min-height:44px;border:1px solid #8b949c;border-radius:4px;padding:4px 8px;background:#fff}#outMsg{color:#7a4300;min-height:1em}small.use{color:#a33a00}
 .avert{font-size:14px;color:var(--doux);margin-top:16px}
+/* ---------- Rendu réaliste (relief, matières, éclairage venant du haut) ---------- */
+/* Disposition sur ordinateur : la vue 3D prend toute la hauteur de la commande (plus de vide sous elle) */
+@media(min-width:1000px){#vue{height:auto;align-self:stretch;min-height:480px}}
+/* Touches du pupitre et du clavier : plastique gris clair légèrement bombé, ombre sous la touche */
+.kg,#clav button{background:linear-gradient(175deg,#ffffff 0%,#f1f1ee 40%,#dcdcd7 85%,#cfcfca 100%);
+  box-shadow:0 0 0 1px #6f7575,0 2px 0 #4f5555,0 3px 4px 1px #0006,inset 0 1px 0 #fff,inset 0 -2px 2px #0000001f}
+.kg:active,#clav button:active{background:linear-gradient(175deg,#e9e9e5,#d7d7d2);box-shadow:0 0 0 1px #6f7575,0 1px 0 #4f5555,inset 0 2px 3px #0003}
+#pan .kg.vert{background:linear-gradient(175deg,#6fe08f 0%,#36b862 45%,#23944b 100%)}#pan .kg.jaune{background:linear-gradient(175deg,#fff58a 0%,#f2dc22 45%,#d4bb0c 100%)}
+#clav .rs{background:linear-gradient(175deg,#a9d8fb 0%,#6ab3ea 45%,#4f9bd6 100%)}
+#clav [aria-pressed=true]{box-shadow:0 0 0 2px #d79b00,0 2px 0 #4f5555,0 3px 4px 1px #0006}
+/* Afficheur GEAR/TOOL NO. */
+#pan .seg7 b{background:linear-gradient(#300806,#1a0303);text-shadow:0 0 6px #ff3b2fb0;box-shadow:inset 0 1px 3px #000}
+/* Arrêt d'urgence : champignon rouge mat */
+#urg{background:radial-gradient(circle at 40% 30%,#ff9e8a 0,#e5604a 25%,#c43f2b 55%,#8c2316 88%,#5c140b 100%);
+  box-shadow:0 0 0 4px #1a0604,0 0 0 10px #8c2618,0 9px 0 10px #4a1009,0 12px 14px 10px #000a,inset 0 -6px 10px #4a1009,inset 0 3px 4px #ffc0b066}
+/* Boutons lumineux sous bague transparente (photo : rouge et vert) */
+.lum{background:radial-gradient(circle at 50% 50%,#d9dde0 52%,#f7f9fa 58%,#9aa1a6 68%,#5b6166 100%);
+  box-shadow:0 0 0 3px #1c2023,0 0 0 4px #5a6064,0 6px 8px 4px #000a,inset 0 2px 3px #fff9,inset 0 -3px 5px #0006}
+.lum i{box-shadow:inset 0 -4px 6px #0007,inset 0 3px 4px #fff5}
+.lum.allume.vert i{box-shadow:0 0 22px 9px #3dffc0,inset 0 3px 4px #fff8}.lum.allume.rouge i{box-shadow:0 0 22px 9px #ff6a5a,inset 0 3px 4px #fff8}
+/* Écran : vitre avec reflet */
+#ecran{position:relative;box-shadow:inset 0 0 0 1px #000,0 0 0 2px #2a2f32,inset 0 0 24px #0000004a}
+#ecran::after{content:"";position:absolute;inset:0;background:linear-gradient(155deg,#ffffff24 0%,#ffffff07 30%,transparent 50%,#00000014 100%);pointer-events:none}
+#ecran.eteint{background:radial-gradient(ellipse at 40% 30%,#1b2024,#050607 70%)}
+/* Façade de la commande : plastique gris anthracite moulé, cuvettes de l'écran et du clavier */
+#unite{background:linear-gradient(#4a5154,#3a4043 45%,#33393c);box-shadow:inset 0 1px 0 #687074,inset 0 0 0 2px #262b2d,0 8px 18px #0008}
+#ecranBox,#clavBox{background:linear-gradient(#2a2f32,#24282b);box-shadow:inset 0 2px 5px #000a,inset 0 0 0 1px #1a1d1f,0 1px 0 #5d6569}
+#clav,#leds{background:linear-gradient(#e6e6e2,#d6d6d1)}
+#op{background:linear-gradient(#e8e8e4,#d9d9d4)}
 </style></head><body>
 <header><h1>Simulateur de tour · commande type GSK 980TDc</h1><a href="vmc.html">Centre d’usinage VMC-850 →</a><a href="index.html">Accueil</a></header>
 <main>

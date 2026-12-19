@@ -49,7 +49,7 @@ void main(){
  if(m==4){o=vec4(C,1.);return;}
  vec3 e=normalize(eye-w),fn=normalize(cross(dFdx(w),dFdy(w)));if(dot(fn,e)<0.)fn=-fn;
  vec3 n=dot(N,N)>.01?normalize(N):fn;if(dot(n,fn)<0.)n=-n;
- int id=S;vec3 b=lin(C);float met=0.,ro=.5,al=1.,em=0.;
+ int id=S;vec3 b=lin(C),tv=vec3(0.);float met=0.,ro=.5,al=1.,em=0.;
  if(m==2){id=K>.5||H>-.01?5:6;}
  if(id==0){ro=.36+.1*vn(w*.08);b*=.96+.08*vn(w*.02);}
  else if(id==1){met=.55;ro=.45+.1*vn(w*.3);}
@@ -66,7 +66,7 @@ void main(){
  else if(id==8){ro=.42+.25*vn(w*.01);b*=.85+.3*vn(w*.004)*vn(w*.05);al=1.-smoothstep(sol.z*.45,sol.z,length(w.xy-sol.xy));}
  else if(id==9){em=1.;}
  else if(id==10){ro=.07;al=.75;}
- else if(id==11){ro=.04;b=vec3(.01,.012,.014);}
+ else if(id==11){ro=.04;tv=b;b=vec3(.01,.012,.014);}
  if(em>0.){o=vec4(pow(aces(b*3.*expo),vec3(1./2.2)),1.);return;}
  float nl=max(dot(n,ld),0.),nv=max(dot(n,e),1e-3);vec3 hv=normalize(ld+e);float nh=max(dot(n,hv),0.),vh=max(dot(e,hv),0.);
  float a2=ro*ro*ro*ro,dd=nh*nh*(a2-1.)+1.,D=a2/(PI*dd*dd),k=(ro+1.)*(ro+1.)/8.,G=nv/(nv*(1.-k)+k)*nl/(nl*(1.-k)+k);
@@ -76,7 +76,7 @@ void main(){
  col+=kd*b/PI*max(dot(n,normalize(vec3(.7,-.55,.3))),0.)*vec3(.55,.62,.75)*.9;
  col+=kd*b*mix(vec3(.05,.05,.055),vec3(.3,.32,.35),n.z*.5+.5)*ao;
  vec2 ab=brdf(nv,ro);col+=env(reflect(-e,n),ro)*(F0*ab.x+ab.y)*(.35+.65*s)*mix(1.,ao,.5);
- if(id==11){float r=dot(col,vec3(.3,.5,.2));al=clamp(.1+.5*pow(1.-nv,5.)+r*.6,0.,.85);col/=max(al,.1);}
+ if(id==11){float r=dot(col,vec3(.3,.5,.2)),t=clamp(1.-dot(tv,vec3(.333))*2.2,0.,1.),fr=pow(1.-nv,5.);al=clamp(.1+.5*fr+r*.6,0.,.85);col/=max(al,.1);col=mix(col,tv*1.7,.6*t*(1.-fr));al=max(al,.42*t);}
  o=vec4(pow(aces(col*expo),vec3(1./2.2)),al);}`;
 
 function compile(gl, vs, fs) {
@@ -118,13 +118,14 @@ class Maille {
     for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) { const s = [x, y, z]; this.tri(P(s, [0, 1, 1]), P(s, [1, 0, 1]), P(s, [1, 1, 0]), f); }
     return this;
   }
-  // Surface de révolution ; prof : [axial, rayon, finition?]. o.axe 'z' (défaut) ou 'x', o.o centre, o.N secteurs,
+  // Surface de révolution ; prof : [axial, rayon, finition?]. o.axe 'z' (défaut), 'x' ou 'y', o.o centre, o.N secteurs,
   // o.a0 angle de départ, o.q : la finition d'un tronçon est celle de son point d'arrivée (sinon de départ).
   tourne(prof, f, o = {}) {
-    const N = o.N || 32, a0 = o.a0 || 0, O = o.o || [0, 0, 0], X = o.axe === 'x', sec = o.sec || 2 * Math.PI;
+    const N = o.N || 32, a0 = o.a0 || 0, O = o.o || [0, 0, 0], X = o.axe === 'x', Y = o.axe === 'y', sec = o.sec || 2 * Math.PI;
     const cs = [], sn = []; for (let i = 0; i <= N; i++) { const g = a0 + i / N * sec; cs.push(Math.cos(g)); sn.push(Math.sin(g)); }
-    const P = (t, r, i) => X ? [O[0] + t, O[1] + cs[i] * r, O[2] + sn[i] * r] : [O[0] + cs[i] * r, O[1] + sn[i] * r, O[2] + t];
-    const Nn = (nt, nr, i) => X ? [nt, cs[i] * nr, sn[i] * nr] : [cs[i] * nr, sn[i] * nr, nt];
+    // axes permutés circulairement (même orientation des faces) : x = (t, c, s), y = (s, t, c), z = (c, s, t)
+    const P = (t, r, i) => X ? [O[0] + t, O[1] + cs[i] * r, O[2] + sn[i] * r] : Y ? [O[0] + sn[i] * r, O[1] + t, O[2] + cs[i] * r] : [O[0] + cs[i] * r, O[1] + sn[i] * r, O[2] + t];
+    const Nn = (nt, nr, i) => X ? [nt, cs[i] * nr, sn[i] * nr] : Y ? [sn[i] * nr, nt, cs[i] * nr] : [cs[i] * nr, sn[i] * nr, nt];
     for (let j = 0; j < prof.length - 1; j++) {
       const p = prof[j], q = prof[j + 1]; if (p[1] < 1e-4 && q[1] < 1e-4) continue;
       const dt = q[0] - p[0], dr = q[1] - p[1], l = Math.hypot(dt, dr) || 1, nt = -dr / l, nr = dt / l, fj = (o.q ? q[2] : p[2]) || f;
@@ -269,29 +270,42 @@ class Jet {
 /* ---------- Carénage ---------- */
 // Tôles du carénage (masquées quand on les regarde de l'extérieur : vue en coupe) et deux portes coulissantes vitrées.
 // o : { x, y, z : étendue [min, max] ; ouv : [xa, xb, za, zb] ouverture avant ; tole, bande, cadre : finitions }
+// Options : tole (façade, fond), cote (flancs), toit (false : dessus ouvert), bande (bas de façade, rails), cadre (portes),
+// vitre (couleur du verre), poignee ('longue' : barre verticale), poigneeC, grille ([nx, ny] : porte à vitrage quadrillé),
+// facade(maille) : éléments propres à la machine ajoutés à la façade (capots, pupitre…)
 function carter(gl, o) {
-  const [x0, x1] = o.x, [y0, y1] = o.y, [z0, z1] = o.z, [xa, xb, za, zb] = o.ouv, e = 4, VITRE = F([.62, .72, .78], M.VERRE), POIGNEE = F([.15, .16, .18], M.FONTE);
+  const [x0, x1] = o.x, [y0, y1] = o.y, [z0, z1] = o.z, [xa, xb, za, zb] = o.ouv, e = 4, VITRE = o.vitre || F([.62, .72, .78], M.VERRE), POIGNEE = o.poigneeC || F([.15, .16, .18], M.FONTE), COTE = o.cote || o.tole;
   const P = (a, b, f, n, c) => ({ o: envoie(gl, new Maille().boite(a, b, f, 2)), n, c });
   /** @type {any[]} */
-  const parois = [P([x0, y1 - e, z0], [x1, y1, z1], o.tole, [0, 1, 0], [0, y1, 0]), P([x0, y0, z0], [x0 + e, y1, z1], o.tole, [-1, 0, 0], [x0, 0, 0]),
-    P([x1 - e, y0, z0], [x1, y1, z1], o.tole, [1, 0, 0], [x1, 0, 0]), P([x0, y0, z1 - e], [x1, y1, z1], o.tole, [0, 0, 1], [0, 0, z1])];
+  const parois = [P([x0, y1 - e, z0], [x1, y1, z1], o.tole, [0, 1, 0], [0, y1, 0]), P([x0, y0, z0], [x0 + e, y1, z1], COTE, [-1, 0, 0], [x0, 0, 0]),
+    P([x1 - e, y0, z0], [x1, y1, z1], COTE, [1, 0, 0], [x1, 0, 0])];
+  if (o.toit !== false) parois.push(P([x0, y0, z1 - e], [x1, y1, z1], o.tole, [0, 0, 1], [0, 0, z1]));
   const f = new Maille(); f.boite([x0, y0, z0], [x1, y0 + e, za], o.bande, 2).boite([x0, y0, zb], [x1, y0 + e, z1], o.tole, 2).boite([x0, y0, za], [xa, y0 + e, zb], o.tole, 2).boite([xb, y0, za], [x1, y0 + e, zb], o.tole, 2);
   f.boite([x0, y0 - 35, zb], [x1, y0, zb + 30], o.bande, 4).boite([x0, y0 - 35, za - 30], [x1, y0, za], o.bande, 4);       // rails des portes
-  parois.push({ o: envoie(gl, f), toujours: true });
+  if (o.facade) o.facade(f);
+  parois.push({ o: envoie(gl, f), toujours: true, facade: true });
   const w = (xb - xa) / 2 + 20, h = zb - za, portes = [];
   for (const g of [-1, 1]) {
     const c = new Maille(), v = new Maille(), b = 48, yy = [y0 - 30, y0 - 8];
     c.boite([0, yy[0], za], [b, yy[1], zb], o.cadre, 3).boite([w - b, yy[0], za], [w, yy[1], zb], o.cadre, 3).boite([b, yy[0], za], [w - b, yy[1], za + b], o.cadre, 3).boite([b, yy[0], zb - b], [w - b, yy[1], zb], o.cadre, 3);
-    const xp = g < 0 ? w - b - 30 : b + 30; c.boite([xp - 9, yy[0] - 40, za + h * .38], [xp + 9, yy[0] - 22, za + h * .62], POIGNEE, 4).boite([xp - 7, yy[0] - 24, za + h * .38], [xp + 7, yy[0], za + h * .41], POIGNEE, 2).boite([xp - 7, yy[0] - 24, za + h * .59], [xp + 7, yy[0], za + h * .62], POIGNEE, 2);
+    const xp = g < 0 ? w - b - 30 : b + 30, [p0, p1] = o.poignee === 'longue' ? [.2, .8] : [.38, .62];
+    c.boite([xp - 9, yy[0] - 40, za + h * p0], [xp + 9, yy[0] - 22, za + h * p1], POIGNEE, 4).boite([xp - 7, yy[0] - 24, za + h * p0], [xp + 7, yy[0], za + h * p0 + 12], POIGNEE, 2).boite([xp - 7, yy[0] - 24, za + h * p1 - 12], [xp + 7, yy[0], za + h * p1], POIGNEE, 2);
+    if (o.grille) {   // vitrage quadrillé : montants et traverses dans la couleur du cadre
+      const [nx, ny] = o.grille, lx = (w - 2 * b) / nx, lz = (h - 2 * b) / ny, m = 11;
+      for (let i = 1; i < nx; i++) c.boite([b + i * lx - m, yy[0] + 2, za + b], [b + i * lx + m, yy[1], zb - b], o.cadre, 2);
+      for (let j = 1; j < ny; j++) c.boite([b, yy[0] + 2, za + b + j * lz - m], [w - b, yy[1], za + b + j * lz + m], o.cadre, 2);
+    }
     v.boite([b - 2, yy[0] + 8, za + b - 2], [w - b + 2, yy[0] + 14, zb - b + 2], VITRE);
     portes.push({ cadre: envoie(gl, c), verre: envoie(gl, v), x: g < 0 ? xa - 20 : xb - w + 20, dx: g * (w - 60) });
   }
-  return { parois, portes, libere() { for (const q of parois) libere(gl, q.o); for (const q of portes) { libere(gl, q.cadre); libere(gl, q.verre); } } };
+  return { parois, portes, y0, za, zb, xa, xb, libere() { for (const q of parois) libere(gl, q.o); for (const q of portes) { libere(gl, q.cadre); libere(gl, q.verre); } } };
 }
-// Objets du carénage pour image() ; ouv : ouverture des portes de 0 à 1
-function carterObjs(c, eye, ouv) {
+// Objets du carénage pour image() ; ouv : ouverture des portes de 0 à 1 ; proche : vue rapprochée (pièce, outil, dessus)
+// En vue rapprochée, la façade est masquée quand l'œil, devant la machine, ne voit pas à travers l'ouverture des portes.
+function carterObjs(c, eye, ouv, proche = false) {
   if (!c) return []; const r = [];
-  for (const q of c.parois) if (q.toujours || (eye[0] - q.c[0]) * q.n[0] + (eye[1] - q.c[1]) * q.n[1] + (eye[2] - q.c[2]) * q.n[2] < 0) r.push({ o: q.o, ombre: false });
+  const cache = proche && eye[1] < c.y0 && (eye[2] > c.zb || eye[2] < c.za || eye[0] < c.xa || eye[0] > c.xb);
+  for (const q of c.parois) if (q.facade ? !cache : q.toujours || (eye[0] - q.c[0]) * q.n[0] + (eye[1] - q.c[1]) * q.n[1] + (eye[2] - q.c[2]) * q.n[2] < 0) r.push({ o: q.o, ombre: false });
   for (const q of c.portes) { const T = [q.x + q.dx * ouv, 0, 0]; r.push({ o: q.cadre, T, ombre: false }, { o: q.verre, T, ombre: false, tr: true }); }
   return r;
 }

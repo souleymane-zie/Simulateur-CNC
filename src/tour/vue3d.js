@@ -16,7 +16,8 @@ function prepGL() {
 }
 const libere = o => RENDU.libere(gl, o), envoie = (m, l) => RENDU.envoie(gl, m, l);
 // Finitions : crème des carters, bleu du chariot, acier rectifié des glissières, fonte brunie, carbure revêtu…
-const CREME = Fi([.84, .83, .77]), BLEU = Fi([.16, .33, .55]), GRIS = Fi([.34, .37, .4]), SOMBRE = Fi([.13, .14, .15]),
+// Couleurs relevées sur la photo du tour (docs/photos/tour-vue-ensemble.jpg) : carénage blanc, capot de poupée orange, porte bleu marine, socle noir
+const CREME = Fi([.84, .83, .77]), BLEU = Fi([.78, .78, .76]), GRIS = Fi([.34, .37, .4]), SOMBRE = Fi([.13, .14, .15]),
   RECT = Fi([.62, .64, .66], MT.ACIER), TOLE = Fi([.6, .62, .64], MT.ACIER), BRUNI = Fi([.17, .18, .2], MT.FONTE), CHROME = Fi([.7, .7, .72], MT.CHROME),
   NOIR = Fi([.07, .07, .08], MT.CAOUTCHOUC), SOL = Fi([.33, .36, .36], MT.SOL), PLAQUETTE = Fi([.72, .58, .3], MT.CARBURE),
   BRUT = Fi([.5, .5, .5], MT.BRUT), USINE = Fi([.8, .82, .86], MT.USINE);
@@ -47,8 +48,26 @@ function scene() {
   G.dos = envoie(new RENDU.Maille().boite([-130, 190, -175], [1000, 196, 320], TOLE, 1));
   // Chariot longitudinal (suit Z seulement)
   const ch = new RENDU.Maille(); ch.boite([-150, -340, -175], [150, 150, -128], BLEU, 6); ch.boite([-150, -360, -260], [150, -330, -150], BLEU, 6); G.chariot = envoie(ch);
-  if (G.carter) G.carter.libere(); G.carter = RENDU.carter(gl, { x: [-600, 1300], y: [-520, 330], z: [-640, 520], ouv: [-150, 850, -230, 420], tole: Fi([.82, .82, .79]), bande: Fi([.16, .3, .5]), cadre: Fi([.16, .3, .5]) });
+  if (G.carter) G.carter.libere(); G.carter = RENDU.carter(gl, { x: [-600, 1300], y: [-520, 330], z: [-640, 520], ouv: [-150, 850, -230, 420],
+    tole: Fi([.9, .9, .88]), bande: Fi([.88, .88, .86]), cadre: Fi([.12, .15, .22]), grille: [5, 4], vitre: Fi([.3, .34, .38], MT.VERRE), poigneeC: Fi([.86, .78, .7], MT.ACIER), facade: facadeTour });
   meshMors(); meshMatiere(); meshTourelle();
+}
+// Capot de poupée orange à gauche, liseré orange, socle noir et boîtier de la commande à droite (photo du tour)
+function facadeTour(f) {
+  const y0 = -520, OR = Fi([.9, .4, .13]), BLANC = Fi([.9, .9, .88]), NOIR = Fi([.07, .07, .08]), ECRAN = Fi([.03, .035, .04], MT.VERRE), CLAV = Fi([.82, .82, .8]), ROUGE = Fi([.78, .14, .09], MT.CAOUTCHOUC), VERT = Fi([.05, .55, .45], MT.CAOUTCHOUC);
+  f.boite([-600, y0 - 50, -230], [-150, y0 + 2, 520], OR, 10);                     // capot de poupée (cadre orange devant la broche)
+  f.boite([-560, y0 - 70, -120], [-330, y0 - 50, 300], NOIR, 6);                    // porte noire du capot
+  f.boite([-740, -400, -120], [-600, 0, 160], OR, 10);                             // boîte du moteur, en saillie à gauche
+  f.boite([-600, y0 - 30, -392], [1300, y0 + 2, -372], OR, 3);                     // liseré orange
+  f.boite([-600, y0 - 8, -640], [1300, y0 + 2, -420], NOIR, 3);                     // bas noir du socle
+  f.boite([-620, y0 - 20, -680], [1320, 350, -640], NOIR, 4);                       // socle
+  const x0 = 900, x1 = 1280, za = -120, zb = 440, yb = y0 - 90;                     // boîtier de la commande
+  f.boite([x0, yb, za], [x1, y0 + 2, zb], BLANC, 12);
+  f.boite([x0 + 20, yb - 4, zb - 200], [x0 + 190, yb + 2, zb - 30], ECRAN, 3);       // écran
+  f.boite([x0 + 205, yb - 4, zb - 200], [x1 - 20, yb + 2, zb - 30], CLAV, 3);        // clavier
+  f.boite([x0 + 20, yb - 4, za + 130], [x1 - 20, yb + 2, zb - 215], CLAV, 3);        // pupitre
+  f.boite([x0 + 20, yb - 4, za + 20], [x1 - 20, yb + 2, za + 115], Fi([.2, .22, .24]), 3);
+  [[x0 + 55, ROUGE], [x0 + 125, ROUGE], [x0 + 195, VERT], [x0 + 265, ROUGE], [x0 + 320, VERT]].forEach(([x, c]) => f.tourne([[0, 0], [0, 15], [3, 18], [22, 18], [22, 0]], c, { axe: 'y', o: [x, yb - 22, za + 67], N: 18 }));
 }
 // Mors durs à gradins (tournent avec la broche par l'uniforme rx) et rainures de la face du mandrin
 function meshMors() {
@@ -110,7 +129,7 @@ function dessine() {
   const { V, eye } = RENDU.camera(cam, ctr, r, W, H);
   RENDU.image(G.ctx, { W, H, V, eye, ctr, r, ld: [.45, -.8, 1.05], axe: 1, sol: [280, 0, 2700], expo: 1.05, objs: [
     { o: G.fixe }, eye[1] < 150 ? { o: G.dos } : {}, { o: G.mors, rx: R.bAng }, { o: G.mat, rx: R.bAng }, { o: G.chariot, T: [tc[0], 0, 0] }, { o: G.tour, T: tc, rz: R.tAng }, { o: G.buse, T: tc },
-    voirTraj && G.lig ? { o: G.lig, m: 4 } : {}, G.cop.L.length ? { o: G.cop.maille() } : {}, G.jet.actif ? { o: G.jet.maille(), tr: true, ombre: false } : {}, ...RENDU.carterObjs(voirCarter && G.carter, eye, porteA)] });
+    voirTraj && G.lig ? { o: G.lig, m: 4 } : {}, G.cop.L.length ? { o: G.cop.maille() } : {}, G.jet.actif ? { o: G.jet.maille(), tr: true, ombre: false } : {}, ...RENDU.carterObjs(voirCarter && G.carter, eye, porteA, cam.m !== 'machine')] });
 }
 { const pts = new Map(); let ec = 0; cv.addEventListener('pointerdown', e => { try { cv.setPointerCapture(e.pointerId); } catch {} pts.set(e.pointerId, [e.clientX, e.clientY]); ec = 0; });
   cv.addEventListener('pointermove', e => { const q = pts.get(e.pointerId); if (!q) return; if (pts.size === 1) { cam.y -= (e.clientX - q[0]) * .008; cam.p = Math.max(-.3, Math.min(1.57, cam.p + (e.clientY - q[1]) * .008)); } pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 2) { const [a, b] = [...pts.values()], n = Math.hypot(a[0] - b[0], a[1] - b[1]); if (ec) cam.d = Math.max(.15, Math.min(4, cam.d * ec / n)); ec = n; } sale = true; });

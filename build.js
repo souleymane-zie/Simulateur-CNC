@@ -6,6 +6,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildSync } from 'esbuild';
+import crypto from 'node:crypto';
+import { png } from './src/pwa/icone.js';
 
 const ici = path.dirname(fileURLToPath(import.meta.url));
 const src = f => fs.readFileSync(path.join(ici, 'src', f), 'utf8');
@@ -26,12 +28,26 @@ function modules(entree) {
   return r.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
 }
 
+// Site installable et hors ligne (src/pwa/) : manifeste, icônes et service worker, déclarés dans chaque page.
+// L'inscription du service worker ne se fait qu'en http(s) et échoue sans bruit ailleurs (fichier local, page publiée dans claude.ai).
+const PWA = '<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1d2330">'
+  + '<link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-192.png">'
+  + '<script>if(\'serviceWorker\' in navigator&&/^https?:$/.test(location.protocol))addEventListener(\'load\',()=>navigator.serviceWorker.register(\'sw.js\').catch(()=>{}))</script>';
+const empreinte = crypto.createHash('sha256');
+
 const pages = { 'index.html': ['accueil.html'], 'vmc.html': ['vmc.html', 'vmc.js'], 'tour.html': ['tour.html', 'tour.js'], 'carvera.html': ['carvera.html', 'carvera.js'] };
 for (const [sortie, [modele, entree]] of Object.entries(pages)) {
   let html = src(modele);
   // Fonctions de remplacement : évite l'interprétation des $ dans le code
   if (entree) html = html.replace('/*MODULES*/', () => modules(entree));
   if (html.includes('/*MODULES*/')) throw new Error(sortie + ' : marque non remplacée');
+  if (!html.includes('</head>')) throw new Error(sortie + ' : </head> absent');
+  html = html.replace('</head>', () => PWA + '</head>');
+  empreinte.update(html);
   fs.writeFileSync(path.join(ici, 'dist', sortie), html);
   console.log('dist/' + sortie, Math.round(html.length / 1024) + ' ko');
 }
+fs.copyFileSync(path.join(ici, 'src', 'pwa', 'manifest.webmanifest'), path.join(ici, 'dist', 'manifest.webmanifest'));
+for (const n of [192, 512]) fs.writeFileSync(path.join(ici, 'dist', 'icone-' + n + '.png'), png(n));
+fs.writeFileSync(path.join(ici, 'dist', 'sw.js'), src('pwa/sw.js').replace('simu-cnc-VERSION', 'simu-cnc-' + empreinte.digest('hex').slice(0, 12)));
+console.log('dist/sw.js, manifest.webmanifest, icone-192.png, icone-512.png');
