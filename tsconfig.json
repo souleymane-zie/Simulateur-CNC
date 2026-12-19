@@ -1,5 +1,5 @@
 {
-  // Vérification des types du JavaScript (npm run verifie) : rien n'est compilé, le code reste du JavaScript.
+  // Vérification des types du JavaScript de src/ (npm run verifie), avec les types du navigateur : rien n'est compilé, le code reste du JavaScript.
   "compilerOptions": {
     "allowJs": true,
     "checkJs": true,
@@ -8,10 +8,10 @@
     "module": "esnext",
     "moduleResolution": "bundler",
     "lib": ["es2022", "dom", "dom.iterable"],
-    "types": ["node"],
+    "types": [],
     "strict": false,
     "noUnusedLocals": true,
     "skipLibCheck": true
   },
-  "include": ["src/**/*.js", "build.js"]
+  "include": ["src/**/*.js", "src/types.d.ts"]
 }

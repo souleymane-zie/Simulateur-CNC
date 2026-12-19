@@ -8,4 +8,4 @@ Seul `WIFI.png` est renommé `wifi.png`.
 Les fichiers portant le logo de Makera (`icon.png`, `icon_blue.png`, `icon_square.png`, `presplash.png`)
 ne sont **pas** repris : le projet n'affiche aucun logo de marque.
 
-`build.js` les intègre dans `dist/carvera.html` (données base64) à la place de `/*ICONES*/`.
+`build.js` les intègre dans `dist/carvera.html` (données base64) par la constante `ICONES_CARVERA` (lue dans `src/carvera/icones.js`).

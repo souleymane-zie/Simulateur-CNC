@@ -32,7 +32,13 @@ npm test          # teste le moteur, le VMC, le tour GSK et la Carvera (Node 18 
 npm run build     # assemble src/ dans dist/ (index, vmc, tour, carvera)
 ```
 
-Les fichiers de `src/*.js` sont des modules JavaScript (`import` / `export`). Les pages publiées restent des fichiers uniques, sans dépendance.
+Le code est en modules JavaScript (`import` / `export`) : le moteur dans `src/*.js`, chaque page dans son dossier (`src/vmc/`, `src/tour/`, `src/carvera/`). Les pages publiées restent des fichiers uniques, sans dépendance.
+
+Après une réorganisation du code sans changement voulu, comparer le comportement avec l'assemblage précédent (Chromium et Playwright nécessaires) :
+
+```
+node tests/navigateur/compare.cjs <ancien dossier dist> dist
+```
 
 Ne modifiez pas les fichiers de `dist/` à la main : ils sont régénérés.
 

@@ -1,5 +1,6 @@
 // Assemble src/ en pages autonomes : dist/index.html (accueil), dist/vmc.html (centre d'usinage), dist/tour.html (tour GSK), dist/carvera.html (fraiseuse de bureau 4 axes).
-// Les modules de chaque page (src/entrees/) sont regroupés par esbuild en un seul script, inséré à la place de /*MODULES*/ :
+// Les modules de chaque page (src/entrees/ : src/vmc/, src/tour/, src/carvera/) sont regroupés par esbuild en un seul script,
+// inséré à la place de /*MODULES*/ ; les icônes Carvera y entrent par la constante ICONES_CARVERA :
 // chaque page reste un fichier unique, sans dépendance, publiable tel quel.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -20,6 +21,7 @@ function modules(entree) {
   const r = buildSync({
     entryPoints: [path.join(ici, 'src', 'entrees', entree)], bundle: true, write: false,
     format: 'iife', target: 'es2022', charset: 'utf8', legalComments: 'inline', logLevel: 'warning',
+    define: { ICONES_CARVERA: icones() },
   });
   return r.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
 }
@@ -29,8 +31,7 @@ for (const [sortie, [modele, entree]] of Object.entries(pages)) {
   let html = src(modele);
   // Fonctions de remplacement : évite l'interprétation des $ dans le code
   if (entree) html = html.replace('/*MODULES*/', () => modules(entree));
-  html = html.replace('/*ICONES*/', icones);
-  if (/\/\*(MODULES|ICONES)\*\//.test(html)) throw new Error(sortie + ' : marque non remplacée');
+  if (html.includes('/*MODULES*/')) throw new Error(sortie + ' : marque non remplacée');
   fs.writeFileSync(path.join(ici, 'dist', sortie), html);
   console.log('dist/' + sortie, Math.round(html.length / 1024) + ' ko');
 }

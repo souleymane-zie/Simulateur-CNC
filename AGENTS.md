@@ -45,17 +45,22 @@ Site public : Vercel, relié au dépôt, déploie `main` (branche par défaut du
 | `src/data.js` | Outils, bruts, 8 programmes d'exemple, aide sur les codes |
 | `src/accueil.html` | Page d'accueil (`/`) : choix entre le VMC et le tour |
 | `src/vmc-core.js` | VMC sans DOM : courses, montage, contacts, éditeur mot à mot, programmes |
-| `src/vmc.html` | VMC : rendu 3D (la table bouge en X Y), écran, clavier MDI, pupitre, manivelle, guide |
+| `src/vmc.html` | VMC : page (disposition et styles) ; le script est dans `src/vmc/` |
+| `src/vmc/` | VMC, un module par partie : `base` (outils communs), `donnees` (sauvegarde), `etat`, `vue3d` (la table bouge en X Y), `alarmes`, `manuel`, `cycle`, `boucle`, `ecran`, `touches-ecran`, `clavier` (MDI), `pupitre`, `vue`, `atelier`, `atelier-outils`, `demarrage` |
 | `src/tour-core.js` | Tour GSK sans DOM : repère machine, tourelle, courses, mandrin, pied à coulisse, éditeur plein écran |
 | `src/carvera-core.js` | Fraiseuse de bureau type Carvera sans DOM : courses, montage 3 et 4 axes, changeur, outils, exemples |
-| `src/carvera.html` | Fraiseuse de bureau 4 axes : rendu 3D, reproduction du logiciel de pilotage du constructeur (CarveraController), atelier, guide |
+| `src/carvera.html` | Fraiseuse de bureau 4 axes : page ; le script est dans `src/carvera/` |
+| `src/carvera/` | Carvera : `base`, `icones`, `donnees`, `vue3d`, `messages`, `deplacement`, `programmes`, `commandes`, puis le logiciel reproduit (`bandeau`, `menus`, `fenetres`, `fichier`, `pages`), `boucle`, `machine`, `atelier`, `guide`, `demarrage` |
 | `tests/carvera.test.js` | Axe A, matière `Rotatif`, M6/M491, plaque 3 axes et six pans 4 axes complets |
-| `src/tour.html` | Tour GSK 980TDc : rendu 3D (tourelle avant), écran, clavier, pupitre, manivelle, guide |
+| `src/tour.html` | Tour GSK 980TDc : page ; le script est dans `src/tour/` |
+| `src/tour/` | Tour : mêmes parties que le VMC (`clavier` = clavier du 980TDc, `vue3d` = tourelle avant) |
 | `src/son.js` | Effets sonores synthétisés (Web Audio) : broche, axes, coupe, arrosage, touches, alarmes, outils |
 | `src/rendu.js` | Rendu 3D commun VMC et tour (WebGL 2) : matières, éclairage, reflets, ombres, construction des maillages |
-| `build.js` | Regroupe avec esbuild les modules de chaque page (`src/entrees/`) en un script inséré à la place de `/*MODULES*/`, et les icônes Carvera à la place de `/*ICONES*/` |
-| `src/entrees/` | Un fichier par page : importe les modules et les expose en variables globales (`CNC`, `VMC`…) au script de la page, pas encore découpé |
+| `build.js` | Regroupe avec esbuild les modules de chaque page (`src/entrees/`) en un script inséré à la place de `/*MODULES*/` ; les icônes Carvera entrent par la constante `ICONES_CARVERA` (option `define`) |
+| `src/entrees/` | Un fichier par page : importe ses modules dans l'ordre d'origine du script |
+| `src/types.d.ts` | Déclarations pour la vérification : `ICONES_CARVERA`, sélections du DOM typées en boutons et champs, `window.__vmc`… |
 | `tsconfig.json` | Vérification des types du JavaScript de `src/` (`npm run verifie`, TypeScript, sans compilation) |
+| `tests/navigateur/compare.cjs` | Compare le comportement de deux assemblages dans Chromium : actions aléatoires sur tous les boutons, puis usinage complet |
 | `src/carvera-icones/` | Icônes PNG du logiciel CarveraController (GPL v3), sans les logos |
 | `tests/moteur.test.js` | Exemples, cotes, alarmes, cycles |
 | `tests/vmc.test.js` | Éditeur, contacts, courses, montage, repère machine, O0101 complet |
@@ -67,9 +72,13 @@ Site public : Vercel, relié au dépôt, déploie `main` (branche par défaut du
 - JavaScript sans bibliothèque à l'exécution, dans le navigateur. Choix confirmé à l'analyse : utilisable sur téléphone sans installation.
 - `src/*.js` sont des **modules ES** (`export default CNC`, `export { OUTILS, … }`), `package.json` est en `"type": "module"` ; les tests les importent directement.
 - Outils de développement seulement (`devDependencies`) : esbuild (assemblage) et TypeScript (vérification). `npm install` avant le premier `npm test`.
-- `npm run verifie` : `tsc` en `checkJs` sur `src/` (`strict` désactivé, `noUnusedLocals` activé). Les tests et les scripts écrits dans les pages HTML ne sont pas encore vérifiés. Ajouter des annotations JSDoc plutôt que du TypeScript, pour que le code reste exécutable tel quel.
+- `npm run verifie` : `tsc` en `checkJs` sur tout `src/`, pages comprises, avec les types du navigateur (`strict` désactivé, `noUnusedLocals` activé). Les tests ne sont pas vérifiés. Ajouter des annotations JSDoc plutôt que du TypeScript, pour que le code reste exécutable tel quel.
 - Vercel lance `verifie`, `test` puis `build`.
-- Suite prévue : sortir les scripts des pages HTML en modules (`src/vmc/`, `src/tour/`, `src/carvera/`, plus un dossier commun), puis les faire entrer dans la vérification ; durcir ensuite (`strictNullChecks`, environ 100 erreurs le 19/12/2026).
+- Pages découpées le 19/12/2026 : les fichiers HTML ne gardent que la disposition et les styles ; chaque partie du script (repérée par ses titres `/* ---------- … */`) est devenue un module de `src/vmc/`, `src/tour/` ou `src/carvera/`. Découpage fait par programme, d'après l'arbre syntaxique : le code de chaque partie est inchangé, sauf les imports et exports.
+  - Un import ne peut pas être réaffecté : une variable modifiée depuis un autre module (`D`, `piece`, `G`, `sale`, `traj`…) l'est par sa fonction `fixeNom(valeur)`, déclarée dans le module d'origine (`fixeSale(true)` pour `sale = true`).
+  - Ordre de chargement : esbuild suit l'ordre des modules ES, qui n'est pas celui de l'entrée quand un module en importe un plus loin. Vérifié au découpage : aucun module n'utilise au chargement un module chargé après lui. Garder cette règle (code exécuté au chargement : seulement ce qui vient des modules précédents).
+  - Contrôle : `node tests/navigateur/compare.cjs <ancien dist> dist` a donné un comportement identique (375 états relevés au fil de 9 000 actions aléatoires, usinage complet des trois machines) et des captures identiques au pixel. À relancer après toute réorganisation sans changement voulu.
+- Suites possibles : mettre en commun ce que le VMC et le tour ont en double (`donnees`, `alarmes`, `boucle`, une partie de `vue3d`) ; durcir la vérification (`strictNullChecks`, environ 100 erreurs le 19/12/2026).
 
 ## Fonctionnement
 
@@ -77,7 +86,7 @@ Site public : Vercel, relié au dépôt, déploie `main` (branche par défaut du
 2. `ev` est une liste d'événements : `mv` (mouvement), `dw` (temporisation), `tool`, `stop`, `end`.
    Un mouvement a `k` = `G0`, `G1` ou `TH` (filetage), ses points `a` et `b`, sa ligne source et un instantané `st` des modaux. Les arcs sont découpés en segments.
 3. Une erreur de programme arrête la liste ; `alarm` se déclenche quand le cycle atteint ce point.
-4. `avance(dt)` dans `vmc.html` et `tour.html` parcourt les événements et appelle `CNC.usiner()`, qui enlève la matière et renvoie un message en cas de choc.
+4. `avance(dt)` dans `src/vmc/cycle.js` et `src/tour/cycle.js` parcourt les événements et appelle `CNC.usiner()`, qui enlève la matière et renvoie un message en cas de choc.
 
 Matière :
 
@@ -137,7 +146,7 @@ Demande : « Ajoute la machine Makera CNC de bureau Carvera avec l'option 4 axes
 - Logiciel de pilotage reproduit (18/12/2026, demande « fait des recherches pour avoir l'interface de contrôle ») d'après le code source du logiciel du constructeur, **CarveraController** (dépôt GitHub officiel `MakeraInc/CarveraController`, licence GPL v3, compatible avec celle du projet ; la version communautaire `Carvera-Community/Carvera_Controller`, en GPL-2.0, a seulement été consultée, rien n'en est repris) : `makera.kv` (disposition, tailles, couleurs), `makera.py` et `Controller.py` (commandes envoyées), `CNC.py` (ancres, dégagement, module 4 axes), `locales/fr/LC_MESSAGES/fr.po` (libellés français exacts ; ceux que le logiciel laisse en anglais restent en anglais : Probe..., Clearance, Value:…).
   Bandeau de tuiles (état, X Y Z A avec coordonnées de travail et machine, avance, broche, outil, laser, menu), page Fichier (lignes G-code, MDI, aperçu : rouge = rapide, vert = coupe, filtre T1–T8, lecture), page Commande (cercle XY, 3 × 3 du milieu, cercle Z/A, pas), barre du bas (fichier, Configurer et Exécuter, pause, arrêt, progression, stop rouge), fenêtres Déf. Orig. (Ancre1, Ancre2, Origine 4 Axes, Position Actuelle) et Distant/Local.
   Commandes interprétées : `$H`, `$X`, `reset`, `M6T#`, `M6T-1`, `M491`, `M493.2T#`, `G10L20P0`, `G10L2P0`, `M496.1` à `.5`, `M220 S`, `M223 S`, avance manuelle `G91G0`. États en anglais comme dans le logiciel (Idle, Run, Tool, Alarm, Home, Hold, Wait, Pause, N/A) avec les couleurs `STATECOLOR`.
-  Icônes : **celles du logiciel**, copiées de `src/data/` du dépôt officiel dans `src/carvera-icones/` (provenance dans son `README.md`), intégrées en base64 par `build.js` (`/*ICONES*/` → `PNG`). Affichées en masque CSS teinté par `currentColor`, sauf `stop` (image en couleurs). Logos exclus. Comme dans `makera.kv`, `zoom_out.png` (dessin « + ») agrandit. Le logiciel n'a pas pu être lancé (exécution refusée dans la session) : rien n'a été comparé à une capture d'écran réelle. Ancienne page imaginée gardée dans l'historique git.
+  Icônes : **celles du logiciel**, copiées de `src/data/` du dépôt officiel dans `src/carvera-icones/` (provenance dans son `README.md`), intégrées en base64 par `build.js` (constante `ICONES_CARVERA` → `PNG`, dans `src/carvera/icones.js`). Affichées en masque CSS teinté par `currentColor`, sauf `stop` (image en couleurs). Logos exclus. Comme dans `makera.kv`, `zoom_out.png` (dessin « + ») agrandit. Le logiciel n'a pas pu être lancé (exécution refusée dans la session) : rien n'a été comparé à une capture d'écran réelle. Ancienne page imaginée gardée dans l'historique git.
 - Valeurs de `CNC.py` reprises dans `CARVERA.CONF` : ancre 1 (−360,158 ; −234,568), ancre 2 à (+90 ; +45), dégagement (−75 ; −3 ; −3), origine 4 axes = ancre 1 + (−8 ; +37,5), mandrin à 11 mm et face à 51 mm de l'origine 4 axes, contre-pointe. Le brut 3 axes est posé à 10 × 10 mm de l'ancre 1 (décalages par défaut du logiciel).
 - Supposé (sites makera.com et gitbook bloqués par le réseau de la session) : sens des axes (zéro en haut à l'arrière droit, courses négatives), A autour d'un axe parallèle à X, positions du changeur et du capteur, mesure automatique de la longueur à chaque M6, avance des degrés comptés comme des mm, capot obligatoire pour lancer, liaison USB/WiFi simulée.
 - Repère machine : nez de broche ; pointe = nez − L. Le moteur reçoit `tlo(n, frais)` (longueur mesurée, appliquée sans G43) et `axeA` ; ses événements portent `aa`/`ab` (A de travail, la page ajoute `wcs[3]`).
@@ -193,7 +202,7 @@ Demande : « Ajoute la machine Makera CNC de bureau Carvera avec l'option 4 axes
 2. Usure progressive des outils avec la longueur coupée ; correction de bec dans les cycles G71/G72/G73.
 3. Séparer les dialectes (FANUC, GSK, Siemens) en modules de configuration.
 4. Ajouter outils tournants et axe C, puis 4e et 5e axes. Ces derniers exigent un autre modèle de matière.
-5. Découper les scripts de `vmc.html` et `tour.html`, denses, en modules.
+5. Mettre en commun le code en double du VMC et du tour (scripts découpés en modules le 19/12/2026).
 
 ## Règles à garder
 

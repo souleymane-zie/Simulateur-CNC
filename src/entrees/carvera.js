@@ -1,6 +1,19 @@
-// Modules de la fraiseuse de bureau, exposés à la page carvera.html (son script n'est pas encore découpé en modules)
-import CNC from '../engine.js';
-import CARVERA from '../carvera-core.js';
-import SON from '../son.js';
-import RENDU from '../rendu.js';
-Object.assign(globalThis, { CNC, CARVERA, SON, RENDU });
+// Fraiseuse de bureau type Carvera : modules de la page src/carvera.html, dans l'ordre d'origine du script.
+import '../carvera/base.js';
+import '../carvera/icones.js';
+import '../carvera/donnees.js';
+import '../carvera/vue3d.js';
+import '../carvera/messages.js';
+import '../carvera/deplacement.js';
+import '../carvera/programmes.js';
+import '../carvera/commandes.js';
+import '../carvera/bandeau.js';
+import '../carvera/menus.js';
+import '../carvera/fenetres.js';
+import '../carvera/fichier.js';
+import '../carvera/pages.js';
+import '../carvera/boucle.js';
+import '../carvera/machine.js';
+import '../carvera/atelier.js';
+import '../carvera/guide.js';
+import '../carvera/demarrage.js';

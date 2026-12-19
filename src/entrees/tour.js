@@ -1,8 +1,16 @@
-// Modules du tour GSK, exposés à la page tour.html (son script n'est pas encore découpé en modules)
-import CNC from '../engine.js';
-import { OUTILS, BRUTS, EXEMPLES, CODES } from '../data.js';
-import VMC from '../vmc-core.js';
-import TOUR from '../tour-core.js';
-import SON from '../son.js';
-import RENDU from '../rendu.js';
-Object.assign(globalThis, { CNC, OUTILS, BRUTS, EXEMPLES, CODES, VMC, TOUR, SON, RENDU });
+// Tour GSK 980TDc : modules de la page src/tour.html, dans l'ordre d'origine du script.
+import '../tour/base.js';
+import '../tour/donnees.js';
+import '../tour/etat.js';
+import '../tour/vue3d.js';
+import '../tour/alarmes.js';
+import '../tour/manuel.js';
+import '../tour/cycle.js';
+import '../tour/boucle.js';
+import '../tour/ecran.js';
+import '../tour/clavier.js';
+import '../tour/pupitre.js';
+import '../tour/vue.js';
+import '../tour/atelier.js';
+import '../tour/atelier-outils.js';
+import '../tour/demarrage.js';
