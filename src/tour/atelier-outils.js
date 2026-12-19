@@ -1,6 +1,8 @@
 // Tour GSK 980TDc — Paramétrage des outils
 // Module tiré du script de src/tour.html (découpage du 19/12/2026).
 import TOUR from '../tour-core.js';
+import { champsBrut, creeGuide, listeAide, onglet } from '../commun/atelier.js';
+import { confirme } from '../commun/page.js';
 import { $, C, CLE, TUR, TUR0, copy, esc, nb } from './base.js';
 import { D, defaut, fixeD, garde } from './donnees.js';
 import { R, enMarche, ofs } from './etat.js';
@@ -39,7 +41,7 @@ function clicOutils(b) {
   if (b.id === 'outAnn') { outEd = 0; pageOutils(); return true; }
   if (!['outOk', 'outOrig'].includes(b.id)) return false;
   if (enMarche()) { dit('Arrêtez le cycle (RESET) avant de modifier les outils.'); return true; }
-  if (b.id === 'outOrig') { if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = 'Confirmer : outils d’origine ?'; setTimeout(() => { if (b.isConnected) { delete b.dataset.ok; b.textContent = 'Remettre les outils d’origine'; } }, 4000); return true; }
+  if (b.id === 'outOrig') { if (!confirme(b, 'Confirmer : outils d’origine ?', 'Remettre les outils d’origine')) return true;
     TUR.splice(0, TUR.length, ...copy(TUR0)); outilsChanges('Outils d’origine remis sur la tourelle.'); return true; }
   const val = k => $('o-' + k).value, t = TOUR.outilValide({ n: outEd, nom: val('nom'), type: val('type'), tx: nb(val('tx')), tz: nb(val('tz')), w: nb(val('w')), rb: nb(val('rb')) || 0, ux: nb(val('ux')) || 0, uz: nb(val('uz')) || 0 });
   if (typeof t === 'string') { dit(t); return true; }
@@ -48,7 +50,7 @@ function clicOutils(b) {
   outilsChanges((avant.tx !== t.tx || avant.tz !== t.tz || (avant.rb || 0) !== (t.rb || 0) ? `Poste ${t.n} enregistré. Refaites le correcteur ${p2(t.n)} (X, Z${(avant.rb || 0) !== (t.rb || 0) ? ' et R' : ''}).` : `Poste ${t.n} enregistré.`) + ((avant.ux || 0) !== (t.ux || 0) || (avant.uz || 0) !== (t.uz || 0) ? ' Usure modifiée : mesurez la pièce et corrigez avec OFFSET → F2 WEAR.' : '')); return true;
 }
 function pageAide() {
-  $('o-aide').innerHTML = `<h2>Pupitre et écran</h2><dl style="display:grid;grid-template-columns:minmax(90px,auto) 1fr;gap:6px 12px">${[
+  $('o-aide').innerHTML = `<h2>Pupitre et écran</h2><dl style="display:grid;grid-template-columns:minmax(90px,auto) 1fr;gap:6px 12px">${listeAide([
     ['EDIT', 'Édition plein écran : les caractères tapés vont directement dans le programme, à la place du curseur jaune. EOB termine le bloc (nouvelle ligne). INSERT/ALTER : insertion ou remplacement. DELETE efface le caractère du curseur, CANCEL celui d’avant. Changer de programme : PROGRAM puis F2 (DIR).'],
     ['Touches doubles', 'P/Q, H/Y, F/E, R/V, L/D, I/A, J/B, K/C, M/[, S/], T/= : un appui donne la grande lettre, un second appui rapide la remplace par la petite. Même principe pour − + espace, . < > et / * #.'],
     ['AUTO', 'Exécute le programme ouvert, à partir de la ligne du curseur (RESET : retour au début).'],
@@ -70,7 +72,7 @@ function pageAide() {
     ['ALARM, SETTING', 'ALARM : alarmes, historique et avertissements. SETTING : PROGRAM SWITCH (protection des programmes) et point décimal.'],
     ['PARAMETER, DIAGNOSIS, GRAPH', 'Paramètres principaux (lecture), entrées et sorties (capteurs de tourelle, arrêt d’urgence…), et dessin du trajet en ZX. PLC, DATA OUTPUT et CHANGE : non simulés.'],
     ['RESET', 'Arrête le cycle, la broche et l’arrosage, efface les alarmes dont la cause a disparu.'],
-    ['Clavier', 'Sur ordinateur, touchez l’écran puis tapez directement : Entrée = EOB dans l’éditeur, DATA INPUT ailleurs. La ligne « > » accepte aussi le clavier du téléphone.']].map(([a, b]) => `<dt><b>${a}</b></dt><dd style="margin:0">${b}</dd>`).join('')}</dl>
+    ['Clavier', 'Sur ordinateur, touchez l’écran puis tapez directement : Entrée = EOB dans l’éditeur, DATA INPUT ailleurs. La ligne « > » accepte aussi le clavier du téléphone.']])}</dl>
     <h3>Alarmes simulées</h3><p><small>ESP arrêt d’urgence · ZRN origine non faite · SL± limite logicielle · HL± fin de course · PS… erreur de programme (numérotation de style FANUC du moteur) · SIM collision ou contact (propre au simulateur). Les vrais numéros GSK n’ont pas été vérifiés.</small></p>`;
 }
 const okOutil = n => { const t = TUR[n - 1], o = ofs('g', n), w = ofs('w', n), zi = D.brut.l - C.ZR - t.tz, zf = zi + faceZ(); return Math.abs(o[0] + w[0] - (t.tx - C.XR)) < 0.03 && (Math.abs(o[1] + w[1] - zi) < 0.05 || Math.abs(o[1] + w[1] - zf) < 0.12); };
@@ -85,13 +87,13 @@ const GUIDE = [
   ['Essai bloc à bloc', 'Mode <b>EDIT</b>, PROGRAM puis F2 (DIR) : choisissez O0001 et DATA INPUT. Mode <b>AUTO</b>, allumez <b>SINGLE</b>, F. OVERRIDE à 50 %, rapide X10 (25 %), puis <b>CYCLE START</b> pour chaque bloc. Suivez POSITION → F3 (ALL).', () => GUIDE.vu],
   ['Usinage', 'Éteignez SINGLE, remettez 100 % et lancez le cycle. Mesurez ensuite la pièce au pied à coulisse et corrigez l’usure (OFFSET → F2 WEAR, U−0.02 DATA INPUT) si un diamètre est trop gros.', () => D.pieces > 0]
 ];
-function guide() { const el = $('guide'); if (!el) return; if (R.etat !== 'repos' && R.sbk && R.mode === 'AUTO') GUIDE.vu = true; const h = GUIDE.map(([t, d, f]) => `<li class="${f() ? 'ok' : ''}"><b>${t}</b><p>${d}</p></li>`).join(''); if (el.dataset.h !== h) { el.innerHTML = '<ol>' + h + '</ol>'; el.dataset.h = h; } }
+const guide = creeGuide(R, GUIDE, 'AUTO');
 $('atelier').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.o) { document.querySelectorAll('.onglets button').forEach(x => x.setAttribute('aria-selected', String(x === b))); ['guide', 'brut', 'aide'].forEach(o => $('o-' + o).hidden = o !== b.dataset.o); return; }
+  if (onglet(b)) return;
   if (clicOutils(b)) return;
   if (b.id === 'neuf') { if (enMarche()) return; brutNeuf(); msg('Barre neuve en place.'); }
   if (b.id === 'auto') { const r = TOUR.reglageIdeal(D.brut, TUR); for (const t of TUR) { D.ofs.g[t.n] = [r[t.n][0], r[t.n][1], t.rb || 0, t.type === 'filetage' ? 0 : 3]; D.ofs.w[t.n] = [0, 0]; } garde(); prevoir(); msg('Correcteurs 001 à 004 réglés.'); tout(); }
-  if (b.id === 'usine') { if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = 'Confirmer : tout effacer ?'; setTimeout(() => { if (b.isConnected) { delete b.dataset.ok; b.textContent = 'Réinitialiser tout'; } }, 4000); return; } localStorage.removeItem(CLE); fixeD(defaut()); outEd = 0; chargeOutils(); meshTourelle(); R.pos = D.pos.slice(); R.tool = TUR[0]; R.tAng = 0; R.on = false; R.ref = [false, true, false]; progOuvert(D.cur); brutNeuf(); pageBrut(); tout(); } });
-$('o-brut').addEventListener('change', e => { const i = e.target, v = nb(i.value); if (!i.id || !i.id.startsWith('b-')) return; if (enMarche()) { pageBrut(); return; } if (!(v >= +i.dataset.a && v <= +i.dataset.z)) { pageBrut(); return msg(`Brut : entre ${i.dataset.a} et ${i.dataset.z} mm.`); } D.brut[i.id.slice(2)] = v; garde(); brutNeuf(); prevoir(); tout(); });
+  if (b.id === 'usine') { if (!confirme(b, 'Confirmer : tout effacer ?', 'Réinitialiser tout')) return; localStorage.removeItem(CLE); fixeD(defaut()); outEd = 0; chargeOutils(); meshTourelle(); R.pos = D.pos.slice(); R.tool = TUR[0]; R.tAng = 0; R.on = false; R.ref = [false, true, false]; progOuvert(D.cur); brutNeuf(); pageBrut(); tout(); } });
+champsBrut({ D: () => D.brut, enMarche: () => enMarche(), pageBrut: () => pageBrut(), msg: s => msg(s), garde: () => garde(), applique: () => { brutNeuf(); prevoir(); tout(); } });
 
 export { chargeOutils, guide, pageAide, pageOutils };

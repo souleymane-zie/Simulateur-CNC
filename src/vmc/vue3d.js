@@ -1,19 +1,17 @@
 // Centre d'usinage VMC — 3D
 // Module tiré du script de src/vmc.html (découpage du 19/12/2026).
 import RENDU from '../rendu.js';
+import { contexte, gestes, prepare, taille } from '../commun/vue3d.js';
 import VMC from '../vmc-core.js';
 import { $, C, MAG } from './base.js';
 import { D } from './donnees.js';
 import { Lout, R, piece } from './etat.js';
 
 /* ---------- 3D ---------- */
-const cv = $('gl'), gl = cv.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: false });
+const cv = $('gl'), gl = contexte(cv);
 let G = null, sale = true, cam = { y: -.55, p: .42, d: 1, m: 'piece' }, voirTraj = true, traj = [], rotB = 0; let voirCarter = true, porteA = 0;  // carénage affiché, ouverture des portes (0 à 1)
 const { M: MT, F: Fi } = RENDU;
-function prepGL() {
-  if (!gl) { $('dro').textContent = 'Vue 3D indisponible : WebGL 2 absent.'; return; }
-  G = { ctx: RENDU.init(gl), cop: new RENDU.Copeaux(gl), jet: new RENDU.Jet(gl) };
-}
+function prepGL() { const g = prepare(gl, $('dro')); if (g) G = g; }
 const buf = (loc, n, data, dyn) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, dyn ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, n, gl.FLOAT, false, 0, 0); return b; };
 const libere = o => RENDU.libere(gl, o), envoie = (m, l) => RENDU.envoie(gl, m, l);
 // Finitions : peinture de la machine (vert d'après la photo), crème de la tête, acier rectifié, fonte brunie…
@@ -118,7 +116,7 @@ function meshMatiere() {
 function majMatiere() { const m = G.mat; if (!m || m.v === piece.v) return; m.v = piece.v; const { S, h } = m, H = piece.h, z = -piece.z; for (let i = 0; i < S.length; i++) h[i] = S[i] < 0 ? z : H[S[i]]; gl.bindBuffer(gl.ARRAY_BUFFER, m.b[1]); gl.bufferSubData(gl.ARRAY_BUFFER, 0, h); }
 function meshTraj() { if (!G) return; libere(G.lig); G.lig = null; const t = new RENDU.Maille(); let L = Lout(); for (const e of traj) { if (e.t === 'tool') L = (VMC.reel(MAG.find(q => q.n === e.n)) || { L: 0 }).L; if (e.t !== 'mv') continue; const k = e.k === 'G0' ? [.95, .65, .2] : [.25, .85, .95]; t.ligne([e.a[0], e.a[1], e.a[2] - L], [e.b[0], e.b[1], e.b[2] - L], k); } if (t.p.length) G.lig = envoie(t, true); sale = true; }
 function dessine() {
-  if (!G) return; const dpr = Math.min(devicePixelRatio || 1, 2), W = Math.round(cv.clientWidth * dpr), H = Math.round(cv.clientHeight * dpr); if (!W || !H) return; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  if (!G) return; const wh = taille(cv); if (!wh) return; const [W, H] = wh;
   const b = D.brut, c = VMC.coin(b), dep = [-R.pos[0], -R.pos[1], 0], tip = [0, 0, R.pos[2] - Lout()], tz = Z0();
   let ctr, r; if (cam.m === 'machine') { ctr = voirCarter ? [250, 0, tz + 560] : [0, 100, tz + 560]; r = voirCarter ? 1850 : 980; } /* avec le carénage : machine et pupitre sur son bras */ else if (cam.m === 'outil') { ctr = tip; r = Math.max(45, (R.tool ? R.tool.d : 20) * 2.2); } else { ctr = [c[0] + b.x / 2 + dep[0], c[1] + b.y / 2 + dep[1], c[2] - b.z / 2 + 10]; r = Math.hypot(b.x, b.y) * .62 + 30; }
   const { V, eye } = RENDU.camera(cam, ctr, r, W, H); majMatiere();
@@ -132,9 +130,7 @@ function dessine() {
     { o: G.tete, T: [0, 0, R.pos[2]] }, { o: G.outil, T: tip, rz: rotB, P: vit ? .5 : 1 }, voirTraj && G.lig ? { o: G.lig, m: 4, T: dep } : {},
     G.cop.L.length ? { o: G.cop.maille(), T: dep } : {}, G.jet.actif ? { o: G.jet.maille(), tr: true, ombre: false } : {}, ...RENDU.carterObjs(voirCarter && G.carter, eye, porteA, cam.m !== 'machine')] });
 }
-{ const pts = new Map(); let ec = 0; cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); ec = 0; });
-  cv.addEventListener('pointermove', e => { const q = pts.get(e.pointerId); if (!q) return; if (pts.size === 1) { cam.y -= (e.clientX - q[0]) * .008; cam.p = Math.max(-.1, Math.min(1.57, cam.p + (e.clientY - q[1]) * .008)); } pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 2) { const [a, b] = [...pts.values()], n = Math.hypot(a[0] - b[0], a[1] - b[1]); if (ec) cam.d = Math.max(.15, Math.min(4, cam.d * ec / n)); ec = n; } sale = true; });
-  for (const t of ['pointerup', 'pointercancel']) cv.addEventListener(t, e => { pts.delete(e.pointerId); ec = 0; }); cv.addEventListener('wheel', e => { e.preventDefault(); cam.d = Math.max(.15, Math.min(4, cam.d * Math.exp(e.deltaY * .001))); sale = true; }, { passive: false }); }
+gestes(cv, cam, -.1, () => { sale = true; });
 
 // Affectations depuis les autres modules (un import ne peut pas être réaffecté)
 const fixeG = v => { G = v; };

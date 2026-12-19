@@ -1,9 +1,10 @@
 // Tour GSK 980TDc — Cycle automatique
 // Module tiré du script de src/tour.html (découpage du 19/12/2026).
 import CNC from '../engine.js';
+import { creePorte } from '../commun/vues.js';
 import TOUR from '../tour-core.js';
 import VMC from '../vmc-core.js';
-import { $, C, TUR } from './base.js';
+import { C, TUR } from './base.js';
 import { D, garde } from './donnees.js';
 import { R, RAP, loc, mdiTx, ofs, piece, tofs, tx } from './etat.js';
 import { fixeSale } from './vue3d.js';
@@ -13,12 +14,7 @@ import { tout } from './ecran.js';
 /* ---------- Cycle automatique ---------- */
 const opts = x => ({ machine: 'tour', profil: 'gsk', home: [0, 0, 0], pos: R.pos.slice(), outils: TUR.map(t => ({ n: t.n, type: t.type, w: t.w })), outil: R.tool.n, tofs, tnr: n => [+(ofs('g', n)[2] || 0), +(ofs('g', n)[3] || 0)], offInit: true, micron: D.micron, saut: R.bdt, etat: { ...R.modal, tool: R.tool.n, sdir: R.broche, s: R.S, cool: R.arros }, ...x });
 // Portes du carénage : ouvrir pendant le cycle provoque un arrêt d'avance ; CYCLE START refusé porte ouverte
-function porte(o) {
-  R.porte = o; $('vPorte').setAttribute('aria-pressed', o); fixeSale(true);
-  if (o && R.etat === 'marche') { R.etat = 'pause'; msg('Porte ouverte : arrêt d’avance de sécurité. Fermez la porte puis CYCLE START pour reprendre.'); }
-  else msg(o ? 'Porte ouverte.' : 'Porte fermée.');
-  tout();
-}
+const porte = creePorte({ R, salir: () => fixeSale(true), msg: s => msg(s), tout: () => tout() });
 function depart() {
   if (R.porte && R.on) return msg('Porte ouverte : fermez la porte (bouton « Porte » sous la vue) avant CYCLE START.');
   if (R.etat === 'pause') { if (R.mode !== 'AUTO' && R.mode !== 'MDI') return msg('Remettez le mode AUTO (ou MDI) pour reprendre le cycle.'); R.etat = 'marche'; msg(''); return tout(); }

@@ -1,6 +1,7 @@
 // Tour GSK 980TDc — Démarrage
 // Module tiré du script de src/tour.html (découpage du 19/12/2026).
 import TOUR from '../tour-core.js';
+import { surveille } from '../commun/vue3d.js';
 import { $, C, CLE, TUR } from './base.js';
 import { D, fixeD } from './donnees.js';
 import { R, mdiTx, piece, tx } from './etat.js';
@@ -15,8 +16,7 @@ import { brutNeuf, pageBrut } from './atelier.js';
 import { chargeOutils, pageAide } from './atelier-outils.js';
 
 /* ---------- Démarrage ---------- */
-const obs = new ResizeObserver(() => { fixeSale(true); }); obs.observe(cv);
-cv.addEventListener('webglcontextlost', e => e.preventDefault()); cv.addEventListener('webglcontextrestored', () => { prepGL(); scene(); meshTraj(); });
+surveille(cv, () => fixeSale(true), () => { prepGL(); scene(); meshTraj(); });
 window.__tour = { R, D: () => D, cam, vue: () => { fixeSale(true); }, piece: () => piece, touche, tape, avance, va, mode: v => mode(v), fonction: f => fonction(f), tx: () => tx, mdiTx: () => mdiTx, TOUR, tout };
 function demarre() {
   try { const x = JSON.parse(localStorage.getItem(CLE)); if (x && x.progs && x.ofs) fixeD({ ...D, ...x }); } catch {}

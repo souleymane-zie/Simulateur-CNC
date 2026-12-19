@@ -497,21 +497,43 @@ small{font-size:14px;color:var(--doux)}
   })();
   var vmc_core_default = VMC;
 
-  // src/vmc/base.js
+  // src/commun/page.js
   var $ = (i) => (
     /** @type {any} */
     document.getElementById(i)
   );
   var esc = (s) => String(s).replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
+  var copy = (o) => JSON.parse(JSON.stringify(o));
+  var nb = (s) => parseFloat(String(s).replace(",", "."));
+  var f3 = (v) => (Math.abs(v) < 5e-4 ? 0 : v).toFixed(3);
+  function confirme(b, question, libelle) {
+    if (b.dataset.ok) return true;
+    b.dataset.ok = 1;
+    b.textContent = question;
+    setTimeout(() => {
+      if (b.isConnected) {
+        delete b.dataset.ok;
+        b.textContent = libelle;
+      }
+    }, 4e3);
+    return false;
+  }
+  var sauvegarde = (cle, donnees, maj) => () => {
+    try {
+      const D2 = donnees();
+      maj(D2);
+      localStorage.setItem(cle, JSON.stringify(D2));
+    } catch {
+    }
+  };
+
+  // src/vmc/base.js
   var C = vmc_core_default.CONF;
   var MAG = vmc_core_default.MAGASIN;
   var CLE = "simu-vmc-v1";
   var AX = "XYZ";
   var WCS = [54, 55, 56, 57, 58, 59];
-  var copy = (o) => JSON.parse(JSON.stringify(o));
-  var nb = (s) => parseFloat(String(s).replace(",", "."));
   var MAG0 = copy(MAG);
-  var f3 = (v) => (Math.abs(v) < 5e-4 ? 0 : v).toFixed(3);
   var pad = (v, n = 9) => f3(v).padStart(n);
 
   // src/data.js
@@ -922,14 +944,10 @@ M30`]
     return { progs, cur: "0101", ofs: { h: {}, hw: {}, d: {}, dw: {} }, wcs, brut: { ...BRUTS.fraise }, micron: false, pos: C.allumage.slice(), outil: 0, pieces: 0, outils: copy(MAG0) };
   }
   var D = defaut();
-  var garde = () => {
-    try {
-      D.pos = R.pos.map((v) => +v.toFixed(4));
-      D.outil = R.tool ? R.tool.n : 0;
-      localStorage.setItem(CLE, JSON.stringify(D));
-    } catch {
-    }
-  };
+  var garde = sauvegarde(CLE, () => D, (D2) => {
+    D2.pos = R.pos.map((v) => +v.toFixed(4));
+    D2.outil = R.tool ? R.tool.n : 0;
+  });
   var fixeD = (v) => {
     D = v;
   };
@@ -1485,9 +1503,69 @@ void main(){
   })();
   var rendu_default = RENDU;
 
+  // src/commun/vue3d.js
+  var contexte = (cv2) => cv2.getContext("webgl2", { antialias: true, alpha: true, premultipliedAlpha: false });
+  function prepare(gl2, dro) {
+    if (!gl2) {
+      dro.textContent = "Vue 3D indisponible : WebGL 2 absent.";
+      return null;
+    }
+    return { ctx: rendu_default.init(gl2), cop: new rendu_default.Copeaux(gl2), jet: new rendu_default.Jet(gl2) };
+  }
+  function taille(cv2) {
+    const dpr = Math.min(devicePixelRatio || 1, 2), W = Math.round(cv2.clientWidth * dpr), H = Math.round(cv2.clientHeight * dpr);
+    if (!W || !H) return null;
+    if (cv2.width !== W || cv2.height !== H) {
+      cv2.width = W;
+      cv2.height = H;
+    }
+    return [W, H];
+  }
+  function gestes(cv2, cam2, pMin, salir) {
+    const pts = /* @__PURE__ */ new Map();
+    let ec = 0;
+    cv2.addEventListener("pointerdown", (e) => {
+      try {
+        cv2.setPointerCapture(e.pointerId);
+      } catch {
+      }
+      pts.set(e.pointerId, [e.clientX, e.clientY]);
+      ec = 0;
+    });
+    cv2.addEventListener("pointermove", (e) => {
+      const q = pts.get(e.pointerId);
+      if (!q) return;
+      if (pts.size === 1) {
+        cam2.y -= (e.clientX - q[0]) * 8e-3;
+        cam2.p = Math.max(pMin, Math.min(1.57, cam2.p + (e.clientY - q[1]) * 8e-3));
+      }
+      pts.set(e.pointerId, [e.clientX, e.clientY]);
+      if (pts.size === 2) {
+        const [a, b] = [...pts.values()], n = Math.hypot(a[0] - b[0], a[1] - b[1]);
+        if (ec) cam2.d = Math.max(0.15, Math.min(4, cam2.d * ec / n));
+        ec = n;
+      }
+      salir();
+    });
+    for (const t of ["pointerup", "pointercancel"]) cv2.addEventListener(t, (e) => {
+      pts.delete(e.pointerId);
+      ec = 0;
+    });
+    cv2.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      cam2.d = Math.max(0.15, Math.min(4, cam2.d * Math.exp(e.deltaY * 1e-3)));
+      salir();
+    }, { passive: false });
+  }
+  function surveille(cv2, salir, reconstruit) {
+    new ResizeObserver(() => salir()).observe(cv2);
+    cv2.addEventListener("webglcontextlost", (e) => e.preventDefault());
+    cv2.addEventListener("webglcontextrestored", () => reconstruit());
+  }
+
   // src/vmc/vue3d.js
   var cv = $("gl");
-  var gl = cv.getContext("webgl2", { antialias: true, alpha: true, premultipliedAlpha: false });
+  var gl = contexte(cv);
   var G = null;
   var sale = true;
   var cam = { y: -0.55, p: 0.42, d: 1, m: "piece" };
@@ -1498,11 +1576,8 @@ void main(){
   var porteA = 0;
   var { M: MT, F: Fi } = rendu_default;
   function prepGL() {
-    if (!gl) {
-      $("dro").textContent = "Vue 3D indisponible : WebGL 2 absent.";
-      return;
-    }
-    G = { ctx: rendu_default.init(gl), cop: new rendu_default.Copeaux(gl), jet: new rendu_default.Jet(gl) };
+    const g = prepare(gl, $("dro"));
+    if (g) G = g;
   }
   var buf = (loc2, n, data, dyn) => {
     const b = gl.createBuffer();
@@ -1716,12 +1791,9 @@ void main(){
   }
   function dessine() {
     if (!G) return;
-    const dpr = Math.min(devicePixelRatio || 1, 2), W = Math.round(cv.clientWidth * dpr), H = Math.round(cv.clientHeight * dpr);
-    if (!W || !H) return;
-    if (cv.width !== W || cv.height !== H) {
-      cv.width = W;
-      cv.height = H;
-    }
+    const wh = taille(cv);
+    if (!wh) return;
+    const [W, H] = wh;
     const b = D.brut, c = vmc_core_default.coin(b), dep = [-R.pos[0], -R.pos[1], 0], tip = [0, 0, R.pos[2] - Lout()], tz = Z0();
     let ctr, r;
     if (cam.m === "machine") {
@@ -1761,39 +1833,9 @@ void main(){
       ...rendu_default.carterObjs(voirCarter && G.carter, eye, porteA, cam.m !== "machine")
     ] });
   }
-  {
-    const pts = /* @__PURE__ */ new Map();
-    let ec = 0;
-    cv.addEventListener("pointerdown", (e) => {
-      cv.setPointerCapture(e.pointerId);
-      pts.set(e.pointerId, [e.clientX, e.clientY]);
-      ec = 0;
-    });
-    cv.addEventListener("pointermove", (e) => {
-      const q = pts.get(e.pointerId);
-      if (!q) return;
-      if (pts.size === 1) {
-        cam.y -= (e.clientX - q[0]) * 8e-3;
-        cam.p = Math.max(-0.1, Math.min(1.57, cam.p + (e.clientY - q[1]) * 8e-3));
-      }
-      pts.set(e.pointerId, [e.clientX, e.clientY]);
-      if (pts.size === 2) {
-        const [a, b] = [...pts.values()], n = Math.hypot(a[0] - b[0], a[1] - b[1]);
-        if (ec) cam.d = Math.max(0.15, Math.min(4, cam.d * ec / n));
-        ec = n;
-      }
-      sale = true;
-    });
-    for (const t of ["pointerup", "pointercancel"]) cv.addEventListener(t, (e) => {
-      pts.delete(e.pointerId);
-      ec = 0;
-    });
-    cv.addEventListener("wheel", (e) => {
-      e.preventDefault();
-      cam.d = Math.max(0.15, Math.min(4, cam.d * Math.exp(e.deltaY * 1e-3)));
-      sale = true;
-    }, { passive: false });
-  }
+  gestes(cv, cam, -0.1, () => {
+    sale = true;
+  });
   var fixeG = (v) => {
     G = v;
   };
@@ -1815,6 +1857,37 @@ void main(){
   var fixePorteA = (v) => {
     porteA = v;
   };
+
+  // src/commun/alarmes.js
+  function alarmes({ R: R2, enMarche: enMarche2, tout: tout2, affiche: affiche2, urgence, page, sous, voir }) {
+    const msg2 = (s) => {
+      R2.msg = s;
+      affiche2(s);
+    };
+    const EMG2 = () => ({ no: urgence, msg: "Arrêt d’urgence enfoncé : tournez le bouton pour le déverrouiller", ligne: -1 });
+    function alarme2(no, texte, ligne = -1, x = {}) {
+      if (R2.alarmes.some((a2) => a2.no === no && a2.msg === texte)) return;
+      const a = { no, msg: texte, ligne, h: (/* @__PURE__ */ new Date()).toLocaleTimeString("fr-FR"), ...x };
+      R2.alarmes.push(a);
+      R2.histo.unshift(a);
+      R2.histo.length = Math.min(R2.histo.length, 30);
+      if (enMarche2()) R2.etat = "arret";
+      R2.jog = 0;
+      R2.retour = -1;
+      if (no === "SIM") R2.broche = 0;
+      R2.page = page;
+      R2.sous[page] = sous;
+      tout2();
+    }
+    const pret2 = () => {
+      if (!R2.on) return "Machine hors tension.";
+      if (R2.urg) return "Arrêt d’urgence enfoncé.";
+      if (R2.alarmes.length) return `Alarme en cours : supprimez la cause puis RESET (voir ${voir}).`;
+      return "";
+    };
+    return { msg: msg2, EMG: EMG2, alarme: alarme2, pret: pret2 };
+  }
+  var alarmes_default = alarmes;
 
   // src/son.js
   var SON = (() => {
@@ -3408,18 +3481,61 @@ void main(){
   }
   var vJog = () => R.rapide ? C.rapide * RAP[R.rov] : vmc_core_default.JOG[R.ovr];
 
+  // src/commun/vues.js
+  function boutonsVue(o) {
+    const { R: R2, cam: cam2 } = o;
+    $("vSon").setAttribute("aria-pressed", String(son_default.actif));
+    $("vSon").onclick = () => $("vSon").setAttribute("aria-pressed", String(son_default.bascule()));
+    o.clic("vues", (b) => {
+      if (b.id === "vPorte") return o.porte(!R2.porte);
+      if (b.id === "vCarter") {
+        o.fixeVoirCarter(!o.voirCarter());
+        b.setAttribute("aria-pressed", o.voirCarter());
+        o.salir();
+        return;
+      }
+      if (b.dataset.c) {
+        cam2.m = b.dataset.c;
+        cam2.d = 1;
+        if (b.dataset.c === "dessus") {
+          cam2.p = 1.57;
+          cam2.y = 0;
+          cam2.m = "piece";
+        } else [cam2.p, cam2.y] = o.angle(b.dataset.c);
+        o.salir();
+        return o.tout();
+      }
+      if (b.id === "vTraj") {
+        o.fixeVoirTraj(!o.voirTraj());
+        o.salir();
+        o.tout();
+      }
+      if (o.autre) o.autre(b);
+      if (b.id === "vVit") {
+        const v = [1, 5, 20, 0];
+        R2.vit = v[(v.indexOf(R2.vit) + 1) % 4];
+        o.tout();
+      }
+    });
+    document.querySelectorAll("#vues button").forEach((b) => (
+      /** @type {HTMLElement} */
+      b.dataset.keep = "1"
+    ));
+  }
+  var creePorte = ({ R: R2, salir, msg: msg2, tout: tout2 }) => function porte2(ouvre2) {
+    R2.porte = ouvre2;
+    $("vPorte").setAttribute("aria-pressed", ouvre2);
+    salir();
+    if (ouvre2 && R2.etat === "marche") {
+      R2.etat = "pause";
+      msg2("Porte ouverte : arrêt d’avance de sécurité. Fermez la porte puis CYCLE START pour reprendre.");
+    } else msg2(ouvre2 ? "Porte ouverte." : "Porte fermée.");
+    tout2();
+  };
+
   // src/vmc/cycle.js
   var opts = (x) => ({ machine: "fraise", home: [0, 0, 0], pos: R.pos.slice(), outils: MAG.map((t) => ({ n: t.n, d: t.d, type: t.type === "palpeur" ? "plate" : t.type })), outil: R.tool ? R.tool.n : 0, decal: decal(), hofs: (h) => reg("h", h) + reg("hw", h), dofs: (d) => reg("d", d) + reg("dw", d), offInit: true, micron: D.micron, saut: R.bdt, etat: { ...R.modal, tool: R.tool ? R.tool.n : 0, sdir: R.broche, s: R.S, cool: R.arros }, ...x });
-  function porte(o) {
-    R.porte = o;
-    $("vPorte").setAttribute("aria-pressed", o);
-    fixeSale(true);
-    if (o && R.etat === "marche") {
-      R.etat = "pause";
-      msg("Porte ouverte : arrêt d’avance de sécurité. Fermez la porte puis CYCLE START pour reprendre.");
-    } else msg(o ? "Porte ouverte." : "Porte fermée.");
-    tout();
-  }
+  var porte = creePorte({ R, salir: () => fixeSale(true), msg: (s) => msg(s), tout: () => tout() });
   function depart() {
     if (R.porte && R.on) return msg("Porte ouverte : fermez la porte (bouton « Porte » sous la vue) avant CYCLE START.");
     if (R.etat === "pause") {
@@ -4166,6 +4282,44 @@ void main(){
     $("hMoins").onclick = () => cran(-1);
   }
 
+  // src/commun/atelier.js
+  var listeAide = (L) => L.map(([a, b]) => `<dt><b>${a}</b></dt><dd style="margin:0">${b}</dd>`).join("");
+  function creeGuide(R2, GUIDE2, modeAuto) {
+    return function guide2() {
+      const el = $("guide");
+      if (!el) return;
+      if (R2.etat !== "repos" && R2.sbk && R2.mode === modeAuto) GUIDE2.vu = true;
+      const h = GUIDE2.map(([t, d, f]) => `<li class="${f() ? "ok" : ""}"><b>${t}</b><p>${d}</p></li>`).join("");
+      if (el.dataset.h !== h) {
+        el.innerHTML = "<ol>" + h + "</ol>";
+        el.dataset.h = h;
+      }
+    };
+  }
+  function onglet(b) {
+    if (!b.dataset.o) return false;
+    document.querySelectorAll(".onglets button").forEach((x) => x.setAttribute("aria-selected", String(x === b)));
+    ["guide", "brut", "aide"].forEach((o) => $("o-" + o).hidden = o !== b.dataset.o);
+    return true;
+  }
+  function champsBrut({ D: D2, enMarche: enMarche2, pageBrut: pageBrut2, msg: msg2, garde: garde2, applique }) {
+    $("o-brut").addEventListener("change", (e) => {
+      const i = e.target, v = nb(i.value);
+      if (!i.id || !i.id.startsWith("b-")) return;
+      if (enMarche2()) {
+        pageBrut2();
+        return;
+      }
+      if (!(v >= +i.dataset.a && v <= +i.dataset.z)) {
+        pageBrut2();
+        return msg2(`Brut : entre ${i.dataset.a} et ${i.dataset.z} mm.`);
+      }
+      D2()[i.id.slice(2)] = v;
+      garde2();
+      applique();
+    });
+  }
+
   // src/vmc/touches-ecran.js
   var lit = () => $("buf").value.toUpperCase().trim();
   var vide = () => {
@@ -4527,17 +4681,7 @@ M30`;
       return true;
     }
     if (b.id === "outOrig") {
-      if (!b.dataset.ok) {
-        b.dataset.ok = 1;
-        b.textContent = "Confirmer : outils d’origine ?";
-        setTimeout(() => {
-          if (b.isConnected) {
-            delete b.dataset.ok;
-            b.textContent = "Remettre les outils d’origine";
-          }
-        }, 4e3);
-        return true;
-      }
+      if (!confirme(b, "Confirmer : outils d’origine ?", "Remettre les outils d’origine")) return true;
       MAG.splice(0, MAG.length, ...copy(MAG0));
       R.tool = R.tool && MAG.find((t2) => t2.n === R.tool.n) || null;
       outilsChanges("Outils d’origine remis au magasin.");
@@ -4569,7 +4713,7 @@ M30`;
     return true;
   }
   function pageAide() {
-    $("o-aide").innerHTML = `<h2>Pupitre et écran</h2><dl style="display:grid;grid-template-columns:minmax(90px,auto) 1fr;gap:6px 12px">${[
+    $("o-aide").innerHTML = `<h2>Pupitre et écran</h2><dl style="display:grid;grid-template-columns:minmax(90px,auto) 1fr;gap:6px 12px">${listeAide([
       ["EDIT", "Créer et modifier les programmes. O0005 puis INSERT : nouveau programme. O0101 puis ↓ : ouvrir. Mot puis INSERT : insère après le curseur ; ALTER : remplace ; DELETE (saisie vide) : efface le mot. EOB ajoute « ; » (fin de bloc). La clé PROGRAM PROTECT sur ON interdit les modifications."],
       ["MEM", "Exécuter le programme ouvert. Le cycle part de la ligne du curseur : RESET ramène le curseur au début."],
       ["MDI", "Taper quelques blocs (ex. T1 M06 EOB), INSERT, puis CYCLE START. Le programme MDI s’efface après exécution."],
@@ -4593,7 +4737,7 @@ M30`;
       ["CSTM/GR", "Trajet du programme ouvert, vu de dessus (XY) ou de face (XZ)."],
       ["RESET", "Arrête le cycle, la broche et l’arrosage, efface les alarmes dont la cause a disparu."],
       ["Saisie", "Le clavier du téléphone ou de l’ordinateur peut aussi écrire dans la ligne « > » ; Entrée vaut INSERT (INPUT dans OFS/SET). Les touches marquées * sont propres au simulateur."]
-    ].map(([a, b]) => `<dt><b>${a}</b></dt><dd style="margin:0">${b}</dd>`).join("")}</dl>
+    ])}</dl>
     <h3>Alarmes simulées</h3><p><small>EMG arrêt d’urgence · PS0224 origine non faite · OT0500/OT0501 limite logicielle · OT0506/OT0507 fin de course · PS0010 code inconnu · PS0011 avance nulle · SIM collision ou contact (propre au simulateur). Les numéros suivent l’usage FANUC mais n’ont pas été vérifiés dans le manuel 0i-MF.</small></p>`;
   }
   var GUIDE = [
@@ -4607,24 +4751,11 @@ M30`;
     ["Essai bloc à bloc", "Sélecteur sur <b>EDIT</b> : tapez <code>O0101</code> puis <b>↓</b>. <b>RESET</b>, sélecteur sur <b>MEM</b>, allumez <b>SBK</b>, FEEDRATE à 50 %, RAPID à 25 %, et <b>CYCLE START</b> pour chaque bloc. Suivez POS → ALL : position et reste à parcourir.", () => GUIDE.vu],
     ["Usinage", "Éteignez SBK, remettez 100 % et lancez le cycle. Une collision affiche une alarme SIM : relisez MESSAGE, corrigez, RESET.", () => D.pieces > 0]
   ];
-  function guide() {
-    const el = $("guide");
-    if (!el) return;
-    if (R.etat !== "repos" && R.sbk && R.mode === "MEM") GUIDE.vu = true;
-    const h = GUIDE.map(([t, d, f]) => `<li class="${f() ? "ok" : ""}"><b>${t}</b><p>${d}</p></li>`).join("");
-    if (el.dataset.h !== h) {
-      el.innerHTML = "<ol>" + h + "</ol>";
-      el.dataset.h = h;
-    }
-  }
+  var guide = creeGuide(R, GUIDE, "MEM");
   $("atelier").addEventListener("click", (e) => {
     const b = e.target.closest("button");
     if (!b) return;
-    if (b.dataset.o) {
-      document.querySelectorAll(".onglets button").forEach((x) => x.setAttribute("aria-selected", String(x === b)));
-      ["guide", "brut", "aide"].forEach((o) => $("o-" + o).hidden = o !== b.dataset.o);
-      return;
-    }
+    if (onglet(b)) return;
     if (clicOutils(b)) return;
     if (b.id === "neuf") {
       if (enMarche()) return;
@@ -4647,17 +4778,7 @@ M30`;
       tout();
     }
     if (b.id === "usine") {
-      if (!b.dataset.ok) {
-        b.dataset.ok = 1;
-        b.textContent = "Confirmer : tout effacer ?";
-        setTimeout(() => {
-          if (b.isConnected) {
-            delete b.dataset.ok;
-            b.textContent = "Réinitialiser tout";
-          }
-        }, 4e3);
-        return;
-      }
+      if (!confirme(b, "Confirmer : tout effacer ?", "Réinitialiser tout")) return;
       localStorage.removeItem(CLE);
       fixeD(defaut());
       R.tool = null;
@@ -4673,24 +4794,12 @@ M30`;
       tout();
     }
   });
-  $("o-brut").addEventListener("change", (e) => {
-    const i = e.target, v = nb(i.value);
-    if (!i.id || !i.id.startsWith("b-")) return;
-    if (enMarche()) {
-      pageBrut();
-      return;
-    }
-    if (!(v >= +i.dataset.a && v <= +i.dataset.z)) {
-      pageBrut();
-      return msg(`Brut : entre ${i.dataset.a} et ${i.dataset.z} mm.`);
-    }
-    D.brut[i.id.slice(2)] = v;
-    garde();
+  champsBrut({ D: () => D.brut, enMarche: () => enMarche(), pageBrut: () => pageBrut(), msg: (s) => msg(s), garde: () => garde(), applique: () => {
     scene();
     brutNeuf();
     prevoir();
     tout();
-  });
+  } });
 
   // src/vmc/ecran.js
   var NOM_PAGE = { POS: "ACTUAL POSITION", PROG: "PROGRAM", OFS: "OFFSET / SETTING", SYS: "SYSTEM", MSG: "MESSAGE", GRAPH: "GRAPHIC", HELP: "HELP" };
@@ -4861,29 +4970,9 @@ T${R.tool ? R.tool.n : 0}  S${R.broche ? Math.round(R.S * R.sov / 100) : 0}${R.b
   }
 
   // src/vmc/alarmes.js
-  var msg = (s) => {
-    R.msg = s;
+  var { msg, EMG, alarme, pret } = alarmes_default({ R, enMarche: () => enMarche(), tout: () => tout(), affiche: (s) => {
     $("msgBox").textContent = s;
-  };
-  var EMG = () => ({ no: "EMG", msg: "Arrêt d’urgence enfoncé : tournez le bouton pour le déverrouiller", ligne: -1 });
-  function alarme(no, texte, ligne = -1, x = {}) {
-    if (R.alarmes.some((a2) => a2.no === no && a2.msg === texte)) return;
-    const a = { no, msg: texte, ligne, h: (/* @__PURE__ */ new Date()).toLocaleTimeString("fr-FR"), ...x };
-    R.alarmes.push(a);
-    R.histo.unshift(a);
-    R.histo.length = Math.min(R.histo.length, 30);
-    if (enMarche()) {
-      R.etat = "arret";
-    }
-    R.jog = 0;
-    R.retour = -1;
-    if (no === "SIM") {
-      R.broche = 0;
-    }
-    R.page = "MSG";
-    R.sous.MSG = "ALARME";
-    tout();
-  }
+  }, urgence: "EMG", page: "MSG", sous: "ALARME", voir: "MESSAGE" });
   var bute = (a) => a.dur && Math.abs(R.pos[a.k] - (a.s > 0 ? C.max[a.k] : C.min[a.k])) < 5e-3;
   function reset() {
     if (!R.on) return;
@@ -4903,12 +4992,6 @@ T${R.tool ? R.tool.n : 0}  S${R.broche ? Math.round(R.S * R.sov / 100) : 0}${R.b
     msg(R.urg ? "" : R.alarmes.length ? "Fin de course : appuyez sur OT REL puis dégagez l’axe en sens inverse, et RESET." : "RESET");
     tout();
   }
-  var pret = () => {
-    if (!R.on) return "Machine hors tension.";
-    if (R.urg) return "Arrêt d’urgence enfoncé.";
-    if (R.alarmes.length) return "Alarme en cours : supprimez la cause puis RESET (voir MESSAGE).";
-    return "";
-  };
   function refus(k, s) {
     if (!R.on || R.urg) return pret();
     if (R.alarmes.length) {
@@ -4921,18 +5004,70 @@ T${R.tool ? R.tool.n : 0}  S${R.broche ? Math.round(R.S * R.sov / 100) : 0}${R.b
     return "";
   }
 
-  // src/vmc/boucle.js
-  var av = performance.now();
-  var tui = 0;
-  var sonP = null;
-  var sonV = -1;
-  function sonImage(dt) {
-    const p = R.pos, v = sonP && dt > 0 ? Math.hypot(p[0] - sonP[0], p[1] - sonP[1], p[2] - sonP[2]) / dt * 60 : 0;
-    sonP = p.slice();
-    const pv = piece ? piece.v : 0, coupe = pv !== sonV && sonV !== -1;
-    sonV = pv;
-    son_default.maj({ on: R.on, rpm: R.on && R.broche ? R.S * R.sov / 100 : 0, v, coupe, arros: R.arros, alarmes: R.alarmes.length, outil: R.tool ? R.tool.n : 0 });
+  // src/commun/boucle.js
+  function creeBoucle(o) {
+    const { R: R2, C: C2, RAP: RAP2 } = o;
+    let av = performance.now(), tui = 0, sonP = null, sonV = -1;
+    const majEcran = (t) => {
+      if (t - tui > 90) {
+        tui = t;
+        o.affiche();
+      }
+    };
+    function sonImage(dt) {
+      const p = R2.pos, v = sonP && dt > 0 ? o.ecart(p, sonP) / dt * 60 : 0;
+      sonP = p.slice();
+      const piece2 = o.piece(), pv = piece2 ? piece2.v : 0, coupe = pv !== sonV && sonV !== -1;
+      sonV = pv;
+      son_default.maj({ v, coupe, ...o.son() });
+    }
+    return function boucle2(t) {
+      const dt = Math.min(0.1, (t - av) / 1e3);
+      av = t;
+      if (R2.etat === "marche") {
+        o.avance(R2.vit ? dt * R2.vit : 1e6);
+        majEcran(t);
+        o.salir();
+      }
+      if (R2.jog && !o.refus(R2.axe, R2.jog)) {
+        const b = R2.pos.slice();
+        b[R2.axe] += R2.jog * o.vJog() / 60 * dt * Math.max(1, R2.vit) * o.facteur(R2.axe);
+        if (!o.va(b, R2.rapide)) R2.jog = 0;
+        majEcran(t);
+      }
+      if (R2.retour >= 0) {
+        const k = R2.retour, b = R2.pos.slice(), v = C2.ref * RAP2[R2.rov] / 60 * dt * Math.max(1, R2.vit) * o.facteur(k);
+        b[k] = Math.min(0, b[k] + v);
+        if (!o.va(b, true)) R2.retour = -1;
+        else if (b[k] >= 0) {
+          R2.ref[k] = true;
+          R2.retour = -1;
+          o.msg(`Origine ${"XYZ"[k]} faite.`);
+          o.garde();
+          o.tout();
+        }
+        majEcran(t);
+      }
+      o.anime(dt, t);
+      sonImage(dt);
+      o.effets(dt);
+      {
+        const c = R2.porte ? 1 : 0, a = o.porteA();
+        if (a !== c) {
+          o.fixePorteA(c > a ? Math.min(1, a + dt * 1.6) : Math.max(0, a - dt * 1.6));
+          o.salir();
+        }
+      }
+      if (o.sale()) {
+        o.fixeSale(false);
+        o.dessine();
+      }
+      requestAnimationFrame(boucle2);
+    };
   }
+  var boucle_default = creeBoucle;
+
+  // src/vmc/boucle.js
   var fxV = -1;
   var fxP = null;
   var fxN = 0;
@@ -4972,61 +5107,37 @@ T${R.tool ? R.tool.n : 0}  S${R.broche ? Math.round(R.S * R.sov / 100) : 0}${R.b
     const a = G.cop.pas(dt, solTable), j = G.jet.pas(dt, (x, y, z) => solTable(x + R.pos[0], y + R.pos[1], z));
     if (a || j) fixeSale(true);
   }
-  function boucle(t) {
-    const dt = Math.min(0.1, (t - av) / 1e3);
-    av = t;
-    if (R.etat === "marche") {
-      avance(R.vit ? dt * R.vit : 1e6);
-      if (t - tui > 90) {
-        tui = t;
-        affiche();
-      }
-      fixeSale(true);
-    }
-    if (R.jog && !refus(R.axe, R.jog)) {
-      const b = R.pos.slice();
-      b[R.axe] += R.jog * vJog() / 60 * dt * Math.max(1, R.vit);
-      if (!va(b, R.rapide)) R.jog = 0;
-      if (t - tui > 90) {
-        tui = t;
-        affiche();
-      }
-    }
-    if (R.retour >= 0) {
-      const k = R.retour, b = R.pos.slice(), v = C.ref * [0.05, 0.25, 0.5, 1][R.rov] / 60 * dt * Math.max(1, R.vit);
-      b[k] = Math.min(0, b[k] + v);
-      if (!va(b, true)) R.retour = -1;
-      else if (b[k] >= 0) {
-        R.ref[k] = true;
-        R.retour = -1;
-        msg(`Origine ${AX[k]} faite.`);
-        garde();
-        tout();
-      }
-      if (t - tui > 90) {
-        tui = t;
-        affiche();
-      }
-    }
-    sonImage(dt);
-    effets(dt);
-    {
-      const c = R.porte ? 1 : 0;
-      if (porteA !== c) {
-        fixePorteA(c > porteA ? Math.min(1, porteA + dt * 1.6) : Math.max(0, porteA - dt * 1.6));
+  var boucle = boucle_default({
+    R,
+    C,
+    RAP,
+    facteur: () => 1,
+    ecart: (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]),
+    son: () => ({ on: R.on, rpm: R.on && R.broche ? R.S * R.sov / 100 : 0, arros: R.arros, alarmes: R.alarmes.length, outil: R.tool ? R.tool.n : 0 }),
+    piece: () => piece,
+    avance: (dt) => avance(dt),
+    affiche: () => affiche(),
+    tout: () => tout(),
+    refus: (k, s) => refus(k, s),
+    va: (b, r) => va(b, r),
+    vJog: () => vJog(),
+    msg: (s) => msg(s),
+    garde: () => garde(),
+    anime: (dt) => {
+      if (R.on && R.broche) {
+        fixeRotB(rotB + R.broche * Math.min(R.S * R.sov / 100, 300) / 60 * 2 * Math.PI * dt * 0.15);
         fixeSale(true);
       }
-    }
-    if (R.on && R.broche) {
-      fixeRotB(rotB + R.broche * Math.min(R.S * R.sov / 100, 300) / 60 * 2 * Math.PI * dt * 0.15);
-      fixeSale(true);
-    }
-    if (sale) {
-      fixeSale(false);
-      dessine();
-    }
-    requestAnimationFrame(boucle);
-  }
+    },
+    // l'outil tourne avec la broche
+    effets,
+    porteA: () => porteA,
+    fixePorteA,
+    sale: () => sale,
+    fixeSale,
+    salir: () => fixeSale(true),
+    dessine: () => dessine()
+  });
 
   // src/vmc/clavier.js
   var ICF = {
@@ -5091,51 +5202,22 @@ T${R.tool ? R.tool.n : 0}  S${R.broche ? Math.round(R.S * R.sov / 100) : 0}${R.b
   });
 
   // src/vmc/vue.js
-  $("vSon").setAttribute("aria-pressed", son_default.actif);
-  $("vSon").onclick = () => $("vSon").setAttribute("aria-pressed", son_default.bascule());
-  clic("vues", (b) => {
-    if (b.id === "vPorte") return porte(!R.porte);
-    if (b.id === "vCarter") {
-      fixeVoirCarter(!voirCarter);
-      b.setAttribute("aria-pressed", voirCarter);
-      fixeSale(true);
-      return;
-    }
-    if (b.dataset.c) {
-      cam.m = b.dataset.c;
-      cam.d = 1;
-      if (b.dataset.c === "dessus") {
-        cam.p = 1.57;
-        cam.y = 0;
-        cam.m = "piece";
-      } else {
-        cam.p = 0.42;
-        cam.y = -0.55;
-      }
-      fixeSale(true);
-      return tout();
-    }
-    if (b.id === "vTraj") {
-      fixeVoirTraj(!voirTraj);
-      fixeSale(true);
-      tout();
-    }
-    if (b.id === "vVit") {
-      const v = [1, 5, 20, 0];
-      R.vit = v[(v.indexOf(R.vit) + 1) % 4];
-      tout();
-    }
+  boutonsVue({
+    R,
+    cam,
+    clic,
+    porte: (o) => porte(o),
+    tout: () => tout(),
+    salir: () => fixeSale(true),
+    voirCarter: () => voirCarter,
+    fixeVoirCarter,
+    voirTraj: () => voirTraj,
+    fixeVoirTraj,
+    angle: () => [0.42, -0.55]
   });
-  ["vTraj", "vVit"].forEach((i) => $(i).dataset.keep = 1);
-  document.querySelectorAll("#vues button").forEach((b) => b.dataset.keep = "1");
 
   // src/vmc/demarrage.js
-  var obs = new ResizeObserver(() => {
-    fixeSale(true);
-  });
-  obs.observe(cv);
-  cv.addEventListener("webglcontextlost", (e) => e.preventDefault());
-  cv.addEventListener("webglcontextrestored", () => {
+  surveille(cv, () => fixeSale(true), () => {
     prepGL();
     scene();
     meshTraj();

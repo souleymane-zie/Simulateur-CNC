@@ -61,6 +61,7 @@ Site public : Vercel, relié au dépôt, déploie `main` (branche par défaut du
 | `src/entrees/` | Un fichier par page : importe ses modules dans l'ordre d'origine du script |
 | `src/types.d.ts` | Déclarations pour la vérification : `ICONES_CARVERA`, sélections du DOM typées en boutons et champs, `window.__vmc`… |
 | `tsconfig.json` | Vérification des types du JavaScript de `src/` (`npm run verifie`, TypeScript, sans compilation) |
+| `src/commun/` | Code commun au VMC et au tour (19/12/2026) : `page` ($, copy, nb, f3, esc, bouton à confirmer, sauvegarde), `alarmes` (alarme, msg, pret), `vue3d` (contexte WebGL, taille, gestes, surveillance de la toile), `boucle` (boucle d'animation), `vues` (boutons sous la vue, portes), `atelier` (guide, aide, onglets, cotes du brut) |
 | `src/commun/relief.js` | Pupitres VMC et tour : dégradés et filtres SVG communs (boutons bombés, plaques, vis, grain, reflets) |
 | `src/pwa/` | Site installable et hors ligne : `sw.js` (service worker), `manifest.webmanifest`, `icone.js` (icône dessinée sous Node par `build.js`, sans logo) |
 | `tests/navigateur/fumee.cjs` | `npm run test:navigateur` : chaque page à 390 et 1280 px sans erreur, vues 3D, usinage complet jusqu'à la fin |
@@ -84,7 +85,8 @@ Site public : Vercel, relié au dépôt, déploie `main` (branche par défaut du
   - Contrôle : `node tests/navigateur/compare.cjs <ancien dist> dist` a donné un comportement identique (375 états relevés au fil de 9 000 actions aléatoires, usinage complet des trois machines) et des captures identiques au pixel. À relancer après toute réorganisation sans changement voulu.
 - Tests : `node --test` (chaque fichier de `tests/*.test.js` est un essai ; `process.exitCode = 1` le fait échouer). Les essais dans Chromium (`test:navigateur`, `compare`) ne tournent pas sur Vercel (pas de navigateur).
 - Hors ligne (19/12/2026) : `build.js` ajoute dans chaque `<head>` le manifeste, les icônes et l'inscription du service worker (seulement en http(s), échec silencieux dans claude.ai ou en fichier local), et écrit `dist/sw.js` avec une version de cache tirée de l'empreinte des pages. Pages : réseau d'abord, cache sinon ; polices : cache d'abord. Vérifié dans Chromium hors ligne sur `/`, `/vmc`, `/tour`, `/carvera`.
-- Suites possibles : calcul du cycle dans un Web Worker (pas fait : tout le cycle est synchrone avec l'affichage) ; mettre en commun ce que le VMC et le tour ont en double (`donnees`, `alarmes`, `boucle`, une partie de `vue3d`) ; durcir la vérification (`strictNullChecks`, environ 100 erreurs le 19/12/2026).
+- Mise en commun VMC / tour (19/12/2026) : `src/commun/` reçoit des **fabriques** (`alarmes({...})`, `creeBoucle({...})`, `boutonsVue({...})`, `creePorte`, `creeGuide`, `champsBrut`) auxquelles chaque machine passe son état et ses fonctions. Ces fonctions sont toujours enveloppées (`tout: () => tout()`) : elles viennent souvent d'un module chargé plus tard. Ce qui reste propre à chaque machine : écran, clavier, pupitre, cycle (`avance`), réglage des outils, effets (copeaux), scène 3D. Contrôle : `compare.cjs` identique (375 états, usinages complets), captures identiques au pixel, gestes identiques.
+- Suites possibles : calcul du cycle dans un Web Worker (pas fait : tout le cycle est synchrone avec l'affichage) ; mettre en commun davantage (`etat`, `cycle.avance`, `ecran` : différences nombreuses entre FANUC et GSK, à séparer par configuration) ; durcir la vérification (`strictNullChecks`, environ 100 erreurs le 19/12/2026).
 
 ## Fonctionnement
 
@@ -215,7 +217,7 @@ Demande : « Ajoute la machine Makera CNC de bureau Carvera avec l'option 4 axes
 2. Usure progressive des outils avec la longueur coupée ; correction de bec dans les cycles G71/G72/G73.
 3. Séparer les dialectes (FANUC, GSK, Siemens) en modules de configuration.
 4. Ajouter outils tournants et axe C, puis 4e et 5e axes. Ces derniers exigent un autre modèle de matière.
-5. Mettre en commun le code en double du VMC et du tour (scripts découpés en modules le 19/12/2026).
+5. Mettre en commun le reste du code en double du VMC et du tour (fait en partie le 19/12/2026 : `src/commun/`).
 
 ## Règles à garder
 

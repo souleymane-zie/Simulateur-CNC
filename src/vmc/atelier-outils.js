@@ -1,6 +1,8 @@
 // Centre d'usinage VMC — Paramétrage des outils
 // Module tiré du script de src/vmc.html (découpage du 19/12/2026).
 import VMC from '../vmc-core.js';
+import { champsBrut, creeGuide, listeAide, onglet } from '../commun/atelier.js';
+import { confirme } from '../commun/page.js';
 import { $, C, CLE, MAG, MAG0, copy, esc, nb } from './base.js';
 import { D, defaut, fixeD, garde } from './donnees.js';
 import { R, enMarche, piece, reg } from './etat.js';
@@ -42,7 +44,7 @@ function clicOutils(b) {
   if (b.id === 'outAnn') { outEd = null; pageOutils(); return true; }
   if (!['outOk', 'outSup', 'outOrig'].includes(b.id)) return false;
   if (enMarche()) { dit('Arrêtez le cycle (RESET) avant de modifier les outils.'); return true; }
-  if (b.id === 'outOrig') { if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = 'Confirmer : outils d’origine ?'; setTimeout(() => { if (b.isConnected) { delete b.dataset.ok; b.textContent = 'Remettre les outils d’origine'; } }, 4000); return true; }
+  if (b.id === 'outOrig') { if (!confirme(b, 'Confirmer : outils d’origine ?', 'Remettre les outils d’origine')) return true;
     MAG.splice(0, MAG.length, ...copy(MAG0)); R.tool = R.tool && MAG.find(t => t.n === R.tool.n) || null; outilsChanges('Outils d’origine remis au magasin.'); return true; }
   const n = outEd && outEd.n;
   if (b.id === 'outSup') { if (R.tool && R.tool.n === n) return dit(`T${n} est en broche : montez un autre outil avant de le retirer.`), true; if (MAG.length <= 1) return dit('Le magasin doit garder au moins un outil.'), true;
@@ -57,7 +59,7 @@ function clicOutils(b) {
   outilsChanges((avant && (avant.L !== t.L || avant.d !== t.d) ? `T${t.n} enregistré. Refaites son correcteur H${avant.d !== t.d ? ' et son rayon D' : ''}.` : `T${t.n} enregistré.`) + use); return true;
 }
 function pageAide() {
-  $('o-aide').innerHTML = `<h2>Pupitre et écran</h2><dl style="display:grid;grid-template-columns:minmax(90px,auto) 1fr;gap:6px 12px">${[
+  $('o-aide').innerHTML = `<h2>Pupitre et écran</h2><dl style="display:grid;grid-template-columns:minmax(90px,auto) 1fr;gap:6px 12px">${listeAide([
     ['EDIT', 'Créer et modifier les programmes. O0005 puis INSERT : nouveau programme. O0101 puis ↓ : ouvrir. Mot puis INSERT : insère après le curseur ; ALTER : remplace ; DELETE (saisie vide) : efface le mot. EOB ajoute « ; » (fin de bloc). La clé PROGRAM PROTECT sur ON interdit les modifications.'],
     ['MEM', 'Exécuter le programme ouvert. Le cycle part de la ligne du curseur : RESET ramène le curseur au début.'],
     ['MDI', 'Taper quelques blocs (ex. T1 M06 EOB), INSERT, puis CYCLE START. Le programme MDI s’efface après exécution.'],
@@ -80,7 +82,7 @@ function pageAide() {
     ['MESSAGE', 'Alarmes en cours, historique et avertissements du dernier cycle.'],
     ['CSTM/GR', 'Trajet du programme ouvert, vu de dessus (XY) ou de face (XZ).'],
     ['RESET', 'Arrête le cycle, la broche et l’arrosage, efface les alarmes dont la cause a disparu.'],
-    ['Saisie', 'Le clavier du téléphone ou de l’ordinateur peut aussi écrire dans la ligne « > » ; Entrée vaut INSERT (INPUT dans OFS/SET). Les touches marquées * sont propres au simulateur.']].map(([a, b]) => `<dt><b>${a}</b></dt><dd style="margin:0">${b}</dd>`).join('')}</dl>
+    ['Saisie', 'Le clavier du téléphone ou de l’ordinateur peut aussi écrire dans la ligne « > » ; Entrée vaut INSERT (INPUT dans OFS/SET). Les touches marquées * sont propres au simulateur.']])}</dl>
     <h3>Alarmes simulées</h3><p><small>EMG arrêt d’urgence · PS0224 origine non faite · OT0500/OT0501 limite logicielle · OT0506/OT0507 fin de course · PS0010 code inconnu · PS0011 avance nulle · SIM collision ou contact (propre au simulateur). Les numéros suivent l’usage FANUC mais n’ont pas été vérifiés dans le manuel 0i-MF.</small></p>`;
 }
 const GUIDE = [
@@ -94,13 +96,13 @@ const GUIDE = [
   ['Essai bloc à bloc', 'Sélecteur sur <b>EDIT</b> : tapez <code>O0101</code> puis <b>↓</b>. <b>RESET</b>, sélecteur sur <b>MEM</b>, allumez <b>SBK</b>, FEEDRATE à 50 %, RAPID à 25 %, et <b>CYCLE START</b> pour chaque bloc. Suivez POS → ALL : position et reste à parcourir.', () => GUIDE.vu],
   ['Usinage', 'Éteignez SBK, remettez 100 % et lancez le cycle. Une collision affiche une alarme SIM : relisez MESSAGE, corrigez, RESET.', () => D.pieces > 0]
 ];
-function guide() { const el = $('guide'); if (!el) return; if (R.etat !== 'repos' && R.sbk && R.mode === 'MEM') GUIDE.vu = true; const h = GUIDE.map(([t, d, f]) => `<li class="${f() ? 'ok' : ''}"><b>${t}</b><p>${d}</p></li>`).join(''); if (el.dataset.h !== h) { el.innerHTML = '<ol>' + h + '</ol>'; el.dataset.h = h; } }
+const guide = creeGuide(R, GUIDE, 'MEM');
 $('atelier').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.o) { document.querySelectorAll('.onglets button').forEach(x => x.setAttribute('aria-selected', String(x === b))); ['guide', 'brut', 'aide'].forEach(o => $('o-' + o).hidden = o !== b.dataset.o); return; }
+  if (onglet(b)) return;
   if (clicOutils(b)) return;
   if (b.id === 'neuf') { if (enMarche()) return; brutNeuf(); msg('Brut neuf en place.'); }
   if (b.id === 'auto') { const r = VMC.reglageIdeal(D.brut, MAG); D.wcs[54] = r.g54; D.wcs[0] = [0, 0, 0]; for (const t of MAG) { D.ofs.h[t.n] = r.h[t.n]; D.ofs.hw[t.n] = 0; D.ofs.d[t.n] = t.d / 2; D.ofs.dw[t.n] = 0; } garde(); prevoir(); msg('G54, H et D réglés pour tous les outils.'); tout(); }
-  if (b.id === 'usine') { if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = 'Confirmer : tout effacer ?'; setTimeout(() => { if (b.isConnected) { delete b.dataset.ok; b.textContent = 'Réinitialiser tout'; } }, 4000); return; } localStorage.removeItem(CLE); fixeD(defaut()); R.tool = null; outEd = null; chargeOutils(); R.pos = D.pos.slice(); R.on = false; R.ref = [false, false, false]; progOuvert(D.cur); scene(); brutNeuf(); pageBrut(); tout(); } });
-$('o-brut').addEventListener('change', e => { const i = e.target, v = nb(i.value); if (!i.id || !i.id.startsWith('b-')) return; if (enMarche()) { pageBrut(); return; } if (!(v >= +i.dataset.a && v <= +i.dataset.z)) { pageBrut(); return msg(`Brut : entre ${i.dataset.a} et ${i.dataset.z} mm.`); } D.brut[i.id.slice(2)] = v; garde(); scene(); brutNeuf(); prevoir(); tout(); });
+  if (b.id === 'usine') { if (!confirme(b, 'Confirmer : tout effacer ?', 'Réinitialiser tout')) return; localStorage.removeItem(CLE); fixeD(defaut()); R.tool = null; outEd = null; chargeOutils(); R.pos = D.pos.slice(); R.on = false; R.ref = [false, false, false]; progOuvert(D.cur); scene(); brutNeuf(); pageBrut(); tout(); } });
+champsBrut({ D: () => D.brut, enMarche: () => enMarche(), pageBrut: () => pageBrut(), msg: s => msg(s), garde: () => garde(), applique: () => { scene(); brutNeuf(); prevoir(); tout(); } });
 
 export { chargeOutils, guide, pageAide, pageOutils };

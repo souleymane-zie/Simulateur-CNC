@@ -1,6 +1,6 @@
 // Tour GSK 980TDc — Boucle
 // Module tiré du script de src/tour.html (découpage du 19/12/2026).
-import SON from '../son.js';
+import creeBoucle from '../commun/boucle.js';
 import { C } from './base.js';
 import { D, garde } from './donnees.js';
 import { R, RAP, loc, piece, tr } from './etat.js';
@@ -11,13 +11,6 @@ import { avance } from './cycle.js';
 import { affiche, tout } from './ecran.js';
 
 /* ---------- Boucle ---------- */
-let av = performance.now(), tui = 0;
-let sonP = null, sonV = -1;
-function sonImage(dt) { // X est un diamètre : le déplacement radial vaut la moitié
-  const p = R.pos, v = sonP && dt > 0 ? Math.hypot((p[0] - sonP[0]) / 2, p[2] - sonP[2]) / dt * 60 : 0; sonP = p.slice();
-  const pv = piece ? piece.v : 0, coupe = pv !== sonV && sonV !== -1; sonV = pv;
-  SON.maj({ on: R.on, rpm: R.on && R.broche ? tr() : 0, v, coupe, arros: R.arros, alarmes: R.alarmes.length, outil: R.tool.n, tourne: Math.abs(R.tAng + (R.tool.n - 1) * Math.PI / 2) > 1e-3 });
-}
 // Copeaux (repère machine) et jet d'arrosage, depuis la pointe de l'outil au travail
 let fxV = -1, fxP = null, fxN = 0;
 const hasard = (a, b) => a + Math.random() * (b - a), TEINTES = [[.74, .74, .76], [.74, .74, .76], [.72, .6, .38], [.36, .42, .62]];
@@ -40,17 +33,16 @@ function effets(dt) {
   const a = G.cop.pas(dt, solBanc), j = G.jet.pas(dt, solPiece);
   if (a || j) fixeSale(true);
 }
-function boucle(t) {
-  const dt = Math.min(.1, (t - av) / 1000); av = t;
-  if (R.etat === 'marche') { avance(R.vit ? dt * R.vit : 1e6); if (t - tui > 90) { tui = t; affiche(); } fixeSale(true); }
-  if (R.jog && !refus(R.axe, R.jog)) { const b = R.pos.slice(); b[R.axe] += R.jog * vJog() / 60 * dt * Math.max(1, R.vit) * (R.axe === 0 ? 2 : 1); if (!va(b, R.rapide)) R.jog = 0; if (t - tui > 90) { tui = t; affiche(); } }
-  if (R.retour >= 0) { const k = R.retour, b = R.pos.slice(), v = C.ref * RAP[R.rov] / 60 * dt * Math.max(1, R.vit) * (k === 0 ? 2 : 1); b[k] = Math.min(0, b[k] + v); if (!va(b, true)) R.retour = -1; else if (b[k] >= 0) { R.ref[k] = true; R.retour = -1; msg(`Origine ${'XYZ'[k]} faite.`); garde(); tout(); } if (t - tui > 90) { tui = t; affiche(); } }
-  const cible = -(R.tool.n - 1) * Math.PI / 2; if (Math.abs(R.tAng - cible) > 1e-3) { const d = cible - R.tAng; R.tAng += Math.sign(d) * Math.min(Math.abs(d), dt * 3 * Math.max(1, R.vit)); fixeSale(true); }
-  if (R.on && R.broche) { R.bAng += R.broche * Math.min(tr(), 300) / 60 * 2 * Math.PI * dt * .15; fixeSale(true); }
-  if (R.copeau && t - R.copeau > 600) { R.copeau = 0; affiche(); }
-  sonImage(dt); effets(dt);
-  { const c = R.porte ? 1 : 0; if (porteA !== c) { fixePorteA(c > porteA ? Math.min(1, porteA + dt * 1.6) : Math.max(0, porteA - dt * 1.6)); fixeSale(true); } }
-  if (sale) { fixeSale(false); dessine(); } requestAnimationFrame(boucle);
-}
+const boucle = creeBoucle({ R, C, RAP,
+  facteur: k => k === 0 ? 2 : 1,                                           // X est un diamètre
+  ecart: (p, q) => Math.hypot((p[0] - q[0]) / 2, p[2] - q[2]),            // le déplacement radial vaut la moitié
+  son: () => ({ on: R.on, rpm: R.on && R.broche ? tr() : 0, arros: R.arros, alarmes: R.alarmes.length, outil: R.tool.n, tourne: Math.abs(R.tAng + (R.tool.n - 1) * Math.PI / 2) > 1e-3 }),
+  piece: () => piece, avance: dt => avance(dt), affiche: () => affiche(), tout: () => tout(), refus: (k, s) => refus(k, s), va: (b, r) => va(b, r), vJog: () => vJog(), msg: s => msg(s), garde: () => garde(),
+  anime: (dt, t) => { // tourelle vers le poste demandé, rotation de la broche, voyant COPEAU
+    const cible = -(R.tool.n - 1) * Math.PI / 2; if (Math.abs(R.tAng - cible) > 1e-3) { const d = cible - R.tAng; R.tAng += Math.sign(d) * Math.min(Math.abs(d), dt * 3 * Math.max(1, R.vit)); fixeSale(true); }
+    if (R.on && R.broche) { R.bAng += R.broche * Math.min(tr(), 300) / 60 * 2 * Math.PI * dt * .15; fixeSale(true); }
+    if (R.copeau && t - R.copeau > 600) { R.copeau = 0; affiche(); }
+  },
+  effets, porteA: () => porteA, fixePorteA, sale: () => sale, fixeSale, salir: () => fixeSale(true), dessine: () => dessine() });
 
 export { boucle };

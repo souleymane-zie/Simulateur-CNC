@@ -1,8 +1,9 @@
 // Centre d'usinage VMC — Cycle automatique
 // Module tiré du script de src/vmc.html (découpage du 19/12/2026).
 import CNC from '../engine.js';
+import { creePorte } from '../commun/vues.js';
 import VMC from '../vmc-core.js';
-import { $, C, MAG } from './base.js';
+import { C, MAG } from './base.js';
 import { D, garde } from './donnees.js';
 import { Lout, R, RAP, decal, ed, loc, mdiEd, piece, reel, reg } from './etat.js';
 import { fixeSale, meshOutil } from './vue3d.js';
@@ -14,12 +15,7 @@ import { eteint } from './pupitre.js';
 /* ---------- Cycle automatique ---------- */
 const opts = x => ({ machine: 'fraise', home: [0, 0, 0], pos: R.pos.slice(), outils: MAG.map(t => ({ n: t.n, d: t.d, type: t.type === 'palpeur' ? 'plate' : t.type })), outil: R.tool ? R.tool.n : 0, decal: decal(), hofs: h => reg('h', h) + reg('hw', h), dofs: d => reg('d', d) + reg('dw', d), offInit: true, micron: D.micron, saut: R.bdt, etat: { ...R.modal, tool: R.tool ? R.tool.n : 0, sdir: R.broche, s: R.S, cool: R.arros }, ...x });
 // Portes du carénage : ouvrir pendant le cycle provoque un arrêt d'avance ; CYCLE START refusé porte ouverte
-function porte(o) {
-  R.porte = o; $('vPorte').setAttribute('aria-pressed', o); fixeSale(true);
-  if (o && R.etat === 'marche') { R.etat = 'pause'; msg('Porte ouverte : arrêt d’avance de sécurité. Fermez la porte puis CYCLE START pour reprendre.'); }
-  else msg(o ? 'Porte ouverte.' : 'Porte fermée.');
-  tout();
-}
+const porte = creePorte({ R, salir: () => fixeSale(true), msg: s => msg(s), tout: () => tout() });
 function depart() {
   if (R.porte && R.on) return msg('Porte ouverte : fermez la porte (bouton « Porte » sous la vue) avant CYCLE START.');
   if (R.etat === 'pause') { if (R.mode !== 'MEM' && R.mode !== 'MDI') return msg('Remettez le sélecteur sur MEM (ou MDI) pour reprendre le cycle.'); R.etat = 'marche'; msg(''); return tout(); }

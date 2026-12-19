@@ -1,6 +1,7 @@
 // Centre d'usinage VMC — Démarrage
 // Module tiré du script de src/vmc.html (découpage du 19/12/2026).
 import VMC from '../vmc-core.js';
+import { surveille } from '../commun/vue3d.js';
 import { $, C, CLE, MAG } from './base.js';
 import { D, fixeD } from './donnees.js';
 import { R, ed, mdiEd, piece } from './etat.js';
@@ -15,8 +16,7 @@ import { brutNeuf, pageBrut } from './atelier.js';
 import { chargeOutils, pageAide } from './atelier-outils.js';
 
 /* ---------- Démarrage ---------- */
-const obs = new ResizeObserver(() => { fixeSale(true); }); obs.observe(cv);
-cv.addEventListener('webglcontextlost', e => e.preventDefault()); cv.addEventListener('webglcontextrestored', () => { prepGL(); scene(); meshTraj(); });
+surveille(cv, () => fixeSale(true), () => { prepGL(); scene(); meshTraj(); });
 window.__vmc = { R, D: () => D, cam, vue: () => { fixeSale(true); }, piece: () => piece, touche, soft, avance, va, mode: v => mode(v), fonction: f => fonction(f), ed: () => ed, mdiEd: () => mdiEd, VMC, tout };
 function demarre() {
   try { const x = JSON.parse(localStorage.getItem(CLE)); if (x && x.progs && x.ofs && x.wcs) fixeD({ ...D, ...x }); } catch {}

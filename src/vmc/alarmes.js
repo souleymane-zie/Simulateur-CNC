@@ -1,13 +1,12 @@
 // Centre d'usinage VMC — Alarmes et messages
 // Module tiré du script de src/vmc.html (découpage du 19/12/2026).
+import alarmes from '../commun/alarmes.js';
 import { $, AX, C } from './base.js';
 import { R, ed, enMarche } from './etat.js';
 import { tout } from './ecran.js';
 
 /* ---------- Alarmes et messages ---------- */
-const msg = s => { R.msg = s; $('msgBox').textContent = s; };
-const EMG = () => ({ no: 'EMG', msg: 'Arrêt d’urgence enfoncé : tournez le bouton pour le déverrouiller', ligne: -1 });
-function alarme(no, texte, ligne = -1, x = {}) { if (R.alarmes.some(a => a.no === no && a.msg === texte)) return; const a = { no, msg: texte, ligne, h: new Date().toLocaleTimeString('fr-FR'), ...x }; R.alarmes.push(a); R.histo.unshift(a); R.histo.length = Math.min(R.histo.length, 30); if (enMarche()) { R.etat = 'arret'; } R.jog = 0; R.retour = -1; if (no === 'SIM') { R.broche = 0; } R.page = 'MSG'; R.sous.MSG = 'ALARME'; tout(); }
+const { msg, EMG, alarme, pret } = alarmes({ R, enMarche: () => enMarche(), tout: () => tout(), affiche: s => { $('msgBox').textContent = s; }, urgence: 'EMG', page: 'MSG', sous: 'ALARME', voir: 'MESSAGE' });
 // Une fin de course (OT0506/OT0507) reste en alarme tant que l'axe n'a pas été dégagé avec OT REL
 const bute = a => a.dur && Math.abs(R.pos[a.k] - (a.s > 0 ? C.max[a.k] : C.min[a.k])) < 0.005;
 function reset() {
@@ -17,7 +16,6 @@ function reset() {
   if (R.mode === 'MEM' || R.mode === 'EDIT') ed.debut();
   msg(R.urg ? '' : R.alarmes.length ? 'Fin de course : appuyez sur OT REL puis dégagez l’axe en sens inverse, et RESET.' : 'RESET'); tout();
 }
-const pret = () => { if (!R.on) return 'Machine hors tension.'; if (R.urg) return 'Arrêt d’urgence enfoncé.'; if (R.alarmes.length) return 'Alarme en cours : supprimez la cause puis RESET (voir MESSAGE).'; return ''; };
 // Déplacement manuel de l'axe k dans le sens s : refusé avec un message, ou permis (chaîne vide)
 function refus(k, s) {
   if (!R.on || R.urg) return pret();

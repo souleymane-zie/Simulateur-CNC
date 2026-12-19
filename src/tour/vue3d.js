@@ -1,19 +1,17 @@
 // Tour GSK 980TDc — 3D
 // Module tiré du script de src/tour.html (découpage du 19/12/2026).
 import RENDU from '../rendu.js';
+import { contexte, gestes, prepare, taille } from '../commun/vue3d.js';
 import TOUR from '../tour-core.js';
 import { $, C, TUR } from './base.js';
 import { D } from './donnees.js';
 import { R, loc, piece } from './etat.js';
 
 /* ---------- 3D ---------- */
-const cv = $('gl'), gl = cv.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: false });
+const cv = $('gl'), gl = contexte(cv);
 let G = null, sale = true, cam = { y: 0, p: .38, d: 1, m: 'piece' }, voirTraj = true, traj = []; let voirCarter = true, porteA = 0;  // carénage affiché, ouverture des portes (0 à 1)
 const { M: MT, F: Fi } = RENDU;
-function prepGL() {
-  if (!gl) { $('dro').textContent = 'Vue 3D indisponible : WebGL 2 absent.'; return; }
-  G = { ctx: RENDU.init(gl), cop: new RENDU.Copeaux(gl), jet: new RENDU.Jet(gl) };
-}
+function prepGL() { const g = prepare(gl, $('dro')); if (g) G = g; }
 const libere = o => RENDU.libere(gl, o), envoie = (m, l) => RENDU.envoie(gl, m, l);
 // Finitions : crème des carters, bleu du chariot, acier rectifié des glissières, fonte brunie, carbure revêtu…
 // Couleurs relevées sur la photo du tour (docs/photos/tour-vue-ensemble.jpg) : carénage blanc, capot de poupée orange, porte bleu marine, socle noir
@@ -122,7 +120,7 @@ function meshTraj() {
   if (t.p.length) G.lig = envoie(t, true); sale = true;
 }
 function dessine() {
-  if (!G) return; const dpr = Math.min(devicePixelRatio || 1, 2), W = Math.round(cv.clientWidth * dpr), H = Math.round(cv.clientHeight * dpr); if (!W || !H) return; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  if (!G) return; const wh = taille(cv); if (!wh) return; const [W, H] = wh;
   if (piece && G.matV !== piece.v && performance.now() - G.matT > 120) meshMatiere();
   const b = D.brut, q = loc(R.pos), tip = [q[2] + b.l, -q[0] / 2, 0], tc = [R.pos[2] + C.ZR, -(R.pos[0] + C.XR) / 2, 0];
   let ctr, r; if (cam.m === 'machine') { ctr = voirCarter ? [350, -100, -40] : [280, -40, -60]; r = voirCarter ? 1050 : 760; } else if (cam.m === 'outil') { ctr = tip; r = 45; } else { ctr = [(b.l + b.sur) / 2, -20, 0]; r = Math.max(b.l + b.sur, b.d) * .62 + 30; }
@@ -131,9 +129,7 @@ function dessine() {
     { o: G.fixe }, eye[1] < 150 ? { o: G.dos } : {}, { o: G.mors, rx: R.bAng }, { o: G.mat, rx: R.bAng }, { o: G.chariot, T: [tc[0], 0, 0] }, { o: G.tour, T: tc, rz: R.tAng }, { o: G.buse, T: tc },
     voirTraj && G.lig ? { o: G.lig, m: 4 } : {}, G.cop.L.length ? { o: G.cop.maille() } : {}, G.jet.actif ? { o: G.jet.maille(), tr: true, ombre: false } : {}, ...RENDU.carterObjs(voirCarter && G.carter, eye, porteA, cam.m !== 'machine')] });
 }
-{ const pts = new Map(); let ec = 0; cv.addEventListener('pointerdown', e => { try { cv.setPointerCapture(e.pointerId); } catch {} pts.set(e.pointerId, [e.clientX, e.clientY]); ec = 0; });
-  cv.addEventListener('pointermove', e => { const q = pts.get(e.pointerId); if (!q) return; if (pts.size === 1) { cam.y -= (e.clientX - q[0]) * .008; cam.p = Math.max(-.3, Math.min(1.57, cam.p + (e.clientY - q[1]) * .008)); } pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 2) { const [a, b] = [...pts.values()], n = Math.hypot(a[0] - b[0], a[1] - b[1]); if (ec) cam.d = Math.max(.15, Math.min(4, cam.d * ec / n)); ec = n; } sale = true; });
-  for (const t of ['pointerup', 'pointercancel']) cv.addEventListener(t, e => { pts.delete(e.pointerId); ec = 0; }); cv.addEventListener('wheel', e => { e.preventDefault(); cam.d = Math.max(.15, Math.min(4, cam.d * Math.exp(e.deltaY * .001))); sale = true; }, { passive: false }); }
+gestes(cv, cam, -.3, () => { sale = true; });
 
 // Affectations depuis les autres modules (un import ne peut pas être réaffecté)
 const fixeG = v => { G = v; };

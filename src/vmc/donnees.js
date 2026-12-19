@@ -2,6 +2,7 @@
 // Module tiré du script de src/vmc.html (découpage du 19/12/2026).
 import VMC from '../vmc-core.js';
 import { BRUTS, EXEMPLES } from '../data.js';
+import { sauvegarde } from '../commun/page.js';
 import { C, CLE, MAG0, WCS, copy } from './base.js';
 import { R } from './etat.js';
 
@@ -12,7 +13,7 @@ function defaut() {
   return { progs, cur: '0101', ofs: { h: {}, hw: {}, d: {}, dw: {} }, wcs, brut: { ...BRUTS.fraise }, micron: false, pos: C.allumage.slice(), outil: 0, pieces: 0, outils: copy(MAG0) };
 }
 let D = defaut();
-const garde = () => { try { D.pos = R.pos.map(v => +v.toFixed(4)); D.outil = R.tool ? R.tool.n : 0; localStorage.setItem(CLE, JSON.stringify(D)); } catch {} };
+const garde = sauvegarde(CLE, () => D, D => { D.pos = R.pos.map(v => +v.toFixed(4)); D.outil = R.tool ? R.tool.n : 0; });
 
 // Affectations depuis les autres modules (un import ne peut pas être réaffecté)
 const fixeD = v => { D = v; };
