@@ -65,7 +65,7 @@ void main(){
  else if(id==7){ro=.75;}
  else if(id==8){ro=.42+.25*vn(w*.01);b*=.85+.3*vn(w*.004)*vn(w*.05);al=1.-smoothstep(sol.z*.45,sol.z,length(w.xy-sol.xy));}
  else if(id==9){em=1.;}
- else if(id==10){ro=.07;al=.75;}
+ else if(id==10){ro=.08;b=lin(C);}   // liquide d'arrosage : émulsion laiteuse, plus opaque sur les bords
  else if(id==11){ro=.04;tv=b;b=vec3(.01,.012,.014);}
  if(em>0.){o=vec4(pow(aces(b*3.*expo),vec3(1./2.2)),1.);return;}
  float nl=max(dot(n,ld),0.),nv=max(dot(n,e),1e-3);vec3 hv=normalize(ld+e);float nh=max(dot(n,hv),0.),vh=max(dot(e,hv),0.);
@@ -76,6 +76,7 @@ void main(){
  col+=kd*b/PI*max(dot(n,normalize(vec3(.7,-.55,.3))),0.)*vec3(.55,.62,.75)*.9;
  col+=kd*b*mix(vec3(.05,.05,.055),vec3(.3,.32,.35),n.z*.5+.5)*ao;
  vec2 ab=brdf(nv,ro);col+=env(reflect(-e,n),ro)*(F0*ab.x+ab.y)*(.35+.65*s)*mix(1.,ao,.5);
+ if(id==10)al=mix(.34,.92,pow(1.-nv,1.6));
  if(id==11){float r=dot(col,vec3(.3,.5,.2)),t=clamp(1.-dot(tv,vec3(.333))*2.2,0.,1.),fr=pow(1.-nv,5.);al=clamp(.1+.5*fr+r*.6,0.,.85);col/=max(al,.1);col=mix(col,tv*1.7,.6*t*(1.-fr));al=max(al,.42*t);}
  o=vec4(pow(aces(col*expo),vec3(1./2.2)),al);}`;
 
@@ -88,7 +89,7 @@ function compile(gl, vs, fs) {
 }
 // Prépare les programmes et la carte d'ombre ; taille réduite sur petit écran
 function init(gl) {
-  const ctx = { gl, pr: compile(gl, VS, FS), po: compile(gl, VS, FS_OMBRE), N: Math.min(2048, gl.getParameter(gl.MAX_TEXTURE_SIZE)) };
+  const ctx = { gl, pr: compile(gl, VS, FS), po: compile(gl, VS, FS_OMBRE), N: Math.min(typeof matchMedia === 'function' && matchMedia('(pointer:coarse)').matches ? 1536 : 2048, gl.getParameter(gl.MAX_TEXTURE_SIZE)) };
   const t = ctx.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, ctx.N, ctx.N, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null);
   for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE], [gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
@@ -189,13 +190,14 @@ function image(ctx, s) {
 // Tampon de sommets réécrit à chaque image (position, couleur, matière ; normales calculées par facette)
 class Nuage {
   constructor(gl, max) {
-    this.gl = gl; this.max = max; this.P = new Float32Array(max * 3); this.C = new Float32Array(max * 3); this.S = new Float32Array(max); this.n = 0; this.b = [];
+    this.gl = gl; this.max = max; this.P = new Float32Array(max * 3); this.C = new Float32Array(max * 3); this.S = new Float32Array(max); this.N = new Float32Array(max * 3); this.n = 0; this.b = [];
     this.vao = gl.createVertexArray(); gl.bindVertexArray(this.vao);
-    for (const [loc, k, d] of /** @type {[number, number, Float32Array][]} */ ([[0, 3, this.P], [2, 3, this.C], [4, 1, this.S]])) { const q = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, q); gl.bufferData(gl.ARRAY_BUFFER, d.byteLength, gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, k, gl.FLOAT, false, 0, 0); this.b.push(q); }
+    for (const [loc, k, d] of /** @type {[number, number, Float32Array][]} */ ([[0, 3, this.P], [2, 3, this.C], [4, 1, this.S], [3, 3, this.N]])) { const q = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, q); gl.bufferData(gl.ARRAY_BUFFER, d.byteLength, gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, k, gl.FLOAT, false, 0, 0); this.b.push(q); }
     gl.bindVertexArray(null);
   }
-  v(x, y, z, k, s) { if (this.n >= this.max) return; const i = this.n++, P = this.P, C = this.C; P[i * 3] = x; P[i * 3 + 1] = y; P[i * 3 + 2] = z; C[i * 3] = k[0]; C[i * 3 + 1] = k[1]; C[i * 3 + 2] = k[2]; this.S[i] = s; }
-  envoie() { const gl = this.gl; [this.P, this.C, this.S].forEach((d, j) => { gl.bindBuffer(gl.ARRAY_BUFFER, this.b[j]); gl.bufferSubData(gl.ARRAY_BUFFER, 0, d, 0, this.n * (j === 2 ? 1 : 3)); }); return this; }
+  // m : normale (facultative ; sinon calculée par facette)
+  v(x, y, z, k, s, m) { if (this.n >= this.max) return; const i = this.n++, P = this.P, C = this.C, N = this.N; N[i * 3] = m ? m[0] : 0; N[i * 3 + 1] = m ? m[1] : 0; N[i * 3 + 2] = m ? m[2] : 0; P[i * 3] = x; P[i * 3 + 1] = y; P[i * 3 + 2] = z; C[i * 3] = k[0]; C[i * 3 + 1] = k[1]; C[i * 3 + 2] = k[2]; this.S[i] = s; }
+  envoie() { const gl = this.gl; [this.P, this.C, this.S, this.N].forEach((d, j) => { gl.bindBuffer(gl.ARRAY_BUFFER, this.b[j]); gl.bufferSubData(gl.ARRAY_BUFFER, 0, d, 0, this.n * (j === 2 ? 1 : 3)); }); return this; }
 }
 const G_MM = 9810;                                   // pesanteur (mm/s²)
 // Copeau : ruban enroulé en hélice (5 facettes), taille unité
@@ -231,50 +233,104 @@ class Copeaux {
     return n.envoie();
   }
 }
-// Jet d'arrosage : gouttes étirées dans le sens de la vitesse, éclaboussures au contact
+// Jet d'arrosage : un filet continu par buse (tube ondulant le long de la trajectoire), gouttes détachées et éclaboussures
+const FILET = 22, COTES = 8, OCTA = (() => { const p = [[1, 0, 0], [0, 1, 0], [0, 0, 1], [-1, 0, 0], [0, -1, 0], [0, 0, -1]], t = []; for (const i of [0, 3]) for (const j of [1, 4]) for (const k of [2, 5]) t.push(p[i], p[j], p[k]); return t; })();
 class Jet {
-  constructor(gl, max = 2400) { this.L = []; this.max = max; this.o = new Nuage(gl, max * 12); this.acc = 0; }
-  vide() { this.L.length = 0; }
-  get actif() { return this.L.length > 0; }
-  // Gouttes de a vers le point visé b, débit en gouttes par seconde, vitesse en mm/s
-  emet(dt, a, b, debit = 450, vit = 1600) {
-    const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d) || 1, t = l / vit; this.acc += debit * dt;
-    while (this.acc >= 1) { this.acc--; if (this.L.length >= this.max) continue; const j = .035, u = d.map(q => q / l + hasard(-j, j)), v = u.map(q => q * vit * hasard(.92, 1.05)); v[2] += G_MM * t / 2; const r = hasard(0, dt);
-      this.L.push({ p: a.map((q, k) => q + v[k] * r), v, t: 0, vie: t * 2.5 + .2, e: 0 }); }
+  constructor(gl, max = 420) { this.L = []; this.F = []; this.vus = []; this.max = max; this.o = new Nuage(gl, max * 24 + 4 * FILET * COTES * 6); this.acc = 0; this.t = 0; }
+  vide() { this.L.length = 0; this.F.length = this.vus.length = 0; }
+  get actif() { return this.L.length > 0 || this.vus.length > 0; }
+  // Filet de a vers le point visé b pendant dt ; débit : gouttes détachées par seconde ; vitesse en mm/s
+  emet(dt, a, b, debit = 160, vit = 900) {
+    const T = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / vit || .01, v = a.map((q, k) => (b[k] - q) / T + (k === 2 ? G_MM * T / 2 : 0));
+    this.F.push({ a: a.slice(), v, T }); this.acc += debit * dt;
+    while (this.acc >= 1) {
+      this.acc--; if (this.L.length >= this.max) continue;
+      // une goutte sur trois quitte le filet en route, les autres rejaillissent au point d'impact
+      if (Math.random() < .34) this.L.push({ p: a.slice(), v: v.map(q => q * hasard(.93, 1.05) + hasard(-35, 35)), t: 0, vie: T * 1.6 + .1, r: hasard(.35, .7), e: 0 });
+      else { const g = hasard(0, 6.283), s = hasard(120, 620); this.L.push({ p: b.map(q => q + hasard(-1.5, 1.5)), v: [Math.cos(g) * s, Math.sin(g) * s, hasard(120, 760)], t: 0, vie: hasard(.12, .4), r: hasard(.22, .65), e: 1 }); }
+    }
   }
-  // sol(x, y, z) : hauteur de la surface sous la goutte, ou null
+  // sol(x, y, z) : hauteur de la surface sous la goutte, ou null. Renvoie vrai s'il faut redessiner.
   pas(dt, sol) {
+    const avant = this.actif; this.vus = this.F; this.F = []; this.t += dt;
     for (let i = this.L.length - 1; i >= 0; i--) {
       const g = this.L[i]; g.v[2] -= G_MM * dt; for (let k = 0; k < 3; k++) g.p[k] += g.v[k] * dt; g.t += dt;
-      const z = sol(g.p[0], g.p[1], g.p[2]), touche = z !== null && g.p[2] <= z;
-      if (z === null || touche || g.t > g.vie) {
-        if (touche && !g.e && this.L.length < this.max) for (let k = 0; k < 2; k++) { const a = hasard(0, 6.28), s = hasard(150, 700); this.L.push({ p: [g.p[0], g.p[1], z + .5], v: [Math.cos(a) * s, Math.sin(a) * s, hasard(150, 650)], t: 0, vie: hasard(.15, .35), e: 1 }); }
-        this.L.splice(i, 1);
-      }
+      const z = sol(g.p[0], g.p[1], g.p[2]); if (z === null || g.p[2] <= z || g.t > g.vie) this.L.splice(i, 1);
     }
-    return this.L.length > 0;
+    return avant || this.actif;
   }
   maille() {
-    const n = this.o, K = [.74, .87, 1]; n.n = 0;
+    const n = this.o, K = [.86, .92, .93], S = M.LIQUIDE; n.n = 0;
+    for (const { a, v, T } of this.vus) {
+      const X = Math.hypot(v[0], v[1]) > 1 ? nrm([v[1], -v[0], 0]) : [1, 0, 0]; let prec = null;   // la trajectoire reste dans un plan vertical : X lui est perpendiculaire
+      for (let i = 0; i <= FILET; i++) {
+        const u = i / FILET, t = u * T, c = a.map((q, k) => q + v[k] * t - (k === 2 ? G_MM * t * t / 2 : 0)), d = nrm([v[0], v[1], v[2] - G_MM * t]), Y = cross(d, X);
+        // le filet ondule et s'élargit un peu en approchant de la pièce
+        const r = 1.5 + .7 * u + (.12 + .35 * u) * Math.sin(u * 23 - this.t * 55) + .2 * u * Math.sin(u * 41 - this.t * 90), an = [];
+        for (let k = 0; k <= COTES; k++) { const g = k / COTES * 6.28319, m = X.map((q, j) => q * Math.cos(g) + Y[j] * Math.sin(g)); an.push([c.map((q, j) => q + m[j] * r), m]); }
+        if (prec) for (let k = 0; k < COTES; k++) for (const [p, m] of [prec[k], prec[k + 1], an[k + 1], prec[k], an[k + 1], an[k]]) n.v(p[0], p[1], p[2], K, S, m);
+        prec = an;
+      }
+    }
+    // Gouttes : petits octaèdres lissés, allongés dans le sens de la vitesse
     for (const g of this.L) {
-      const v = g.v, s = Math.hypot(...v) || 1, d = v.map(q => q / s), h = Math.min(26, Math.max(2, s * .012)) / 2, w = g.e ? .7 : 1.4;
-      const a = Math.abs(d[2]) < .9 ? [0, 0, 1] : [1, 0, 0], u1 = [d[1] * a[2] - d[2] * a[1], d[2] * a[0] - d[0] * a[2], d[0] * a[1] - d[1] * a[0]], l1 = Math.hypot(...u1);
-      for (let k = 0; k < 3; k++) u1[k] /= l1; const u2 = [d[1] * u1[2] - d[2] * u1[1], d[2] * u1[0] - d[0] * u1[2], d[0] * u1[1] - d[1] * u1[0]];
-      for (const u of [u1, u2]) { const P = (t, r) => [g.p[0] + d[0] * t + u[0] * r, g.p[1] + d[1] * t + u[1] * r, g.p[2] + d[2] * t + u[2] * r];
-        for (const q of [P(-h, -w), P(-h, w), P(h, w), P(-h, -w), P(h, w), P(h, -w)]) n.v(q[0], q[1], q[2], K, M.LIQUIDE); }
+      const s = Math.hypot(...g.v) || 1, d = g.v.map(q => q / s), X = nrm(cross(d, Math.abs(d[2]) < .9 ? [0, 0, 1] : [1, 0, 0])), Y = cross(d, X), l = g.r * (1 + Math.min(2.2, s / 500));
+      for (const q of OCTA) { const m = [0, 1, 2].map(k => d[k] * q[0] + X[k] * q[1] + Y[k] * q[2]); n.v(g.p[0] + d[0] * q[0] * l + (X[0] * q[1] + Y[0] * q[2]) * g.r, g.p[1] + d[1] * q[0] * l + (X[1] * q[1] + Y[1] * q[2]) * g.r, g.p[2] + d[2] * q[0] * l + (X[2] * q[1] + Y[2] * q[2]) * g.r, K, S, m); }
     }
     return n.envoie();
   }
 }
 
+/* ---------- Éléments communs aux machines ---------- */
+// Repère local dont l'axe Z suit la direction d, origine o : pour Maille(tf)
+const oriente = (d, o) => { const Z = nrm(d), X = nrm(cross(Math.abs(Z[2]) < .95 ? [0, 0, 1] : [1, 0, 0], Z)), Y = cross(Z, X); return p => [0, 1, 2].map(k => o[k] + X[k] * p[0] + Y[k] * p[1] + Z[k] * p[2]); };
+// Maille qui écrit dans les tableaux de m avec un autre déplacement
+const dans = (m, tf) => { const q = new Maille(tf); q.p = m.p; q.n = m.n; q.c = m.c; q.s = m.s; return q; };
+// Flexible d'arrosage articulé : rotules emboîtées de rayon r le long de la courbe f(u), u de 0 à 1, puis buse conique
+function flexible(m, f, r, fin, bout) {
+  let long = 0, q0 = f(0); for (let i = 1; i <= 40; i++) { const q = f(i / 40); long += Math.hypot(q[0] - q0[0], q[1] - q0[1], q[2] - q0[2]); q0 = q; }
+  const n = Math.max(4, Math.round(long / (r * 1.75)));
+  for (let i = 0; i < n; i++) { const a = f(i / n), b = f((i + 1) / n), d = b.map((q, k) => q - a[k]), l = Math.hypot(...d);
+    dans(m, oriente(d, a)).tourne([[-.1 * l, r * .62], [.05 * l, r * .86], [.35 * l, r], [.6 * l, r * .96], [.72 * l, r * .74], [l, r * .7]], fin, { N: 14 }); }
+  const a = f(1), b = f(1 - 1 / n), d = a.map((q, k) => q - b[k]); dans(m, oriente(d, a)).tourne([[-1, r * .9], [r * .5, r * .9], [r * 2.1, r * .42], [r * 2.6, r * .42], [r * 2.6, 0]], bout || fin, { N: 14 });
+}
+// Câble ou tuyau lisse de rayon r passant par la courbe f(u)
+function tuyau(m, f, r, fin, n = 24, N = 10) { for (let i = 0; i < n; i++) { const a = f(i / n), b = f((i + 1) / n), d = b.map((q, k) => q - a[k]); dans(m, oriente(d, a)).tourne([[0, r], [Math.hypot(...d) + r * .15, r]], fin, { N }); } }
+// Courbe de Bézier par ses points de contrôle
+const bezier = P => u => { let q = P; while (q.length > 1) q = q.slice(1).map((b, i) => b.map((v, k) => q[i][k] + (v - q[i][k]) * u)); return q[0]; };
+
+/* ---------- Atelier ---------- */
+// Décor d'après les photos : sol gris, allée jaune et caniveau, mur clair à panneaux, pilier orange, chemins de câbles.
+// zs : niveau du sol. Les murs sont masqués quand on les regarde de l'extérieur.
+function atelier(gl, zs) {
+  const s = new Maille(), SOL = F([.38, .4, .41], M.SOL), JAUNE = F([.86, .66, .05], M.SOL), GRILLE = F([.2, .21, .22], M.FONTE), X = 5200, Y0 = -7000, Y1 = 3300, H = 4600;
+  const dalle = (x0, y0, x1, y1, f, z = 0) => s.quad([x0, y0, zs + z], [x1, y0, zs + z], [x1, y1, zs + z], [x0, y1, zs + z], f);
+  dalle(-X, Y0, X, Y1, SOL); dalle(-X, 1900, X, 2900, JAUNE, 4); dalle(-X, -3100, X, -2000, JAUNE, 4);
+  s.boite([-X, -2700, zs + 2], [X, -2400, zs + 7], GRILLE); for (let x = -X; x < X; x += 130) s.boite([x, -2690, zs + 7], [x + 95, -2410, zs + 11], F([.34, .35, .36], M.FONTE));
+  const m = new Maille(), MUR = F([.72, .71, .66]), BAS = F([.5, .52, .53]), PAN = F([.86, .88, .89]), TXT = F([.55, .58, .61]), PIL = F([.86, .55, .16]), GALVA = F([.55, .57, .58], M.ACIER);
+  m.boite([-X, Y1, zs], [X, Y1 + 60, zs + H], MUR).boite([-X, Y1 - 12, zs], [X, Y1, zs + 420], BAS);
+  for (const x of [-3900, -2450, -1000, 450]) {   // panneaux d'affichage de l'atelier : image et lignes de texte
+    m.boite([x, Y1 - 40, zs + 900], [x + 1200, Y1 - 12, zs + 3100], PAN, 6); m.boite([x + 150, Y1 - 44, zs + 2350], [x + 1050, Y1 - 40, zs + 2900], F([.36, .42, .5]));
+    m.boite([x + 150, Y1 - 44, zs + 2130], [x + 850, Y1 - 40, zs + 2200], F([.3, .33, .37])); for (let k = 0; k < 9; k++) m.boite([x + 150, Y1 - 44, zs + 1950 - k * 95], [x + (k % 4 === 3 ? 760 : 1050), Y1 - 40, zs + 1974 - k * 95], TXT);
+    m.boite([x, Y1 - 44, zs + 900], [x + 1200, Y1 - 38, zs + 1010], PIL);
+  }
+  m.boite([2350, Y1 - 700, zs], [3250, Y1, zs + H], PIL, 14); m.boite([2520, Y1 - 706, zs + 900], [3080, Y1 - 700, zs + 2100], F([.8, .5, .14]), 4); m.boite([2600, Y1 - 712, zs + 2250], [3000, Y1 - 706, zs + 2550], PAN, 3);
+  for (const z of [3500, 3800]) { m.boite([-X, Y1 - 330, zs + z], [X, Y1 - 60, zs + z + 14], GALVA).boite([-X, Y1 - 336, zs + z], [X, Y1 - 326, zs + z + 95], GALVA).boite([-X, Y1 - 64, zs + z], [X, Y1 - 56, zs + z + 95], GALVA); }
+  m.tourne([[-X, 55], [X, 55]], F([.42, .45, .44]), { axe: 'x', o: [0, Y1 - 200, zs + 4150], N: 14 });
+  const g = new Maille(), d = new Maille(); g.boite([-X - 60, Y0, zs], [-X, Y1, zs + H], MUR).boite([-X, Y0, zs], [-X + 12, Y1, zs + 420], BAS); d.boite([X, Y0, zs], [X + 60, Y1, zs + H], MUR).boite([X - 12, Y0, zs], [X, Y1, zs + 420], BAS);
+  const o = { sol: envoie(gl, s), fond: envoie(gl, m), g: envoie(gl, g), d: envoie(gl, d) };
+  return { objs: eye => [{ o: o.sol, ombre: false }, eye[1] < Y1 ? { o: o.fond, ombre: false } : {}, eye[0] > -X ? { o: o.g, ombre: false } : {}, eye[0] < X ? { o: o.d, ombre: false } : {}], libere() { Object.values(o).forEach(q => libere(gl, q)); } };
+}
+
 /* ---------- Carénage ---------- */
-// Tôles du carénage (masquées quand on les regarde de l'extérieur : vue en coupe) et deux portes coulissantes vitrées.
+// Tôles du carénage (masquées en vue rapprochée quand on les regarde de l'extérieur : vue en coupe) et deux portes coulissantes vitrées.
 // o : { x, y, z : étendue [min, max] ; ouv : [xa, xb, za, zb] ouverture avant ; tole, bande, cadre : finitions }
 // Options : tole (façade, fond), cote (flancs), toit (false : dessus ouvert), bande (bas de façade, rails), cadre (portes),
-// vitre (couleur du verre), poignee ('longue' : barre verticale), poigneeC, grille ([nx, ny] : porte à vitrage quadrillé),
+// vitre (couleur du verre), poignee ('longue' : barre verticale), poigneeC, fen (fenêtre du vantail), grille ([nx, ny] : porte percée),
+// unique ({ dx } : une seule porte), saillie (avancée des portes devant la façade), biseau (hauteur du dessus incliné),
 // facade(maille) : éléments propres à la machine ajoutés à la façade (capots, pupitre…)
 function carter(gl, o) {
-  const [x0, x1] = o.x, [y0, y1] = o.y, [z0, z1] = o.z, [xa, xb, za, zb] = o.ouv, e = 4, VITRE = o.vitre || F([.62, .72, .78], M.VERRE), POIGNEE = o.poigneeC || F([.15, .16, .18], M.FONTE), COTE = o.cote || o.tole;
+  const [x0, x1] = o.x, [y0, y1] = o.y, [z0, z1] = o.z, [xa, xb, za, zb] = o.ouv, e = 4, VITRE = o.vitre || F([.62, .72, .78], M.VERRE), POIGNEE = o.poigneeC || F([.15, .16, .18], M.FONTE), COTE = o.cote || o.tole, BRUN = F([.2, .2, .21], M.FONTE);
   const P = (a, b, f, n, c) => ({ o: envoie(gl, new Maille().boite(a, b, f, 2)), n, c });
   /** @type {any[]} */
   const parois = [P([x0, y1 - e, z0], [x1, y1, z1], o.tole, [0, 1, 0], [0, y1, 0]), P([x0, y0, z0], [x0 + e, y1, z1], COTE, [-1, 0, 0], [x0, 0, 0]),
@@ -284,32 +340,38 @@ function carter(gl, o) {
   f.boite([x0, y0 - 35, zb], [x1, y0, zb + 30], o.bande, 4).boite([x0, y0 - 35, za - 30], [x1, y0, za], o.bande, 4);       // rails des portes
   if (o.facade) o.facade(f);
   parois.push({ o: envoie(gl, f), toujours: true, facade: true });
-  const w = (xb - xa) / 2 + 20, h = zb - za, portes = [];
-  for (const g of [-1, 1]) {
-    const c = new Maille(), v = new Maille(), b = 48, yy = [y0 - 30, y0 - 8];
-    c.boite([0, yy[0], za], [b, yy[1], zb], o.cadre, 3).boite([w - b, yy[0], za], [w, yy[1], zb], o.cadre, 3).boite([b, yy[0], za], [w - b, yy[1], za + b], o.cadre, 3).boite([b, yy[0], zb - b], [w - b, yy[1], zb], o.cadre, 3);
-    const xp = g < 0 ? w - b - 30 : b + 30, [p0, p1] = o.poignee === 'longue' ? [.2, .8] : [.38, .62];
-    c.boite([xp - 9, yy[0] - 40, za + h * p0], [xp + 9, yy[0] - 22, za + h * p1], POIGNEE, 4).boite([xp - 7, yy[0] - 24, za + h * p0], [xp + 7, yy[0], za + h * p0 + 12], POIGNEE, 2).boite([xp - 7, yy[0] - 24, za + h * p1 - 12], [xp + 7, yy[0], za + h * p1], POIGNEE, 2);
-    if (o.grille) {   // vitrage quadrillé : montants et traverses dans la couleur du cadre
-      const [nx, ny] = o.grille, lx = (w - 2 * b) / nx, lz = (h - 2 * b) / ny, m = 11;
-      for (let i = 1; i < nx; i++) c.boite([b + i * lx - m, yy[0] + 2, za + b], [b + i * lx + m, yy[1], zb - b], o.cadre, 2);
-      for (let j = 1; j < ny; j++) c.boite([b, yy[0] + 2, za + b + j * lz - m], [w - b, yy[1], za + b + j * lz + m], o.cadre, 2);
+  // Vantaux : deux portes symétriques, ou une seule (o.unique : { dx : course d'ouverture }). `fen` : fenêtre [bord extérieur, bord intérieur, bas, haut] en fractions du vantail.
+  const w = o.unique ? xb - xa + 40 : (xb - xa) / 2 + 20, h = zb - za, portes = [], av = o.saillie || 0, JOINT = F([.05, .05, .055], M.CAOUTCHOUC);
+  for (const g of o.unique ? [-1] : [-1, 1]) {
+    const c = new Maille(), v = new Maille(), yy = [y0 - 30 - av, y0 - 8 - av], [u0, u1, v0, v1] = o.fen || [.07, .93, .07, .93], fx = g < 0 ? [w * u0, w * u1] : [w * (1 - u1), w * (1 - u0)], fz = [za + h * v0, za + h * v1], C = o.cadre;
+    const haut = o.biseau ? zb - o.biseau : zb;   // porte à dessus incliné (tour)
+    c.boite([0, yy[0], za], [fx[0], yy[1], haut], C, 3).boite([fx[1], yy[0], za], [w, yy[1], haut], C, 3).boite([fx[0], yy[0], za], [fx[1], yy[1], fz[0]], C, 0).boite([fx[0], yy[0], fz[1]], [fx[1], yy[1], haut], C, 0);
+    if (o.biseau) { const q = [[0, yy[0], haut], [w, yy[0], haut], [w, y0 + 60, zb + 40], [0, y0 + 60, zb + 40]]; c.quad(q[0], q[1], q[2], q[3], C); for (const x of [0, w]) c.tri([x, yy[0], haut], [x, y0 + 60, zb + 40], [x, y0 + 60, haut], C); }
+    if (o.fen && !o.grille) for (const [a, b] of [[[fx[0] - 14, fz[0] - 14], [fx[1] + 14, fz[0]]], [[fx[0] - 14, fz[1]], [fx[1] + 14, fz[1] + 14]], [[fx[0] - 14, fz[0]], [fx[0], fz[1]]], [[fx[1], fz[0]], [fx[1] + 14, fz[1]]]]) c.boite([a[0], yy[0] - 5, a[1]], [b[0], yy[0] + 4, b[1]], JOINT, 2);   // joint noir de la vitre
+    const xp = g < 0 ? w - 46 : 46, [p0, p1] = o.poignee === 'longue' ? [.24, .76] : [.38, .62];
+    if (o.unique) {   // poignée en D, horizontale, à bouts cuivrés
+      const xq = w * .5, zq = za + h * .13; tuyau(c, bezier([[xq - 130, yy[0], zq], [xq - 120, yy[0] - 75, zq], [xq + 120, yy[0] - 75, zq + 40], [xq + 130, yy[0], zq + 40]]), 9, F([.08, .08, .09], M.CAOUTCHOUC), 14);
+      for (const [x, z] of [[xq - 130, zq], [xq + 130, zq + 40]]) c.tourne([[0, 0], [0, 15], [16, 15], [16, 0]], POIGNEE, { axe: 'y', o: [x, yy[0] - 16, z], N: 16 });
+    } else c.boite([xp - 12, yy[0] - 40, za + h * p0], [xp + 12, yy[0] - 20, za + h * p1], POIGNEE, 5).boite([xp - 9, yy[0] - 24, za + h * (p0 + .06)], [xp + 9, yy[0], za + h * (p0 + .06) + 26], BRUN, 2).boite([xp - 9, yy[0] - 24, za + h * (p1 - .06) - 26], [xp + 9, yy[0], za + h * (p1 - .06)], BRUN, 2);
+    if (o.grille) {   // panneau percé de fenêtres : montants et traverses dans la couleur du cadre
+      const [nx, ny] = o.grille, lx = (fx[1] - fx[0]) / nx, lz = (fz[1] - fz[0]) / ny, m = 9;
+      for (let i = 1; i < nx; i++) c.boite([fx[0] + i * lx - m, yy[0], fz[0]], [fx[0] + i * lx + m, yy[1], fz[1]], C, 2);
+      for (let j = 1; j < ny; j++) c.boite([fx[0], yy[0], fz[0] + j * lz - m], [fx[1], yy[1], fz[0] + j * lz + m], C, 2);
     }
-    v.boite([b - 2, yy[0] + 8, za + b - 2], [w - b + 2, yy[0] + 14, zb - b + 2], VITRE);
-    portes.push({ cadre: envoie(gl, c), verre: envoie(gl, v), x: g < 0 ? xa - 20 : xb - w + 20, dx: g * (w - 60) });
+    v.boite([fx[0] - 2, yy[0] + 8, fz[0] - 2], [fx[1] + 2, yy[0] + 14, fz[1] + 2], VITRE);
+    portes.push({ cadre: envoie(gl, c), verre: envoie(gl, v), x: g < 0 ? xa - 20 : xb - w + 20, dx: o.unique ? o.unique.dx : g * (w - 60) });
   }
   return { parois, portes, y0, za, zb, xa, xb, libere() { for (const q of parois) libere(gl, q.o); for (const q of portes) { libere(gl, q.cadre); libere(gl, q.verre); } } };
 }
 // Objets du carénage pour image() ; ouv : ouverture des portes de 0 à 1 ; proche : vue rapprochée (pièce, outil, dessus)
-// En vue rapprochée, la façade est masquée quand l'œil, devant la machine, ne voit pas à travers l'ouverture des portes.
+// En vue rapprochée, la façade et les portes sont masquées dès que l'œil est devant elles : la pièce reste toujours visible.
 function carterObjs(c, eye, ouv, proche = false) {
-  if (!c) return []; const r = [];
-  const cache = proche && eye[1] < c.y0 && (eye[2] > c.zb || eye[2] < c.za || eye[0] < c.xa || eye[0] > c.xb);
-  for (const q of c.parois) if (q.facade ? !cache : q.toujours || (eye[0] - q.c[0]) * q.n[0] + (eye[1] - q.c[1]) * q.n[1] + (eye[2] - q.c[2]) * q.n[2] < 0) r.push({ o: q.o, ombre: false });
-  for (const q of c.portes) { const T = [q.x + q.dx * ouv, 0, 0]; r.push({ o: q.cadre, T, ombre: false }, { o: q.verre, T, ombre: false, tr: true }); }
+  if (!c) return []; const r = [], cache = proche && eye[1] < c.y0;
+  for (const q of c.parois) if (q.facade ? !cache : q.toujours || !proche || (eye[0] - q.c[0]) * q.n[0] + (eye[1] - q.c[1]) * q.n[1] + (eye[2] - q.c[2]) * q.n[2] < 0) r.push({ o: q.o, ombre: false });
+  if (!cache) for (const q of c.portes) { const T = [q.x + q.dx * ouv, 0, 0]; r.push({ o: q.cadre, T, ombre: false }, { o: q.verre, T, ombre: false, tr: true }); }
   return r;
 }
 
-return { M, F, init, Maille, rotZ, rotX, envoie: (gl, m, l) => envoie(gl, m, l), libere, camera, image, Copeaux, Jet, carter, carterObjs };
+return { M, F, init, Maille, rotZ, rotX, envoie: (gl, m, l) => envoie(gl, m, l), libere, camera, image, Copeaux, Jet, carter, carterObjs, atelier, flexible, tuyau, bezier, dans };
 })();
 export default RENDU;

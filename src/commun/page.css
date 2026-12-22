@@ -1,0 +1,46 @@
+/* ---------- Disposition commune des trois machines (22/12/2026) ----------
+   Téléphone : vue 3D fixe en haut, onglets dessous, une seule zone affichée à la fois.
+   Ordinateur : vue 3D fixe à gauche, commande, pupitre et atelier défilent à droite. */
+#dro{background:#0d1216b0;border-radius:5px;padding:3px 7px;left:6px;top:6px}
+#zones{background:#161b20;color:#e9edf0;padding:5px 6px;display:grid;gap:4px;z-index:6;align-content:start}
+#zones .rz{display:flex;gap:4px}
+#zones button{flex:1 1 0;min-height:44px;padding:2px 4px;font-size:15px;background:#333b43;color:#fff;box-shadow:none;border-radius:6px;font-weight:600}
+#zones button[aria-pressed=true]{background:var(--jaune);color:#1d1600}
+#bande{font-size:14px;line-height:18px;height:36px;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;color:#ffe9a0;overflow-wrap:anywhere}
+#bande b{color:#fff}
+@media(max-width:999px){
+  body{--hv:max(230px,36vh)}
+  @supports(height:1dvh){body{--hv:max(230px,36dvh)}}
+  header{flex-wrap:nowrap;padding:4px 10px;gap:12px}header h1{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}header a{font-size:15px;white-space:nowrap;padding:8px 0}
+  .long{display:none}
+  main{display:block}
+  #vue{position:sticky;top:0;z-index:7;height:var(--hv);min-height:0;display:flex;flex-direction:column}
+  #vue canvas{flex:1 1 0;height:0;min-height:0}
+  #vues{position:static;flex:none;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:4px 6px;background:#161b20}#vues::-webkit-scrollbar{display:none}
+  #vues button{flex:1 0 auto;min-height:44px;background:#e9ecee;box-shadow:none;padding:2px 7px}
+  #zones{position:sticky;top:var(--hv)}
+  body[data-zone=cn] #bande,body[data-zone=ctl] #bande{display:none}
+  body:not([data-zone=cn]) #cn,body:not([data-zone=ctl]) #ctl,body:not([data-zone=atelier]) #atelier{display:none}
+  body:not([data-zone=op]):not([data-zone=mpg]) #op{display:none}
+  body[data-zone=op] #mpg,body[data-zone=mpg] #opWrap,body[data-zone=mpg] #zoomP{display:none}
+  #opIn{justify-content:center}#op{padding-top:6px;gap:6px}#opTete{flex-wrap:nowrap}#opInfo{font-size:11px}#zoomP{flex:none}
+  #cn{padding:4px}#unite{padding:6px}
+}
+/* Téléphone couché : la vue à gauche sur toute la hauteur, la zone choisie à droite */
+@media(max-width:999px) and (max-height:520px) and (orientation:landscape){
+  header{display:none}
+  main{display:grid;grid-template-columns:minmax(0,44fr) minmax(0,56fr);grid-template-rows:auto 1fr;grid-template-areas:none}
+  #vue{grid-column:1;grid-row:1/3;--hv:100vh;align-self:start}#zones{grid-column:2;grid-row:1;top:0}#cn,#ctl,#op,#atelier{grid-column:2;grid-row:2}
+  @supports(height:1dvh){#vue{--hv:100dvh}}
+}
+@media(min-width:1000px){
+  header,main{max-width:2300px}
+  header{position:sticky;top:0;z-index:8;background:var(--fond,#26303a);height:40px;padding:0 12px;flex-wrap:nowrap}
+  main{grid-template-columns:minmax(0,5fr) minmax(0,7fr);grid-template-rows:auto auto auto 1fr;grid-template-areas:none}
+  #vue{grid-area:1/1/5/2;position:sticky;top:40px;align-self:start;height:calc(100vh - 40px);min-height:420px}
+  #zones{grid-area:1/2;position:sticky;top:40px;grid-template-columns:minmax(250px,2fr) 3fr;align-items:center;gap:12px}
+  #zones button{min-height:36px}
+  #cn{grid-area:2/2}#op{grid-area:3/2}#atelier{grid-area:4/2}#ctl{grid-area:2/2}
+  #cn,#op,#mpg,#atelier,#ctl{scroll-margin-top:92px}
+  #opIn{justify-content:center}
+}

@@ -87,8 +87,8 @@ const press = (sel, f) => document.querySelectorAll(sel).forEach(b => b.setAttri
 const ETATS = { sbk: () => R.sbk, bdt: () => R.bdt, mlk: () => R.mlk, mst: () => R.mst, drn: () => R.drn, ops: () => R.ops, cw: () => R.broche > 0, ccw: () => R.broche < 0, stp: () => !R.broche, cool: () => R.arros, lub: () => R.lub, rapide: () => R.rapide };
 function tout() {
   const on = R.on;
-  press('#modes [data-m]', b => on && b.dataset.m === R.mode); press('#fonc [data-f], #aux [data-f], #axes [data-f]', b => { const f = ETATS[b.dataset.f]; return on && !!f && f(); });
-  press('#incr [data-i]', b => on && (R.mode === 'MPG' ? [0.001, 0.01, 0.1, 1][+b.dataset.i] === R.hMul : +b.dataset.i === R.rov));
+  press('#pan [data-m]', b => on && b.dataset.m === R.mode); press('#pan [data-f]', b => { const f = ETATS[b.dataset.f]; return on && !!f && f(); });
+  press('#pan [data-i]', b => on && (R.mode === 'MPG' ? [0.001, 0.01, 0.1, 1][+b.dataset.i] === R.hMul : +b.dataset.i === R.rov));
   $('urg').setAttribute('aria-pressed', R.urg); $('start').classList.toggle('on', on && R.etat === 'marche'); $('hold').classList.toggle('on', on && R.etat === 'pause');
   $('leds').innerHTML = `${[['X', on && R.ref[0]], ['Y', false], ['Z', on && R.ref[2]], ['4th', false], ['C', false]].map(([a, v]) => `<span class="${v ? 'on' : ''}" title="Retour à l’origine ${a}"><i></i>${a}</span>`).join('')}<span class="sep"></span><span class="${on && R.alarmes.length ? 'al' : ''}"><i></i>ALM</span><span class="${on && !R.alarmes.length ? 'on' : ''}"><i></i>READY</span><span class="${on && R.etat === 'marche' ? 'on' : ''}"><i></i>RUN</span><span class="usb" title="Prise USB (non simulée)"></span>`;
   $('sTool').textContent = on ? String(R.tool.n).padStart(2, '0') : '  '; $('on').classList.toggle('allume', on); $('off').classList.toggle('allume', !on); $('hydOn').classList.toggle('allume', on && R.hyd); $('hydOff').classList.toggle('allume', on && !R.hyd);

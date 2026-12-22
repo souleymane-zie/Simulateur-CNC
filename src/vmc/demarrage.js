@@ -1,6 +1,7 @@
 // Centre d'usinage VMC — Démarrage
 // Module tiré du script de src/vmc.html (découpage du 19/12/2026).
 import VMC from '../vmc-core.js';
+import { creeZones } from '../commun/zones.js';
 import { surveille } from '../commun/vue3d.js';
 import { $, C, CLE, MAG } from './base.js';
 import { D, fixeD } from './donnees.js';
@@ -25,3 +26,4 @@ function demarre() {
   document.querySelector('.onglets [data-o=guide]').setAttribute('aria-selected', 'true'); tout(); requestAnimationFrame(boucle);
 }
 demarre();
+creeZones([['cn', 'Écran'], ['op', 'Pupitre'], ['mpg', 'Manivelle'], ['atelier', 'Guide']]);

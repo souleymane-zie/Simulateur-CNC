@@ -1,7 +1,7 @@
 // Service worker du site public : les pages restent utilisables sans réseau (atelier, téléphone sans données).
 // Pages : réseau d'abord, copie en cache si le réseau manque. Polices : cache d'abord.
 // VERSION est remplacé par build.js (empreinte des pages) : un nouveau déploiement vide l'ancien cache.
-const CACHE = 'simu-cnc-25a942047fd8';
+const CACHE = 'simu-cnc-7a40e5aa269c';
 const PAGES = ['./', './vmc', './tour', './carvera', './manifest.webmanifest', './icone-192.png', './icone-512.png'];
 
 self.addEventListener('install', e => {

@@ -27,9 +27,14 @@ async function essai(b, p, w) {
         const t0 = Date.now(); while ((R.etat === 'Run' || R.etat === 'Tool') && Date.now() - t0 < 60000) await att();
         return R.etat + (v0() === a ? ' sans enlèvement de matière' : '');
       }
-      const a = v0(); $('on').click(); R.urg = false; R.ref = [true, true, true]; R.alarmes = []; $('auto').click(); H.mode(p === 'vmc' ? 'MEM' : 'AUTO'); $('start').click();
+      const a = v0(), feu = n => document.querySelector(`#pan [data-f=${n}]`).getAttribute('aria-pressed') === 'true'; $('on').click(); R.urg = false; R.ref = [true, true, true]; R.alarmes = []; $('auto').click(); H.mode(p === 'vmc' ? 'MEM' : 'AUTO'); $('start').click();
+      // Voyants du pupitre pendant le cycle, par la boucle de la page : outil affiché et broche en marche
+      R.vit = 20; const t0 = Date.now(); while (Date.now() - t0 < 15000 && !(R.tool && R.tool.n === (p === 'vmc' ? 6 : 2) && R.broche)) await att(); await att(); await att();
+      const aff = +$(p === 'vmc' ? 'sSpd' : 'sTool').textContent, voyants = aff === R.tool.n && feu('cw') && !feu('stp') ? '' : ` sans voyants à jour (outil ${R.tool.n}, affiché ${aff})`;
+      // Onglets : la zone choisie est affichée, sans débordement en largeur
+      let zones = ''; for (const b of document.querySelectorAll('#zones [data-z]')) { b.click(); await att(); if (!$(b.dataset.z).offsetHeight || document.documentElement.scrollWidth > innerWidth) zones += ' sans zone ' + b.dataset.z; }
       let n = 0; while (R.etat === 'marche' && n < 200000) { H.avance(0.1); n++; }
-      return R.etat + (v0() === a ? ' sans enlèvement de matière' : '') + (R.alarmes.length ? ' alarmes ' + R.alarmes.map(a => a.n || a).join(',') : '');
+      return R.etat + voyants + zones + (v0() === a ? ' sans enlèvement de matière' : '') + (R.alarmes.length ? ' alarmes ' + R.alarmes.map(a => a.n || a).join(',') : '');
     }, p);
     await pg.waitForTimeout(300);
   }
@@ -38,12 +43,12 @@ async function essai(b, p, w) {
 
 (async () => {
   const b = await chromium.launch(); let ko = 0;
-  for (const p of ['index', 'vmc', 'tour', 'carvera']) for (const w of [390, 1280]) {
+  await Promise.all(['index', 'vmc', 'tour', 'carvera'].map(async p => { for (const w of [390, 1280]) {
     const { err, fin } = await essai(b, p, w);
     const ok = !err.length && !/alarme|Alarm|marche|Run|sans/.test(fin);
     if (!ok) ko++;
     console.log(ok ? 'ok ' : 'KO ', p, w + ' px', fin ? 'fin du cycle : ' + fin : '', err.slice(0, 3).join(' | '));
-  }
+  } }));
   await b.close();
   console.log(ko ? ko + ' essai(s) en échec' : 'Pages correctes'); process.exitCode = ko ? 1 : 0;
 })();

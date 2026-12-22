@@ -17,14 +17,13 @@ const libere = o => RENDU.libere(gl, o), envoie = (m, l) => RENDU.envoie(gl, m, 
 // Couleurs relevées sur la photo du tour (docs/photos/tour-vue-ensemble.jpg) : carénage blanc, capot de poupée orange, porte bleu marine, socle noir
 const CREME = Fi([.84, .83, .77]), BLEU = Fi([.78, .78, .76]), GRIS = Fi([.34, .37, .4]), SOMBRE = Fi([.13, .14, .15]),
   RECT = Fi([.62, .64, .66], MT.ACIER), TOLE = Fi([.6, .62, .64], MT.ACIER), BRUNI = Fi([.17, .18, .2], MT.FONTE), CHROME = Fi([.7, .7, .72], MT.CHROME),
-  NOIR = Fi([.07, .07, .08], MT.CAOUTCHOUC), SOL = Fi([.33, .36, .36], MT.SOL), PLAQUETTE = Fi([.72, .58, .3], MT.CARBURE),
+  NOIR = Fi([.07, .07, .08], MT.CAOUTCHOUC), PLAQUETTE = Fi([.72, .58, .3], MT.CARBURE),
   BRUT = Fi([.5, .5, .5], MT.BRUT), USINE = Fi([.8, .82, .86], MT.USINE);
 function scene() {
   if (!G) return; ['fixe', 'dos', 'chariot', 'mors'].forEach(k => { libere(G[k]); G[k] = null; });
   const f = new RENDU.Maille();
   // Socle et sol
   f.boite([-470, -400, -640], [1050, 240, -330], GRIS, 10); f.boite([-450, -380, -665], [1030, 220, -640], SOMBRE, 2);
-  f.quad([-4000, -4000, -680], [4000, -4000, -680], [4000, 4000, -680], [-4000, 4000, -680], SOL);
   for (const x of [-420, 1000]) for (const y of [-350, 190]) f.tourne([[-680, 0], [-680, 40], [-670, 40], [-665, 20], [-665, 0]], NOIR, { o: [x, y, 0], N: 14 });
   // Banc et deux glissières rectifiées
   f.boite([-430, -330, -330], [1000, 175, -192], GRIS, 6);
@@ -41,13 +40,13 @@ function scene() {
   f.tourne([[880, 32], [770, 32], [770, 26], [750, 26], [750, 12], [722, 0]], RECT, { axe: 'x', N: 32 });
   f.tourne([[750, 26], [750, 0]], CHROME, { axe: 'x', N: 32 });
   f.tourne([[990, 0], [990, 20], [1020, 20], [1020, 0]], RECT, { axe: 'x', N: 20 }); f.tourne([[1020, 60], [1020, 70], [1034, 70], [1034, 60], [1020, 60]], NOIR, { axe: 'x', N: 36 });
-  G.fixe = envoie(f);
+  G.fixe = envoie(f); if (G.atelier) G.atelier.libere(); G.atelier = RENDU.atelier(gl, -680);
   // Pare-copeaux arrière (masqué quand on regarde de derrière)
   G.dos = envoie(new RENDU.Maille().boite([-130, 190, -175], [1000, 196, 320], TOLE, 1));
   // Chariot longitudinal (suit Z seulement)
   const ch = new RENDU.Maille(); ch.boite([-150, -340, -175], [150, 150, -128], BLEU, 6); ch.boite([-150, -360, -260], [150, -330, -150], BLEU, 6); G.chariot = envoie(ch);
-  if (G.carter) G.carter.libere(); G.carter = RENDU.carter(gl, { x: [-600, 1300], y: [-520, 330], z: [-640, 520], ouv: [-150, 850, -230, 420],
-    tole: Fi([.9, .9, .88]), bande: Fi([.88, .88, .86]), cadre: Fi([.12, .15, .22]), grille: [5, 4], vitre: Fi([.3, .34, .38], MT.VERRE), poigneeC: Fi([.86, .78, .7], MT.ACIER), facade: facadeTour });
+  if (G.carter) G.carter.libere(); G.carter = RENDU.carter(gl, { x: [-600, 1300], y: [-520, 330], z: [-640, 520], ouv: [-150, 720, -230, 440], toit: false,
+    tole: Fi([.9, .9, .88]), bande: Fi([.88, .88, .86]), cadre: Fi([.13, .16, .24]), fen: [.22, .9, .3, .74], grille: [6, 5], vitre: Fi([.55, .6, .63], MT.VERRE), poigneeC: Fi([.8, .5, .36], MT.ACIER), unique: { dx: -480 }, saillie: 62, biseau: 95, facade: facadeTour });
   meshMors(); meshMatiere(); meshTourelle();
 }
 // Capot de poupée orange à gauche, liseré orange, socle noir et boîtier de la commande à droite (photo du tour)
@@ -59,6 +58,20 @@ function facadeTour(f) {
   f.boite([-600, y0 - 30, -392], [1300, y0 + 2, -372], OR, 3);                     // liseré orange
   f.boite([-600, y0 - 8, -640], [1300, y0 + 2, -420], NOIR, 3);                     // bas noir du socle
   f.boite([-620, y0 - 20, -680], [1320, 350, -640], NOIR, 4);                       // socle
+  // Panneau blanc fixe à droite de la porte, percé d'une grille d'aération ; plaques d'avertissement
+  f.boite([745, y0 - 30, -230], [900, y0 + 2, 440], BLANC, 8);
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 8; j++) f.boite([762 + i * 44, y0 - 33, 60 + j * 44], [796 + i * 44, y0 - 28, 94 + j * 44], Fi([.1, .11, .12]), 7);
+  f.boite([-595, y0 - 54, 330], [-545, y0 - 50, 380], Fi([.93, .74, .1]), 1).boite([-300, y0 - 54, -60], [-190, y0 - 50, 130], Fi([.9, .9, .86]), 1); for (let k = 0; k < 8; k++) f.boite([-288, y0 - 56, 105 - k * 20], [-202, y0 - 53, 110 - k * 20], Fi([.45, .46, .47]));
+  // Groupe hydraulique posé au sol à gauche : bac, moteur, manomètre et flexibles ; pédale jaune du mandrin
+  const HY = Fi([.1, .105, .115]), MO = Fi([.2, .21, .22], MT.FONTE), hx = -1050, hy = -620;
+  f.boite([hx, hy, -680], [hx + 330, hy + 260, -430], HY, 10).tourne([[0, 0], [0, 70], [10, 76], [170, 76], [180, 60], [180, 0]], MO, { axe: 'x', o: [hx + 20, hy + 150, -345], N: 26 });
+  for (let k = 0; k < 9; k++) f.tourne([[0, 76], [0, 82], [6, 82], [6, 76]], MO, { axe: 'x', o: [hx + 45 + k * 15, hy + 150, -345], N: 26 });
+  f.boite([hx + 210, hy + 60, -430], [hx + 300, hy + 200, -330], MO, 5).tourne([[0, 0], [0, 28], [14, 28], [14, 0]], RECT, { axe: 'y', o: [hx + 255, hy + 40, -300], N: 22 }).tourne([[0, 0], [0, 24]], Fi([.95, .95, .93]), { axe: 'y', o: [hx + 255, hy + 39, -300], N: 22 });
+  f.tourne([[-430, 0], [-430, 26], [-410, 26], [-410, 0]], CHROME, { o: [hx + 90, hy + 45, 0], N: 18 });
+  RENDU.tuyau(f, RENDU.bezier([[hx + 290, hy + 110, -350], [hx + 520, hy + 60, -250], [-640, -300, -560], [-680, -230, -120]]), 11, Fi([.09, .09, .1], MT.CAOUTCHOUC)); RENDU.tuyau(f, RENDU.bezier([[hx + 290, hy + 160, -370], [hx + 430, hy + 210, -660], [-560, -420, -700], [-640, -180, -120]]), 11, Fi([.3, .3, .31], MT.ACIER));
+  f.boite([-420, -980, -676], [-290, -830, -630], Fi([.88, .62, .05]), 12).boite([-405, -965, -630], [-305, -880, -600], Fi([.95, .7, .08]), 8); RENDU.tuyau(f, RENDU.bezier([[-355, -830, -650], [-355, -650, -670], [-520, -900, -672], [-600, -560, -660]]), 7, Fi([.08, .08, .08], MT.CAOUTCHOUC));
+  // Colonne lumineuse sur le boîtier de la commande
+  f.tourne([[520, 0], [520, 12], [620, 12], [620, 0]], BLANC, { o: [1090, y0 - 40, 0], N: 14 }); [[.1, .55, .25], [.8, .12, .1]].forEach((k, i) => f.tourne([[620 + i * 52, 0], [620 + i * 52, 28], [668 + i * 52, 28], [668 + i * 52, 0]], Fi(k, MT.CAOUTCHOUC), { o: [1090, y0 - 40, 0], N: 18 }));
   const x0 = 900, x1 = 1280, za = -120, zb = 440, yb = y0 - 90;                     // boîtier de la commande
   f.boite([x0, yb, za], [x1, y0 + 2, zb], BLANC, 12);
   f.boite([x0 + 20, yb - 4, zb - 200], [x0 + 190, yb + 2, zb - 30], ECRAN, 3);       // écran
@@ -108,8 +121,8 @@ function meshTourelle() {
   });
   G.tour = envoie(t);
   // Flexible d'arrosage fixé sur le chariot transversal, visant l'outil au travail (ne tourne pas avec la tourelle)
-  libere(G.buse); const b = new RENDU.Maille(), OR = Fi([.85, .42, .1], MT.CAOUTCHOUC);
-  for (let i = 0; i < 22; i++) { const u = i / 21, q = BUSE_CH.map((v, k) => v + (BUSE[k] - v) * u); q[2] += Math.sin(u * Math.PI) * 45; b.tourne([[0, 0], [0, 6], [6, 6], [8, 3.5], [8, 0]], OR, { o: q, N: 10 }); }
+  libere(G.buse); const b = new RENDU.Maille();   // bleu à embout jaune, comme sur la photo
+  RENDU.flexible(b, RENDU.bezier([BUSE_CH, [BUSE_CH[0] + 10, BUSE_CH[1] + 10, 110], [40, 20, 165], [BUSE[0] + 16, BUSE[1] - 12, BUSE[2] + 16]]), 7, Fi([.1, .22, .72], MT.CAOUTCHOUC), Fi([.9, .72, .1], MT.CAOUTCHOUC));
   b.boite([BUSE_CH[0] - 14, BUSE_CH[1] - 14, -60], [BUSE_CH[0] + 14, BUSE_CH[1] + 14, BUSE_CH[2]], BRUNI, 2);
   G.buse = envoie(b); sale = true;
 }
@@ -123,10 +136,10 @@ function dessine() {
   if (!G) return; const wh = taille(cv); if (!wh) return; const [W, H] = wh;
   if (piece && G.matV !== piece.v && performance.now() - G.matT > 120) meshMatiere();
   const b = D.brut, q = loc(R.pos), tip = [q[2] + b.l, -q[0] / 2, 0], tc = [R.pos[2] + C.ZR, -(R.pos[0] + C.XR) / 2, 0];
-  let ctr, r; if (cam.m === 'machine') { ctr = voirCarter ? [350, -100, -40] : [280, -40, -60]; r = voirCarter ? 1050 : 760; } else if (cam.m === 'outil') { ctr = tip; r = 45; } else { ctr = [(b.l + b.sur) / 2, -20, 0]; r = Math.max(b.l + b.sur, b.d) * .62 + 30; }
+  let ctr, r; if (cam.m === 'machine') { ctr = voirCarter ? [180, -100, -60] : [280, -40, -60]; r = voirCarter ? 1230 : 760; } else if (cam.m === 'outil') { ctr = tip; r = 45; } else { ctr = [(b.l + b.sur) / 2, -20, 0]; r = Math.max(b.l + b.sur, b.d) * .62 + 30; }
   const { V, eye } = RENDU.camera(cam, ctr, r, W, H);
-  RENDU.image(G.ctx, { W, H, V, eye, ctr, r, ld: [.45, -.8, 1.05], axe: 1, sol: [280, 0, 2700], expo: 1.05, objs: [
-    { o: G.fixe }, eye[1] < 150 ? { o: G.dos } : {}, { o: G.mors, rx: R.bAng }, { o: G.mat, rx: R.bAng }, { o: G.chariot, T: [tc[0], 0, 0] }, { o: G.tour, T: tc, rz: R.tAng }, { o: G.buse, T: tc },
+  RENDU.image(G.ctx, { W, H, V, eye, ctr, r, ld: [.45, -.8, 1.05], axe: 1, sol: [0, 0, 16000], expo: 1.05, objs: [
+    ...G.atelier.objs(eye), { o: G.fixe }, eye[1] < 150 ? { o: G.dos } : {}, { o: G.mors, rx: R.bAng }, { o: G.mat, rx: R.bAng }, { o: G.chariot, T: [tc[0], 0, 0] }, { o: G.tour, T: tc, rz: R.tAng }, { o: G.buse, T: tc },
     voirTraj && G.lig ? { o: G.lig, m: 4 } : {}, G.cop.L.length ? { o: G.cop.maille() } : {}, G.jet.actif ? { o: G.jet.maille(), tr: true, ombre: false } : {}, ...RENDU.carterObjs(voirCarter && G.carter, eye, porteA, cam.m !== 'machine')] });
 }
 gestes(cv, cam, -.3, () => { sale = true; });

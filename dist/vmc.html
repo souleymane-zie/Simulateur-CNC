@@ -22,10 +22,8 @@ main{display:grid;grid-template-columns:minmax(0,1fr);gap:0;max-width:1600px;mar
 #voyants span{padding:1px 6px;border-radius:3px;background:#0008;color:#9aa4ad}#voyants .on{background:#2fd06e;color:#06220f}#voyants .al{background:var(--rouge);color:#fff}#voyants .ct{background:var(--jaune);color:#211800}
 #vues{position:absolute;left:6px;right:6px;bottom:6px;display:flex;gap:4px;flex-wrap:wrap}
 #vues button{background:#ffffffd8;min-height:36px;padding:2px 8px;font-size:14px}#vues button[aria-pressed=true]{background:var(--jaune)}
-@media(max-width:999px){#vues button{min-height:44px}}
 #cn{background:#d9d6cc;padding:10px;container-type:inline-size}
 #atelier{background:#f4f3ef;padding:12px 14px 30px}
-@media(min-width:1000px){main{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"vue cn" "op op" "at at"}#vue{grid-area:vue;position:relative;height:52vh;min-height:360px}#cn{grid-area:cn}#op{grid-area:op}#atelier{grid-area:at}}
 /* Commande : écran, touches logicielles et clavier MDI d'après la photo du 0i-MF (sans logo) */
 #unite{background:#2e3032;border-radius:8px;padding:8px 10px 10px;display:grid;gap:8px 12px;box-shadow:inset 0 0 0 2px #1a1b1c,0 4px 10px #0006}
 #bandeau{grid-column:1/-1;background:#f3d61f;color:#141414;font:700 13px/1.3 Arial,Helvetica,sans-serif;padding:1px 10px;text-align:right}
@@ -130,8 +128,6 @@ small{font-size:14px;color:var(--doux)}
 .grille select{width:100%;min-height:44px;border:1px solid #8b949c;border-radius:4px;padding:4px 8px;background:#fff}#outMsg{color:#7a4300;min-height:1em}small.use{color:#a33a00}
 .avert{font-size:14px;color:var(--doux);margin-top:16px}
 /* ---------- Rendu réaliste (relief, matières, éclairage venant du haut) ---------- */
-/* Disposition sur ordinateur : la vue 3D prend toute la hauteur de la commande (plus de vide sous elle) */
-@media(min-width:1000px){#vue{height:auto;align-self:stretch;min-height:480px}}
 /* Boutons tournants : bakélite noire, reflet et ombre portée */
 .kb .kc{fill:url(#rBouton);stroke:#000;filter:url(#fOmbre)}.kb .kh{fill:url(#lPoignee);stroke:#000}
 .kb .ki{stroke:#f4f4f0}
@@ -185,12 +181,60 @@ small{font-size:14px;color:var(--doux)}
 /* Manivelle : boutons + et − en relief */
 #mpg button{text-shadow:0 1px 0 #fff8}
 #op{background:linear-gradient(#34383c,#2a2d31)}
-</style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1d2330"><link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-192.png"><script>if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script></head><body>
-<header><h1>Simulateur VMC-850 · commande type FANUC 0i-MF</h1><a href="tour.html">Tour GSK 980TDc →</a><a href="index.html">Accueil</a></header>
+/* ---------- Disposition commune des trois machines (22/12/2026) ----------
+   Téléphone : vue 3D fixe en haut, onglets dessous, une seule zone affichée à la fois.
+   Ordinateur : vue 3D fixe à gauche, commande, pupitre et atelier défilent à droite. */
+#dro{background:#0d1216b0;border-radius:5px;padding:3px 7px;left:6px;top:6px}
+#zones{background:#161b20;color:#e9edf0;padding:5px 6px;display:grid;gap:4px;z-index:6;align-content:start}
+#zones .rz{display:flex;gap:4px}
+#zones button{flex:1 1 0;min-height:44px;padding:2px 4px;font-size:15px;background:#333b43;color:#fff;box-shadow:none;border-radius:6px;font-weight:600}
+#zones button[aria-pressed=true]{background:var(--jaune);color:#1d1600}
+#bande{font-size:14px;line-height:18px;height:36px;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;color:#ffe9a0;overflow-wrap:anywhere}
+#bande b{color:#fff}
+@media(max-width:999px){
+  body{--hv:max(230px,36vh)}
+  @supports(height:1dvh){body{--hv:max(230px,36dvh)}}
+  header{flex-wrap:nowrap;padding:4px 10px;gap:12px}header h1{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}header a{font-size:15px;white-space:nowrap;padding:8px 0}
+  .long{display:none}
+  main{display:block}
+  #vue{position:sticky;top:0;z-index:7;height:var(--hv);min-height:0;display:flex;flex-direction:column}
+  #vue canvas{flex:1 1 0;height:0;min-height:0}
+  #vues{position:static;flex:none;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:4px 6px;background:#161b20}#vues::-webkit-scrollbar{display:none}
+  #vues button{flex:1 0 auto;min-height:44px;background:#e9ecee;box-shadow:none;padding:2px 7px}
+  #zones{position:sticky;top:var(--hv)}
+  body[data-zone=cn] #bande,body[data-zone=ctl] #bande{display:none}
+  body:not([data-zone=cn]) #cn,body:not([data-zone=ctl]) #ctl,body:not([data-zone=atelier]) #atelier{display:none}
+  body:not([data-zone=op]):not([data-zone=mpg]) #op{display:none}
+  body[data-zone=op] #mpg,body[data-zone=mpg] #opWrap,body[data-zone=mpg] #zoomP{display:none}
+  #opIn{justify-content:center}#op{padding-top:6px;gap:6px}#opTete{flex-wrap:nowrap}#opInfo{font-size:11px}#zoomP{flex:none}
+  #cn{padding:4px}#unite{padding:6px}
+}
+/* Téléphone couché : la vue à gauche sur toute la hauteur, la zone choisie à droite */
+@media(max-width:999px) and (max-height:520px) and (orientation:landscape){
+  header{display:none}
+  main{display:grid;grid-template-columns:minmax(0,44fr) minmax(0,56fr);grid-template-rows:auto 1fr;grid-template-areas:none}
+  #vue{grid-column:1;grid-row:1/3;--hv:100vh;align-self:start}#zones{grid-column:2;grid-row:1;top:0}#cn,#ctl,#op,#atelier{grid-column:2;grid-row:2}
+  @supports(height:1dvh){#vue{--hv:100dvh}}
+}
+@media(min-width:1000px){
+  header,main{max-width:2300px}
+  header{position:sticky;top:0;z-index:8;background:var(--fond,#26303a);height:40px;padding:0 12px;flex-wrap:nowrap}
+  main{grid-template-columns:minmax(0,5fr) minmax(0,7fr);grid-template-rows:auto auto auto 1fr;grid-template-areas:none}
+  #vue{grid-area:1/1/5/2;position:sticky;top:40px;align-self:start;height:calc(100vh - 40px);min-height:420px}
+  #zones{grid-area:1/2;position:sticky;top:40px;grid-template-columns:minmax(250px,2fr) 3fr;align-items:center;gap:12px}
+  #zones button{min-height:36px}
+  #cn{grid-area:2/2}#op{grid-area:3/2}#atelier{grid-area:4/2}#ctl{grid-area:2/2}
+  #cn,#op,#mpg,#atelier,#ctl{scroll-margin-top:92px}
+  #opIn{justify-content:center}
+}
+
+</style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1d2330"><link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-192.png"><script>if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script></head><body data-zone="op">
+<header><h1>VMC-850<span class="long"> · simulateur, commande type FANUC 0i-MF</span></h1><a href="tour.html">Tour<span class="long"> GSK 980TDc</span> →</a><a href="index.html">Accueil</a></header>
 <main>
 <section id="vue" aria-label="Vue de la machine"><canvas id="gl" aria-label="Centre d'usinage en 3D"></canvas><div id="dro"></div><div id="voyants"></div>
 <div id="vues"><button data-c="machine">Machine</button><button data-c="piece">Pièce</button><button data-c="outil">Outil</button><button data-c="dessus">Dessus</button><button id="vTraj" aria-pressed="true">Trajet</button><button id="vPorte" aria-pressed="false" aria-label="Ouvrir ou fermer les portes">Porte</button><button id="vCarter" aria-pressed="true" aria-label="Afficher le carénage">Carter</button><button id="vVit" title="Vitesse de simulation">×1</button><button id="vSon" aria-pressed="true" aria-label="Effets sonores">Son</button></div></section>
 
+<nav id="zones" aria-label="Zones de la page"></nav>
 <section id="cn" aria-label="Commande numérique">
 <div id="unite"><div id="bandeau">Series 0i-MF</div>
 <div id="colE"><div id="gauche"><div id="ecran" class="eteint"><div id="eTete"><span id="eTitre"></span><span id="eProg"></span></div><div id="page"></div>
@@ -241,7 +285,7 @@ small{font-size:14px;color:var(--doux)}
       poches: 24
       // magasin d'outils
     };
-    const MAGASIN = [
+    const MAGASIN2 = [
       { n: 1, nom: "Fraise 2 tailles Ø10", type: "plate", d: 10, L: 100 },
       { n: 2, nom: "Fraise 2 tailles Ø6", type: "plate", d: 6, L: 85 },
       { n: 3, nom: "Fraise boule Ø6", type: "boule", d: 6, L: 92 },
@@ -493,7 +537,7 @@ small{font-size:14px;color:var(--doux)}
       const debut = L.map((s, i) => i === 0 && /^\s*[O:]\d+/i.test(s) ? s.replace(/\(.*$/, "") : i < ligne ? "" : s);
       return [debut.join("\n"), ...Object.keys(progs).filter((k) => k !== cur).map((k) => progs[k])].join("\n");
     }
-    return { CONF, MAGASIN, TYPES, LIMITES, outilValide, magasinValide, reel: reel2, JOG, OVR, coin, brides, reglageIdeal, hautSous, jeu, montage, course, mots, Editeur, numero, nomProg, aLancer, distRect };
+    return { CONF, MAGASIN: MAGASIN2, TYPES, LIMITES, outilValide, magasinValide, reel: reel2, JOG, OVR, coin, brides, reglageIdeal, hautSous, jeu, montage, course, mots, Editeur, numero, nomProg, aLancer, distRect };
   })();
   var vmc_core_default = VMC;
 
@@ -1011,7 +1055,7 @@ void main(){
  else if(id==7){ro=.75;}
  else if(id==8){ro=.42+.25*vn(w*.01);b*=.85+.3*vn(w*.004)*vn(w*.05);al=1.-smoothstep(sol.z*.45,sol.z,length(w.xy-sol.xy));}
  else if(id==9){em=1.;}
- else if(id==10){ro=.07;al=.75;}
+ else if(id==10){ro=.08;b=lin(C);}   // liquide d'arrosage : émulsion laiteuse, plus opaque sur les bords
  else if(id==11){ro=.04;tv=b;b=vec3(.01,.012,.014);}
  if(em>0.){o=vec4(pow(aces(b*3.*expo),vec3(1./2.2)),1.);return;}
  float nl=max(dot(n,ld),0.),nv=max(dot(n,e),1e-3);vec3 hv=normalize(ld+e);float nh=max(dot(n,hv),0.),vh=max(dot(e,hv),0.);
@@ -1022,6 +1066,7 @@ void main(){
  col+=kd*b/PI*max(dot(n,normalize(vec3(.7,-.55,.3))),0.)*vec3(.55,.62,.75)*.9;
  col+=kd*b*mix(vec3(.05,.05,.055),vec3(.3,.32,.35),n.z*.5+.5)*ao;
  vec2 ab=brdf(nv,ro);col+=env(reflect(-e,n),ro)*(F0*ab.x+ab.y)*(.35+.65*s)*mix(1.,ao,.5);
+ if(id==10)al=mix(.34,.92,pow(1.-nv,1.6));
  if(id==11){float r=dot(col,vec3(.3,.5,.2)),t=clamp(1.-dot(tv,vec3(.333))*2.2,0.,1.),fr=pow(1.-nv,5.);al=clamp(.1+.5*fr+r*.6,0.,.85);col/=max(al,.1);col=mix(col,tv*1.7,.6*t*(1.-fr));al=max(al,.42*t);}
  o=vec4(pow(aces(col*expo),vec3(1./2.2)),al);}`;
     function compile(gl2, vs, fs) {
@@ -1043,7 +1088,7 @@ void main(){
       return { p, u };
     }
     function init(gl2) {
-      const ctx = { gl: gl2, pr: compile(gl2, VS, FS), po: compile(gl2, VS, FS_OMBRE), N: Math.min(2048, gl2.getParameter(gl2.MAX_TEXTURE_SIZE)) };
+      const ctx = { gl: gl2, pr: compile(gl2, VS, FS), po: compile(gl2, VS, FS_OMBRE), N: Math.min(typeof matchMedia === "function" && matchMedia("(pointer:coarse)").matches ? 1536 : 2048, gl2.getParameter(gl2.MAX_TEXTURE_SIZE)) };
       const t = ctx.tex = gl2.createTexture();
       gl2.bindTexture(gl2.TEXTURE_2D, t);
       gl2.texImage2D(gl2.TEXTURE_2D, 0, gl2.DEPTH_COMPONENT24, ctx.N, ctx.N, 0, gl2.DEPTH_COMPONENT, gl2.UNSIGNED_INT, null);
@@ -1281,6 +1326,7 @@ void main(){
         this.P = new Float32Array(max * 3);
         this.C = new Float32Array(max * 3);
         this.S = new Float32Array(max);
+        this.N = new Float32Array(max * 3);
         this.n = 0;
         this.b = [];
         this.vao = gl2.createVertexArray();
@@ -1288,7 +1334,7 @@ void main(){
         for (
           const [loc2, k, d] of
           /** @type {[number, number, Float32Array][]} */
-          [[0, 3, this.P], [2, 3, this.C], [4, 1, this.S]]
+          [[0, 3, this.P], [2, 3, this.C], [4, 1, this.S], [3, 3, this.N]]
         ) {
           const q = gl2.createBuffer();
           gl2.bindBuffer(gl2.ARRAY_BUFFER, q);
@@ -1299,9 +1345,13 @@ void main(){
         }
         gl2.bindVertexArray(null);
       }
-      v(x, y, z, k, s) {
+      // m : normale (facultative ; sinon calculée par facette)
+      v(x, y, z, k, s, m) {
         if (this.n >= this.max) return;
-        const i = this.n++, P = this.P, C2 = this.C;
+        const i = this.n++, P = this.P, C2 = this.C, N = this.N;
+        N[i * 3] = m ? m[0] : 0;
+        N[i * 3 + 1] = m ? m[1] : 0;
+        N[i * 3 + 2] = m ? m[2] : 0;
         P[i * 3] = x;
         P[i * 3 + 1] = y;
         P[i * 3 + 2] = z;
@@ -1312,7 +1362,7 @@ void main(){
       }
       envoie() {
         const gl2 = this.gl;
-        [this.P, this.C, this.S].forEach((d, j) => {
+        [this.P, this.C, this.S, this.N].forEach((d, j) => {
           gl2.bindBuffer(gl2.ARRAY_BUFFER, this.b[j]);
           gl2.bufferSubData(gl2.ARRAY_BUFFER, 0, d, 0, this.n * (j === 2 ? 1 : 3));
         });
@@ -1392,68 +1442,158 @@ void main(){
         return n.envoie();
       }
     }
+    const FILET = 22, COTES = 8, OCTA = (() => {
+      const p = [[1, 0, 0], [0, 1, 0], [0, 0, 1], [-1, 0, 0], [0, -1, 0], [0, 0, -1]], t = [];
+      for (const i of [0, 3]) for (const j of [1, 4]) for (const k of [2, 5]) t.push(p[i], p[j], p[k]);
+      return t;
+    })();
     class Jet {
-      constructor(gl2, max = 2400) {
+      constructor(gl2, max = 420) {
         this.L = [];
+        this.F = [];
+        this.vus = [];
         this.max = max;
-        this.o = new Nuage(gl2, max * 12);
+        this.o = new Nuage(gl2, max * 24 + 4 * FILET * COTES * 6);
         this.acc = 0;
+        this.t = 0;
       }
       vide() {
         this.L.length = 0;
+        this.F.length = this.vus.length = 0;
       }
       get actif() {
-        return this.L.length > 0;
+        return this.L.length > 0 || this.vus.length > 0;
       }
-      // Gouttes de a vers le point visé b, débit en gouttes par seconde, vitesse en mm/s
-      emet(dt, a, b, debit = 450, vit = 1600) {
-        const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d) || 1, t = l / vit;
+      // Filet de a vers le point visé b pendant dt ; débit : gouttes détachées par seconde ; vitesse en mm/s
+      emet(dt, a, b, debit = 160, vit = 900) {
+        const T = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / vit || 0.01, v = a.map((q, k) => (b[k] - q) / T + (k === 2 ? G_MM * T / 2 : 0));
+        this.F.push({ a: a.slice(), v, T });
         this.acc += debit * dt;
         while (this.acc >= 1) {
           this.acc--;
           if (this.L.length >= this.max) continue;
-          const j = 0.035, u = d.map((q) => q / l + hasard2(-j, j)), v = u.map((q) => q * vit * hasard2(0.92, 1.05));
-          v[2] += G_MM * t / 2;
-          const r = hasard2(0, dt);
-          this.L.push({ p: a.map((q, k) => q + v[k] * r), v, t: 0, vie: t * 2.5 + 0.2, e: 0 });
+          if (Math.random() < 0.34) this.L.push({ p: a.slice(), v: v.map((q) => q * hasard2(0.93, 1.05) + hasard2(-35, 35)), t: 0, vie: T * 1.6 + 0.1, r: hasard2(0.35, 0.7), e: 0 });
+          else {
+            const g = hasard2(0, 6.283), s = hasard2(120, 620);
+            this.L.push({ p: b.map((q) => q + hasard2(-1.5, 1.5)), v: [Math.cos(g) * s, Math.sin(g) * s, hasard2(120, 760)], t: 0, vie: hasard2(0.12, 0.4), r: hasard2(0.22, 0.65), e: 1 });
+          }
         }
       }
-      // sol(x, y, z) : hauteur de la surface sous la goutte, ou null
+      // sol(x, y, z) : hauteur de la surface sous la goutte, ou null. Renvoie vrai s'il faut redessiner.
       pas(dt, sol) {
+        const avant2 = this.actif;
+        this.vus = this.F;
+        this.F = [];
+        this.t += dt;
         for (let i = this.L.length - 1; i >= 0; i--) {
           const g = this.L[i];
           g.v[2] -= G_MM * dt;
           for (let k = 0; k < 3; k++) g.p[k] += g.v[k] * dt;
           g.t += dt;
-          const z = sol(g.p[0], g.p[1], g.p[2]), touche2 = z !== null && g.p[2] <= z;
-          if (z === null || touche2 || g.t > g.vie) {
-            if (touche2 && !g.e && this.L.length < this.max) for (let k = 0; k < 2; k++) {
-              const a = hasard2(0, 6.28), s = hasard2(150, 700);
-              this.L.push({ p: [g.p[0], g.p[1], z + 0.5], v: [Math.cos(a) * s, Math.sin(a) * s, hasard2(150, 650)], t: 0, vie: hasard2(0.15, 0.35), e: 1 });
-            }
-            this.L.splice(i, 1);
-          }
+          const z = sol(g.p[0], g.p[1], g.p[2]);
+          if (z === null || g.p[2] <= z || g.t > g.vie) this.L.splice(i, 1);
         }
-        return this.L.length > 0;
+        return avant2 || this.actif;
       }
       maille() {
-        const n = this.o, K = [0.74, 0.87, 1];
+        const n = this.o, K = [0.86, 0.92, 0.93], S = M.LIQUIDE;
         n.n = 0;
+        for (const { a, v, T } of this.vus) {
+          const X = Math.hypot(v[0], v[1]) > 1 ? nrm([v[1], -v[0], 0]) : [1, 0, 0];
+          let prec = null;
+          for (let i = 0; i <= FILET; i++) {
+            const u = i / FILET, t = u * T, c = a.map((q, k) => q + v[k] * t - (k === 2 ? G_MM * t * t / 2 : 0)), d = nrm([v[0], v[1], v[2] - G_MM * t]), Y = cross(d, X);
+            const r = 1.5 + 0.7 * u + (0.12 + 0.35 * u) * Math.sin(u * 23 - this.t * 55) + 0.2 * u * Math.sin(u * 41 - this.t * 90), an = [];
+            for (let k = 0; k <= COTES; k++) {
+              const g = k / COTES * 6.28319, m = X.map((q, j) => q * Math.cos(g) + Y[j] * Math.sin(g));
+              an.push([c.map((q, j) => q + m[j] * r), m]);
+            }
+            if (prec) for (let k = 0; k < COTES; k++) for (const [p, m] of [prec[k], prec[k + 1], an[k + 1], prec[k], an[k + 1], an[k]]) n.v(p[0], p[1], p[2], K, S, m);
+            prec = an;
+          }
+        }
         for (const g of this.L) {
-          const v = g.v, s = Math.hypot(...v) || 1, d = v.map((q) => q / s), h = Math.min(26, Math.max(2, s * 0.012)) / 2, w = g.e ? 0.7 : 1.4;
-          const a = Math.abs(d[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0], u1 = [d[1] * a[2] - d[2] * a[1], d[2] * a[0] - d[0] * a[2], d[0] * a[1] - d[1] * a[0]], l1 = Math.hypot(...u1);
-          for (let k = 0; k < 3; k++) u1[k] /= l1;
-          const u2 = [d[1] * u1[2] - d[2] * u1[1], d[2] * u1[0] - d[0] * u1[2], d[0] * u1[1] - d[1] * u1[0]];
-          for (const u of [u1, u2]) {
-            const P = (t, r) => [g.p[0] + d[0] * t + u[0] * r, g.p[1] + d[1] * t + u[1] * r, g.p[2] + d[2] * t + u[2] * r];
-            for (const q of [P(-h, -w), P(-h, w), P(h, w), P(-h, -w), P(h, w), P(h, -w)]) n.v(q[0], q[1], q[2], K, M.LIQUIDE);
+          const s = Math.hypot(...g.v) || 1, d = g.v.map((q) => q / s), X = nrm(cross(d, Math.abs(d[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0])), Y = cross(d, X), l = g.r * (1 + Math.min(2.2, s / 500));
+          for (const q of OCTA) {
+            const m = [0, 1, 2].map((k) => d[k] * q[0] + X[k] * q[1] + Y[k] * q[2]);
+            n.v(g.p[0] + d[0] * q[0] * l + (X[0] * q[1] + Y[0] * q[2]) * g.r, g.p[1] + d[1] * q[0] * l + (X[1] * q[1] + Y[1] * q[2]) * g.r, g.p[2] + d[2] * q[0] * l + (X[2] * q[1] + Y[2] * q[2]) * g.r, K, S, m);
           }
         }
         return n.envoie();
       }
     }
+    const oriente = (d, o) => {
+      const Z = nrm(d), X = nrm(cross(Math.abs(Z[2]) < 0.95 ? [0, 0, 1] : [1, 0, 0], Z)), Y = cross(Z, X);
+      return (p) => [0, 1, 2].map((k) => o[k] + X[k] * p[0] + Y[k] * p[1] + Z[k] * p[2]);
+    };
+    const dans = (m, tf) => {
+      const q = new Maille(tf);
+      q.p = m.p;
+      q.n = m.n;
+      q.c = m.c;
+      q.s = m.s;
+      return q;
+    };
+    function flexible(m, f, r, fin, bout) {
+      let long = 0, q0 = f(0);
+      for (let i = 1; i <= 40; i++) {
+        const q = f(i / 40);
+        long += Math.hypot(q[0] - q0[0], q[1] - q0[1], q[2] - q0[2]);
+        q0 = q;
+      }
+      const n = Math.max(4, Math.round(long / (r * 1.75)));
+      for (let i = 0; i < n; i++) {
+        const a2 = f(i / n), b2 = f((i + 1) / n), d2 = b2.map((q, k) => q - a2[k]), l = Math.hypot(...d2);
+        dans(m, oriente(d2, a2)).tourne([[-0.1 * l, r * 0.62], [0.05 * l, r * 0.86], [0.35 * l, r], [0.6 * l, r * 0.96], [0.72 * l, r * 0.74], [l, r * 0.7]], fin, { N: 14 });
+      }
+      const a = f(1), b = f(1 - 1 / n), d = a.map((q, k) => q - b[k]);
+      dans(m, oriente(d, a)).tourne([[-1, r * 0.9], [r * 0.5, r * 0.9], [r * 2.1, r * 0.42], [r * 2.6, r * 0.42], [r * 2.6, 0]], bout || fin, { N: 14 });
+    }
+    function tuyau(m, f, r, fin, n = 24, N = 10) {
+      for (let i = 0; i < n; i++) {
+        const a = f(i / n), b = f((i + 1) / n), d = b.map((q, k) => q - a[k]);
+        dans(m, oriente(d, a)).tourne([[0, r], [Math.hypot(...d) + r * 0.15, r]], fin, { N });
+      }
+    }
+    const bezier = (P) => (u) => {
+      let q = P;
+      while (q.length > 1) q = q.slice(1).map((b, i) => b.map((v, k) => q[i][k] + (v - q[i][k]) * u));
+      return q[0];
+    };
+    function atelier(gl2, zs) {
+      const s = new Maille(), SOL = F([0.38, 0.4, 0.41], M.SOL), JAUNE = F([0.86, 0.66, 0.05], M.SOL), GRILLE = F([0.2, 0.21, 0.22], M.FONTE), X = 5200, Y0 = -7e3, Y1 = 3300, H = 4600;
+      const dalle = (x0, y0, x1, y1, f, z = 0) => s.quad([x0, y0, zs + z], [x1, y0, zs + z], [x1, y1, zs + z], [x0, y1, zs + z], f);
+      dalle(-X, Y0, X, Y1, SOL);
+      dalle(-X, 1900, X, 2900, JAUNE, 4);
+      dalle(-X, -3100, X, -2e3, JAUNE, 4);
+      s.boite([-X, -2700, zs + 2], [X, -2400, zs + 7], GRILLE);
+      for (let x = -X; x < X; x += 130) s.boite([x, -2690, zs + 7], [x + 95, -2410, zs + 11], F([0.34, 0.35, 0.36], M.FONTE));
+      const m = new Maille(), MUR = F([0.72, 0.71, 0.66]), BAS = F([0.5, 0.52, 0.53]), PAN = F([0.86, 0.88, 0.89]), TXT = F([0.55, 0.58, 0.61]), PIL = F([0.86, 0.55, 0.16]), GALVA = F([0.55, 0.57, 0.58], M.ACIER);
+      m.boite([-X, Y1, zs], [X, Y1 + 60, zs + H], MUR).boite([-X, Y1 - 12, zs], [X, Y1, zs + 420], BAS);
+      for (const x of [-3900, -2450, -1e3, 450]) {
+        m.boite([x, Y1 - 40, zs + 900], [x + 1200, Y1 - 12, zs + 3100], PAN, 6);
+        m.boite([x + 150, Y1 - 44, zs + 2350], [x + 1050, Y1 - 40, zs + 2900], F([0.36, 0.42, 0.5]));
+        m.boite([x + 150, Y1 - 44, zs + 2130], [x + 850, Y1 - 40, zs + 2200], F([0.3, 0.33, 0.37]));
+        for (let k = 0; k < 9; k++) m.boite([x + 150, Y1 - 44, zs + 1950 - k * 95], [x + (k % 4 === 3 ? 760 : 1050), Y1 - 40, zs + 1974 - k * 95], TXT);
+        m.boite([x, Y1 - 44, zs + 900], [x + 1200, Y1 - 38, zs + 1010], PIL);
+      }
+      m.boite([2350, Y1 - 700, zs], [3250, Y1, zs + H], PIL, 14);
+      m.boite([2520, Y1 - 706, zs + 900], [3080, Y1 - 700, zs + 2100], F([0.8, 0.5, 0.14]), 4);
+      m.boite([2600, Y1 - 712, zs + 2250], [3e3, Y1 - 706, zs + 2550], PAN, 3);
+      for (const z of [3500, 3800]) {
+        m.boite([-X, Y1 - 330, zs + z], [X, Y1 - 60, zs + z + 14], GALVA).boite([-X, Y1 - 336, zs + z], [X, Y1 - 326, zs + z + 95], GALVA).boite([-X, Y1 - 64, zs + z], [X, Y1 - 56, zs + z + 95], GALVA);
+      }
+      m.tourne([[-X, 55], [X, 55]], F([0.42, 0.45, 0.44]), { axe: "x", o: [0, Y1 - 200, zs + 4150], N: 14 });
+      const g = new Maille(), d = new Maille();
+      g.boite([-X - 60, Y0, zs], [-X, Y1, zs + H], MUR).boite([-X, Y0, zs], [-X + 12, Y1, zs + 420], BAS);
+      d.boite([X, Y0, zs], [X + 60, Y1, zs + H], MUR).boite([X - 12, Y0, zs], [X, Y1, zs + 420], BAS);
+      const o = { sol: envoie2(gl2, s), fond: envoie2(gl2, m), g: envoie2(gl2, g), d: envoie2(gl2, d) };
+      return { objs: (eye) => [{ o: o.sol, ombre: false }, eye[1] < Y1 ? { o: o.fond, ombre: false } : {}, eye[0] > -X ? { o: o.g, ombre: false } : {}, eye[0] < X ? { o: o.d, ombre: false } : {}], libere() {
+        Object.values(o).forEach((q) => libere2(gl2, q));
+      } };
+    }
     function carter(gl2, o) {
-      const [x0, x1] = o.x, [y0, y1] = o.y, [z0, z1] = o.z, [xa, xb, za, zb] = o.ouv, e = 4, VITRE = o.vitre || F([0.62, 0.72, 0.78], M.VERRE), POIGNEE = o.poigneeC || F([0.15, 0.16, 0.18], M.FONTE), COTE2 = o.cote || o.tole;
+      const [x0, x1] = o.x, [y0, y1] = o.y, [z0, z1] = o.z, [xa, xb, za, zb] = o.ouv, e = 4, VITRE = o.vitre || F([0.62, 0.72, 0.78], M.VERRE), POIGNEE = o.poigneeC || F([0.15, 0.16, 0.18], M.FONTE), COTE2 = o.cote || o.tole, BRUN = F([0.2, 0.2, 0.21], M.FONTE);
       const P = (a, b, f2, n, c) => ({ o: envoie2(gl2, new Maille().boite(a, b, f2, 2)), n, c });
       const parois = [
         P([x0, y1 - e, z0], [x1, y1, z1], o.tole, [0, 1, 0], [0, y1, 0]),
@@ -1466,19 +1606,30 @@ void main(){
       f.boite([x0, y0 - 35, zb], [x1, y0, zb + 30], o.bande, 4).boite([x0, y0 - 35, za - 30], [x1, y0, za], o.bande, 4);
       if (o.facade) o.facade(f);
       parois.push({ o: envoie2(gl2, f), toujours: true, facade: true });
-      const w = (xb - xa) / 2 + 20, h = zb - za, portes = [];
-      for (const g of [-1, 1]) {
-        const c = new Maille(), v = new Maille(), b = 48, yy = [y0 - 30, y0 - 8];
-        c.boite([0, yy[0], za], [b, yy[1], zb], o.cadre, 3).boite([w - b, yy[0], za], [w, yy[1], zb], o.cadre, 3).boite([b, yy[0], za], [w - b, yy[1], za + b], o.cadre, 3).boite([b, yy[0], zb - b], [w - b, yy[1], zb], o.cadre, 3);
-        const xp = g < 0 ? w - b - 30 : b + 30, [p0, p1] = o.poignee === "longue" ? [0.2, 0.8] : [0.38, 0.62];
-        c.boite([xp - 9, yy[0] - 40, za + h * p0], [xp + 9, yy[0] - 22, za + h * p1], POIGNEE, 4).boite([xp - 7, yy[0] - 24, za + h * p0], [xp + 7, yy[0], za + h * p0 + 12], POIGNEE, 2).boite([xp - 7, yy[0] - 24, za + h * p1 - 12], [xp + 7, yy[0], za + h * p1], POIGNEE, 2);
-        if (o.grille) {
-          const [nx, ny] = o.grille, lx = (w - 2 * b) / nx, lz = (h - 2 * b) / ny, m = 11;
-          for (let i = 1; i < nx; i++) c.boite([b + i * lx - m, yy[0] + 2, za + b], [b + i * lx + m, yy[1], zb - b], o.cadre, 2);
-          for (let j = 1; j < ny; j++) c.boite([b, yy[0] + 2, za + b + j * lz - m], [w - b, yy[1], za + b + j * lz + m], o.cadre, 2);
+      const w = o.unique ? xb - xa + 40 : (xb - xa) / 2 + 20, h = zb - za, portes = [], av = o.saillie || 0, JOINT = F([0.05, 0.05, 0.055], M.CAOUTCHOUC);
+      for (const g of o.unique ? [-1] : [-1, 1]) {
+        const c = new Maille(), v = new Maille(), yy = [y0 - 30 - av, y0 - 8 - av], [u0, u1, v0, v1] = o.fen || [0.07, 0.93, 0.07, 0.93], fx = g < 0 ? [w * u0, w * u1] : [w * (1 - u1), w * (1 - u0)], fz = [za + h * v0, za + h * v1], C2 = o.cadre;
+        const haut = o.biseau ? zb - o.biseau : zb;
+        c.boite([0, yy[0], za], [fx[0], yy[1], haut], C2, 3).boite([fx[1], yy[0], za], [w, yy[1], haut], C2, 3).boite([fx[0], yy[0], za], [fx[1], yy[1], fz[0]], C2, 0).boite([fx[0], yy[0], fz[1]], [fx[1], yy[1], haut], C2, 0);
+        if (o.biseau) {
+          const q = [[0, yy[0], haut], [w, yy[0], haut], [w, y0 + 60, zb + 40], [0, y0 + 60, zb + 40]];
+          c.quad(q[0], q[1], q[2], q[3], C2);
+          for (const x of [0, w]) c.tri([x, yy[0], haut], [x, y0 + 60, zb + 40], [x, y0 + 60, haut], C2);
         }
-        v.boite([b - 2, yy[0] + 8, za + b - 2], [w - b + 2, yy[0] + 14, zb - b + 2], VITRE);
-        portes.push({ cadre: envoie2(gl2, c), verre: envoie2(gl2, v), x: g < 0 ? xa - 20 : xb - w + 20, dx: g * (w - 60) });
+        if (o.fen && !o.grille) for (const [a, b] of [[[fx[0] - 14, fz[0] - 14], [fx[1] + 14, fz[0]]], [[fx[0] - 14, fz[1]], [fx[1] + 14, fz[1] + 14]], [[fx[0] - 14, fz[0]], [fx[0], fz[1]]], [[fx[1], fz[0]], [fx[1] + 14, fz[1]]]]) c.boite([a[0], yy[0] - 5, a[1]], [b[0], yy[0] + 4, b[1]], JOINT, 2);
+        const xp = g < 0 ? w - 46 : 46, [p0, p1] = o.poignee === "longue" ? [0.24, 0.76] : [0.38, 0.62];
+        if (o.unique) {
+          const xq = w * 0.5, zq = za + h * 0.13;
+          tuyau(c, bezier([[xq - 130, yy[0], zq], [xq - 120, yy[0] - 75, zq], [xq + 120, yy[0] - 75, zq + 40], [xq + 130, yy[0], zq + 40]]), 9, F([0.08, 0.08, 0.09], M.CAOUTCHOUC), 14);
+          for (const [x, z] of [[xq - 130, zq], [xq + 130, zq + 40]]) c.tourne([[0, 0], [0, 15], [16, 15], [16, 0]], POIGNEE, { axe: "y", o: [x, yy[0] - 16, z], N: 16 });
+        } else c.boite([xp - 12, yy[0] - 40, za + h * p0], [xp + 12, yy[0] - 20, za + h * p1], POIGNEE, 5).boite([xp - 9, yy[0] - 24, za + h * (p0 + 0.06)], [xp + 9, yy[0], za + h * (p0 + 0.06) + 26], BRUN, 2).boite([xp - 9, yy[0] - 24, za + h * (p1 - 0.06) - 26], [xp + 9, yy[0], za + h * (p1 - 0.06)], BRUN, 2);
+        if (o.grille) {
+          const [nx, ny] = o.grille, lx = (fx[1] - fx[0]) / nx, lz = (fz[1] - fz[0]) / ny, m = 9;
+          for (let i = 1; i < nx; i++) c.boite([fx[0] + i * lx - m, yy[0], fz[0]], [fx[0] + i * lx + m, yy[1], fz[1]], C2, 2);
+          for (let j = 1; j < ny; j++) c.boite([fx[0], yy[0], fz[0] + j * lz - m], [fx[1], yy[1], fz[0] + j * lz + m], C2, 2);
+        }
+        v.boite([fx[0] - 2, yy[0] + 8, fz[0] - 2], [fx[1] + 2, yy[0] + 14, fz[1] + 2], VITRE);
+        portes.push({ cadre: envoie2(gl2, c), verre: envoie2(gl2, v), x: g < 0 ? xa - 20 : xb - w + 20, dx: o.unique ? o.unique.dx : g * (w - 60) });
       }
       return { parois, portes, y0, za, zb, xa, xb, libere() {
         for (const q of parois) libere2(gl2, q.o);
@@ -1490,16 +1641,15 @@ void main(){
     }
     function carterObjs(c, eye, ouv, proche = false) {
       if (!c) return [];
-      const r = [];
-      const cache = proche && eye[1] < c.y0 && (eye[2] > c.zb || eye[2] < c.za || eye[0] < c.xa || eye[0] > c.xb);
-      for (const q of c.parois) if (q.facade ? !cache : q.toujours || (eye[0] - q.c[0]) * q.n[0] + (eye[1] - q.c[1]) * q.n[1] + (eye[2] - q.c[2]) * q.n[2] < 0) r.push({ o: q.o, ombre: false });
-      for (const q of c.portes) {
+      const r = [], cache = proche && eye[1] < c.y0;
+      for (const q of c.parois) if (q.facade ? !cache : q.toujours || !proche || (eye[0] - q.c[0]) * q.n[0] + (eye[1] - q.c[1]) * q.n[1] + (eye[2] - q.c[2]) * q.n[2] < 0) r.push({ o: q.o, ombre: false });
+      if (!cache) for (const q of c.portes) {
         const T = [q.x + q.dx * ouv, 0, 0];
         r.push({ o: q.cadre, T, ombre: false }, { o: q.verre, T, ombre: false, tr: true });
       }
       return r;
     }
-    return { M, F, init, Maille, rotZ, rotX, envoie: (gl2, m, l) => envoie2(gl2, m, l), libere: libere2, camera, image, Copeaux, Jet, carter, carterObjs };
+    return { M, F, init, Maille, rotZ, rotX, envoie: (gl2, m, l) => envoie2(gl2, m, l), libere: libere2, camera, image, Copeaux, Jet, carter, carterObjs, atelier, flexible, tuyau, bezier, dans };
   })();
   var rendu_default = RENDU;
 
@@ -1512,8 +1662,21 @@ void main(){
     }
     return { ctx: rendu_default.init(gl2), cop: new rendu_default.Copeaux(gl2), jet: new rendu_default.Jet(gl2) };
   }
+  var finesse = 1;
+  var lent = 0;
+  var avant = 0;
+  function mesure(t) {
+    const e = t - avant;
+    avant = t;
+    if (e > 250) return;
+    lent = e > 36 ? lent + 1 : Math.max(0, lent - 2);
+    if (lent > 20 && finesse > 0.5) {
+      finesse -= 0.25;
+      lent = 0;
+    }
+  }
   function taille(cv2) {
-    const dpr = Math.min(devicePixelRatio || 1, 2), W = Math.round(cv2.clientWidth * dpr), H = Math.round(cv2.clientHeight * dpr);
+    const d = Math.min(devicePixelRatio || 1, 2), dpr = Math.max(Math.min(d, 1), d * finesse), W = Math.round(cv2.clientWidth * dpr), H = Math.round(cv2.clientHeight * dpr);
     if (!W || !H) return null;
     if (cv2.width !== W || cv2.height !== H) {
       cv2.width = W;
@@ -1572,6 +1735,7 @@ void main(){
   var voirTraj = true;
   var traj = [];
   var rotB = 0;
+  var magA = 0;
   var voirCarter = true;
   var porteA = 0;
   var { M: MT, F: Fi } = rendu_default;
@@ -1597,7 +1761,6 @@ void main(){
   var TOLE = Fi([0.58, 0.6, 0.62], MT.ACIER);
   var BRUNI = Fi([0.16, 0.17, 0.19], MT.FONTE);
   var NOIR = Fi([0.07, 0.07, 0.08], MT.CAOUTCHOUC);
-  var SOL = Fi([0.33, 0.36, 0.36], MT.SOL);
   var ORANGE = Fi([0.85, 0.42, 0.1], MT.CAOUTCHOUC);
   var Z0 = () => C.table.z;
   var COTE = { base: [-560, 560, -720, 940], selle: [-340, 340], col: [-320, 320, 600, 1040], tete: 560 };
@@ -1637,8 +1800,13 @@ void main(){
     for (const x of [-235, 235]) f.boite([x - 20, K[2] - 22, tz - 100], [x + 20, K[2], 540], RECT, 2);
     f.tourne([[580, 0], [580, 70], [720, 70], [740, 55], [740, 0]], SOMBRE, { o: [0, 820, 0], N: 28 });
     for (const x of [B[0] + 60, B[1] - 60]) for (const y of [B[2] + 60, B[3] - 60]) f.tourne([[tz - 540, 0], [tz - 540, 45], [tz - 520, 45], [tz - 505, 22], [tz - 505, 0]], NOIR, { o: [x, y, 0], N: 16 });
-    f.quad([-3500, -3500, tz - 540], [3500, -3500, tz - 540], [3500, 3500, tz - 540], [-3500, 3500, tz - 540], SOL);
+    f.boite([380, 760, tz - 400], [900, 1100, 420], Fi([0.8, 0.8, 0.76]), 10).boite([410, 752, tz - 340], [870, 762, 370], Fi([0.76, 0.76, 0.72]), 5).boite([840, 742, -120], [856, 754, 0], NOIR, 3);
+    for (let i = 0; i < 16; i++) f.boite([K[1] + 4, K[2] + 60, -260 + i * 46], [K[1] + 44, K[2] + 130, -260 + i * 46 + 38], NOIR, 5);
+    [ORANGE, NOIR, NOIR].forEach((k, i) => rendu_default.tuyau(f, rendu_default.bezier([[K[1] + 10 + i * 14, K[2] + 95, 470], [K[1] + 40, K[2] + 95, 720], [120, 640, 800], [70 + i * 16, 700, 575]]), 8, k));
+    f.boite([-470, 560, 160], [K[0], 760, 420], PEINT, 8).tourne([[-500, 0], [-500, 70], [-430, 70], [-430, 0]], SOMBRE, { axe: "x", o: [0, MAGASIN[1], MAGASIN[2]], N: 28 });
     G.fixe = envoie(f);
+    if (G.atelier) G.atelier.libere();
+    G.atelier = rendu_default.atelier(gl, tz - 540);
     const s = new rendu_default.Maille(), sy = [T.y[0] + 20, T.y[1] - 20];
     s.boite([COTE.selle[0], sy[0], tz - 168], [COTE.selle[1], sy[1], tz - 95], GRIS, 8);
     for (const y of [sy[0] + 90, sy[1] - 90]) s.boite([COTE.selle[0] - 60, y - 16, tz - 95], [COTE.selle[1] + 60, y + 16, tz - 75], RECT, 2);
@@ -1653,11 +1821,12 @@ void main(){
     h.tourne([[0, 0], [0, 27], [5, 27], [5, C.nez], [28, C.nez], [30, 64], [30, 0]], RECT, { N: 40 });
     for (const x of [-38, 38]) h.boite([x - 7, -8, -6], [x + 7, 8, 0.5], RECT, 1);
     for (const sx of [-1, 1]) {
-      for (let i = 0; i < 18; i++) {
-        const u = i / 17, q = [sx * (105 - 45 * u), -95 + 30 * u, 80 - 110 * u * u - 15 * u];
-        h.tourne([[0, 0], [0, 6.5], [7, 6.5], [9, 4], [9, 0]], ORANGE, { o: q, N: 10 });
-      }
+      h.boite([sx * 108 - 14, -112, 64], [sx * 108 + 14, -84, 92], BRUNI, 3);
+      rendu_default.flexible(h, rendu_default.bezier([[sx * 108, -98, 66], [sx * 118, -104, 10], [sx * 96, -92, -22], [sx * 64, -69, -40]]), 6.5, ORANGE, NOIR);
     }
+    h.boite([-80, -123, 200], [80, -119, 350], Fi([0.8, 0.79, 0.73]), 2);
+    for (const x of [-70, 70]) for (const z of [210, 340]) h.tourne([[0, 0], [0, 5], [3, 5], [3, 0]], RECT, { axe: "y", o: [x, -126, z], N: 10 });
+    h.boite([-34, -124, 120], [34, -119, 165], Fi([0.93, 0.75, 0.1]), 1).boite([-26, -125, 128], [26, -123, 137], SOMBRE);
     G.tete = envoie(h);
     if (G.carter) G.carter.libere();
     G.carter = rendu_default.carter(gl, {
@@ -1666,11 +1835,12 @@ void main(){
       z: [tz - 480, 760],
       ouv: [-700, 700, tz - 60, 640],
       toit: false,
-      tole: Fi([0.87, 0.85, 0.78]),
-      cote: Fi([0.66, 0.68, 0.7]),
-      bande: Fi([0.6, 0.62, 0.65], MT.ACIER),
-      cadre: Fi([0.89, 0.87, 0.8]),
-      vitre: Fi([0.5, 0.4, 0.16], MT.VERRE),
+      tole: Fi([0.86, 0.84, 0.76]),
+      cote: Fi([0.47, 0.49, 0.51]),
+      bande: Fi([0.47, 0.46, 0.43]),
+      cadre: Fi([0.88, 0.86, 0.77]),
+      vitre: Fi([0.2, 0.16, 0.05], MT.VERRE),
+      fen: [0.12, 0.74, 0.3, 0.76],
       poignee: "longue",
       poigneeC: Fi([0.88, 0.72, 0.36], MT.ACIER),
       facade: pupitreBras
@@ -1681,8 +1851,19 @@ void main(){
   function pupitreBras(f) {
     const tz = Z0(), y0 = -900, BOITIER = Fi([0.88, 0.87, 0.82]), BRAS = Fi([0.86, 0.85, 0.8]), ECRAN = Fi([0.03, 0.035, 0.04], MT.VERRE), FACE = Fi([0.13, 0.17, 0.3]), ROUGE = Fi([0.8, 0.12, 0.08], MT.CAOUTCHOUC);
     f.boite([-1320, y0 - 25, tz - 545], [1320, 1170, tz - 480], Fi([0.55, 0.6, 0.66]), 6);
-    f.boite([-1320, y0 - 12, tz - 480], [-760, y0 + 2, 760], Fi([0.66, 0.68, 0.7]), 4);
-    f.boite([760, y0 - 12, tz - 480], [1320, y0 + 2, 760], Fi([0.66, 0.68, 0.7]), 4);
+    const FLANC = Fi([0.44, 0.46, 0.48]), ROUGEP = Fi([0.8, 0.16, 0.1]), BLEUP = Fi([0.12, 0.16, 0.42]);
+    f.boite([-1320, y0 - 46, tz - 480], [-745, y0 + 2, 765], FLANC, 8);
+    f.boite([745, y0 - 46, tz - 480], [1320, y0 + 2, 765], FLANC, 8);
+    f.boite([-330, y0 - 27, tz - 546], [330, y0 - 23, tz - 505], Fi([0.05, 0.055, 0.06]));
+    modele(f, "VMC-850", -1040, 560, y0 - 47, 118, ROUGEP);
+    f.boite([-1150, y0 - 48, -430], [-1115, y0 - 45, 560], BLEUP);
+    for (let k = 0; k < 3; k++) f.boite([-1150, y0 - 48, 585 + k * 32], [-1115, y0 - 45, 603 + k * 32], ROUGEP);
+    for (let k = 0; k < 6; k++) f.boite([850 + k * 62, y0 - 48, 470], [902 + k * 62, y0 - 45, 522], k % 2 ? Fi([0.93, 0.93, 0.9]) : Fi([0.93, 0.74, 0.1]), 1).boite([864 + k * 62, y0 - 49, 484], [888 + k * 62, y0 - 47, 508], k % 3 ? ROUGE : Fi([0.1, 0.1, 0.1]));
+    f.boite([-900, y0 - 48, 150], [-800, y0 - 45, 320], Fi([0.75, 0.82, 0.74]), 1);
+    for (let k = 0; k < 6; k++) f.boite([-888, y0 - 49, 170 + k * 22], [-812, y0 - 47, 178 + k * 22], Fi([0.4, 0.48, 0.42]));
+    for (const x of [-1300, -765, 765, 1300]) for (let z = tz - 440; z < 760; z += 230) f.tourne([[0, 0], [0, 7], [4, 7], [4, 0]], Fi([0.6, 0.62, 0.63], MT.ACIER), { axe: "y", o: [x, y0 - 50, z], N: 10 });
+    f.tourne([[765, 0], [765, 14], [900, 14], [900, 0]], BRAS, { o: [1120, -700, 0], N: 14 });
+    [[0.1, 0.55, 0.2], [0.9, 0.6, 0.1], [0.8, 0.12, 0.1]].forEach((k, i) => f.tourne([[900 + i * 62, 0], [900 + i * 62, 34], [958 + i * 62, 34], [958 + i * 62, 0]], Fi(k, MT.CAOUTCHOUC), { o: [1120, -700, 0], N: 20 }));
     f.boite([1240, -520, 760], [1310, -450, 1010], BRAS, 10).boite([1240, -1010, 940], [1310, -450, 1010], BRAS, 10);
     f.boite([1240, -1010, 800], [1310, -940, 1010], BRAS, 10);
     const x0 = 1330, x1 = 1830, yb = -1060, za = 260, zb = 800;
@@ -1694,8 +1875,46 @@ void main(){
     f.tourne([[0, 0], [0, 22], [4, 26], [30, 26], [30, 0]], ROUGE, { axe: "y", o: [x0 + 90, yb - 30, za + 150], N: 20 });
     for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) f.boite([x0 + 180 + i * 46, yb - 6, za + 70 + j * 46], [x0 + 214 + i * 46, yb + 2, za + 104 + j * 46], Fi([0.06, 0.06, 0.07]), 3);
   }
+  var TRAITS = {
+    V: [[0, 1, 0.5, 0], [0.5, 0, 1, 1]],
+    M: [[0, 0, 0, 1], [0, 1, 0.5, 0.35], [0.5, 0.35, 1, 1], [1, 1, 1, 0]],
+    C: [[1, 1, 0, 1], [0, 1, 0, 0], [0, 0, 1, 0]],
+    "-": [[0.15, 0.5, 0.85, 0.5]],
+    8: [[0, 0, 0, 1], [1, 0, 1, 1], [0, 0, 1, 0], [0, 1, 1, 1], [0, 0.5, 1, 0.5]],
+    5: [[1, 1, 0, 1], [0, 1, 0, 0.5], [0, 0.5, 1, 0.5], [1, 0.5, 1, 0], [1, 0, 0, 0]],
+    0: [[0, 0, 0, 1], [1, 0, 1, 1], [0, 0, 1, 0], [0, 1, 1, 1]]
+  };
+  function modele(f, texte, x, z, y, h, k) {
+    const l = h * 0.72, e = h * 0.1;
+    [...texte].forEach((c, i) => {
+      for (const [u0, v0, u1, v1] of TRAITS[c]) {
+        const a = [u0 * l, v0 * h], b = [u1 * l, v1 * h], n = Math.hypot(b[0] - a[0], b[1] - a[1]), d = [(b[0] - a[0]) / n * e, (b[1] - a[1]) / n * e], P = (p, s, t) => [x + p[1] + d[1] * s + d[0] * t, y, z - i * l * 1.38 - (p[0] + d[0] * s - d[1] * t)];
+        f.quad(P(a, -1, -1), P(b, 1, -1), P(b, 1, 1), P(a, -1, 1), k);
+      }
+    });
+  }
+  var MAGASIN = [-560, 600, 290];
+  var RMAG = 235;
+  var magVu = "";
+  function meshMagasin() {
+    const vu = MAG.map((t) => [t.n, t.d, t.type].join()).join(";") + "|" + (R.tool ? R.tool.n : 0);
+    if (G.magasin && vu === magVu) return;
+    magVu = vu;
+    libere(G.magasin);
+    const m = new rendu_default.Maille(), N = C.poches, GRISM = Fi([0.5, 0.52, 0.54]);
+    m.tourne([[-6, 0], [-6, RMAG - 34], [10, RMAG - 34], [10, 0]], GRISM, { axe: "x", N: 48 }).tourne([[-22, 0], [-22, 60], [-6, 60]], RECT, { axe: "x", N: 28 });
+    for (let i = 0; i < N; i++) {
+      const a = i / N * 2 * Math.PI, q = rendu_default.dans(m, rendu_default.rotX(a)), o = [0, 0, RMAG], t = MAG.find((k) => k.n === i + 1);
+      q.tourne([[-14, 20], [-14, 27], [44, 27], [44, 20], [-14, 20]], NOIR, { axe: "x", o, N: 14 });
+      if (!t || R.tool && R.tool.n === t.n) continue;
+      const r = Math.min(26, Math.max(3, t.d / 2)), l = Math.min(110, t.L * 0.6);
+      q.tourne([[-20, 0], [-20, 27], [-26, 31], [-36, 31], [-40, 24], [-52, 24], [-54, Math.min(20, r + 8)], [-78, Math.min(20, r + 8)], [-78, r]], RECT, { axe: "x", o, N: 14 }).tourne([[-78, r], [-78 - l * 0.5, r], [-78 - l * 0.5, 0]], t.type === "palpeur" ? CREME : BRUNI, { axe: "x", o, N: 12 });
+    }
+    G.magasin = envoie(m);
+  }
   function meshOutil() {
     if (!G) return;
+    meshMagasin();
     libere(G.outil);
     G.outil = null;
     const t = R.tool;
@@ -1797,8 +2016,8 @@ void main(){
     const b = D.brut, c = vmc_core_default.coin(b), dep = [-R.pos[0], -R.pos[1], 0], tip = [0, 0, R.pos[2] - Lout()], tz = Z0();
     let ctr, r;
     if (cam.m === "machine") {
-      ctr = voirCarter ? [250, 0, tz + 560] : [0, 100, tz + 560];
-      r = voirCarter ? 1850 : 980;
+      ctr = voirCarter ? [250, 0, tz + 520] : [0, 100, tz + 560];
+      r = voirCarter ? 1900 : 980;
     } else if (cam.m === "outil") {
       ctr = tip;
       r = Math.max(45, (R.tool ? R.tool.d : 20) * 2.2);
@@ -1819,8 +2038,10 @@ void main(){
     tele(COTE.base[2] + 30, sy[0], 1);
     tele(COTE.col[2] - 25, sy[1], -1);
     const vit = R.on && R.broche ? R.S * R.sov / 100 : 0;
-    rendu_default.image(G.ctx, { W, H, V, eye, ctr, r, ld: [-0.5, -0.75, 1.1], fond: -b.z, axe: 0, sol: [0, 150, 2600], expo: 1.05, objs: [
+    rendu_default.image(G.ctx, { W, H, V, eye, ctr, r, ld: [-0.5, -0.75, 1.1], fond: -b.z, axe: 0, sol: [0, 0, 16e3], expo: 1.05, objs: [
+      ...G.atelier.objs(eye),
       { o: G.fixe },
+      { o: G.magasin, T: MAGASIN, rx: magA },
       ...caches,
       { o: G.selle, T: [0, dep[1], 0] },
       { o: G.table, T: dep },
@@ -1851,6 +2072,15 @@ void main(){
   var fixeRotB = (v) => {
     rotB = v;
   };
+  function tourneMagasin(dt) {
+    const cible = -((R.mag || 1) - 1) / C.poches * 2 * Math.PI;
+    let d = (cible - magA) % (2 * Math.PI);
+    if (d > Math.PI) d -= 2 * Math.PI;
+    if (d < -Math.PI) d += 2 * Math.PI;
+    if (Math.abs(d) < 1e-3) return false;
+    magA += Math.sign(d) * Math.min(Math.abs(d), dt * 3 * Math.max(1, R.vit || 20));
+    return true;
+  }
   var fixeVoirCarter = (v) => {
     voirCarter = v;
   };
@@ -3998,7 +4228,9 @@ void main(){
   var KNOBS = [K_MODE, K_FEED, K_RAP, K_SPD, K_AXE, K_MUL].map(knobBind);
   var zoomP = null;
   function echelle() {
-    const w = $("opWrap").clientWidth, fit = Math.min(1.25, w / PW), gros = zoomP === null ? fit < 0.6 : zoomP, s = gros ? Math.max(fit, 0.78) : fit;
+    const w = $("opWrap").clientWidth;
+    if (!w) return;
+    const fit = Math.min(1.25, w / PW), gros = zoomP === null ? fit < 0.6 : zoomP, s = gros ? Math.max(fit, 0.78) : fit;
     $("pan").style.transform = `scale(${s})`;
     $("opTaille").style.cssText = `width:${PW * s}px;height:${PH * s}px`;
     $("zoomP").hidden = fit >= 0.78;
@@ -4008,7 +4240,7 @@ void main(){
     zoomP = !(zoomP === null ? $("opWrap").clientWidth / PW < 0.6 : zoomP);
     echelle();
   };
-  addEventListener("resize", echelle);
+  new ResizeObserver(() => echelle()).observe($("opWrap"));
   echelle();
   function mode(v) {
     if (v === R.mode) return;
@@ -4700,16 +4932,16 @@ M30`;
       dit(t);
       return true;
     }
-    const avant = n && MAG.find((q) => q.n === n), i = MAG.indexOf(avant);
-    if (avant && val("nom").trim() === avant.nom && avant.d !== t.d) t.nom = t.nom.replace("Ø" + avant.d, "Ø" + t.d);
-    if (avant) MAG[i] = t;
+    const avant2 = n && MAG.find((q) => q.n === n), i = MAG.indexOf(avant2);
+    if (avant2 && val("nom").trim() === avant2.nom && avant2.d !== t.d) t.nom = t.nom.replace("Ø" + avant2.d, "Ø" + t.d);
+    if (avant2) MAG[i] = t;
     else {
       MAG.push(t);
       MAG.sort((a, b2) => a.n - b2.n);
     }
     if (R.tool && R.tool.n === t.n) R.tool = t;
-    const use = avant && ((avant.ur || 0) !== (t.ur || 0) || (avant.ul || 0) !== (t.ul || 0)) ? " Usure modifiée : mesurez la pièce et compensez avec les correcteurs d’usure (WEAR)." : "";
-    outilsChanges((avant && (avant.L !== t.L || avant.d !== t.d) ? `T${t.n} enregistré. Refaites son correcteur H${avant.d !== t.d ? " et son rayon D" : ""}.` : `T${t.n} enregistré.`) + use);
+    const use = avant2 && ((avant2.ur || 0) !== (t.ur || 0) || (avant2.ul || 0) !== (t.ul || 0)) ? " Usure modifiée : mesurez la pièce et compensez avec les correcteurs d’usure (WEAR)." : "";
+    outilsChanges((avant2 && (avant2.L !== t.L || avant2.d !== t.d) ? `T${t.n} enregistré. Refaites son correcteur H${avant2.d !== t.d ? " et son rayon D" : ""}.` : `T${t.n} enregistré.`) + use);
     return true;
   }
   function pageAide() {
@@ -5007,7 +5239,7 @@ T${R.tool ? R.tool.n : 0}  S${R.broche ? Math.round(R.S * R.sov / 100) : 0}${R.b
   // src/commun/boucle.js
   function creeBoucle(o) {
     const { R: R2, C: C2, RAP: RAP2 } = o;
-    let av = performance.now(), tui = 0, sonP = null, sonV = -1;
+    let av = performance.now(), tui = 0, sonP = null, sonV = -1, vus = "";
     const majEcran = (t) => {
       if (t - tui > 90) {
         tui = t;
@@ -5028,6 +5260,13 @@ T${R.tool ? R.tool.n : 0}  S${R.broche ? Math.round(R.S * R.sov / 100) : 0}${R.b
         o.avance(R2.vit ? dt * R2.vit : 1e6);
         majEcran(t);
         o.salir();
+      }
+      {
+        const v = [R2.tool && R2.tool.n, R2.mag, R2.broche, R2.arros].join();
+        if (v !== vus) {
+          vus = v;
+          o.tout();
+        }
       }
       if (R2.jog && !o.refus(R2.axe, R2.jog)) {
         const b = R2.pos.slice();
@@ -5061,6 +5300,7 @@ T${R.tool ? R.tool.n : 0}  S${R.broche ? Math.round(R.S * R.sov / 100) : 0}${R.b
       if (o.sale()) {
         o.fixeSale(false);
         o.dessine();
+        mesure(t);
       }
       requestAnimationFrame(boucle2);
     };
@@ -5072,7 +5312,7 @@ T${R.tool ? R.tool.n : 0}  S${R.broche ? Math.round(R.S * R.sov / 100) : 0}${R.b
   var fxP = null;
   var fxN = 0;
   var hasard = (a, b) => a + Math.random() * (b - a);
-  var BUSES = [[-60, -65, -45], [60, -65, -45]];
+  var BUSES = [[-53, -61, -51], [53, -61, -51]];
   function solTable(x, y, z) {
     const tz = Z0(), b = D.brut, c = vmc_core_default.coin(b), T = C.table;
     if (piece && x >= c[0] && x < c[0] + b.x && y >= c[1] && y < c[1] + b.y) {
@@ -5102,7 +5342,7 @@ T${R.tool ? R.tool.n : 0}  S${R.broche ? Math.round(R.S * R.sov / 100) : 0}${R.b
     }
     if (R.on && R.arros) {
       const cible = [0, 0, t ? tipz + Math.min(12, Lout() * 0.15) : R.pos[2] - 60];
-      for (const q of BUSES) G.jet.emet(dt, [q[0], q[1], q[2] + R.pos[2]], cible, 1100, 900);
+      for (const q of BUSES) G.jet.emet(dt, [q[0], q[1], q[2] + R.pos[2]], cible, 170, 900);
     }
     const a = G.cop.pas(dt, solTable), j = G.jet.pas(dt, (x, y, z) => solTable(x + R.pos[0], y + R.pos[1], z));
     if (a || j) fixeSale(true);
@@ -5124,6 +5364,7 @@ T${R.tool ? R.tool.n : 0}  S${R.broche ? Math.round(R.S * R.sov / 100) : 0}${R.b
     msg: (s) => msg(s),
     garde: () => garde(),
     anime: (dt) => {
+      if (tourneMagasin(dt)) fixeSale(true);
       if (R.on && R.broche) {
         fixeRotB(rotB + R.broche * Math.min(R.S * R.sov / 100, 300) / 60 * 2 * Math.PI * dt * 0.15);
         fixeSale(true);
@@ -5216,6 +5457,58 @@ T${R.tool ? R.tool.n : 0}  S${R.broche ? Math.round(R.S * R.sov / 100) : 0}${R.b
     angle: () => [0.42, -0.55]
   });
 
+  // src/commun/zones.js
+  var large = matchMedia("(min-width:1000px)");
+  function creeZones(L) {
+    const z = $("zones");
+    z.innerHTML = `<div class="rz">${L.map(([id, t]) => `<button data-z="${id}" data-keep="1">${t}</button>`).join("")}</div><div id="bande"></div>`;
+    const marque = (id) => z.querySelectorAll("[data-z]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.z === id)));
+    const choisit = (id) => {
+      const avant2 = document.body.dataset.zone;
+      document.body.dataset.zone = id;
+      marque(id);
+      if (large.matches) return $(id).scrollIntoView({ block: "start" });
+      if (avant2 !== id) {
+        const haut = $("vue").parentElement.offsetTop;
+        if (scrollY > haut) scrollTo(0, haut);
+      }
+    };
+    z.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-z]");
+      if (b) choisit(b.dataset.z);
+    });
+    addEventListener("scroll", () => {
+      if (!large.matches) return;
+      let id = "", haut = -1e9;
+      for (const [k] of L) {
+        const y = $(k).getBoundingClientRect().top;
+        if (!id || y < innerHeight * 0.45 && y > haut + 60) id = k;
+        haut = y;
+      }
+      marque(id);
+    }, { passive: true });
+    marque(large.matches ? L[0][0] : document.body.dataset.zone);
+    let prevu = false;
+    const txt = (s) => {
+      const e = document.querySelector(s);
+      return e ? e.textContent.trim() : "";
+    };
+    const maj = () => {
+      prevu = false;
+      const etat = [txt("#bMode"), txt("#page .exe")].filter(Boolean).join(" · "), m = txt("#msgBox"), pas = document.querySelector("#page .exe") ? "" : txt("#guide li:not(.ok) b");
+      const h = (etat ? `<b>${esc(etat)}</b> ` : "") + esc(m || (pas ? "À faire : " + pas : ""));
+      if ($("bande").innerHTML !== h) $("bande").innerHTML = h;
+    };
+    const plus = () => {
+      if (!prevu) {
+        prevu = true;
+        requestAnimationFrame(maj);
+      }
+    }, obs = new MutationObserver(plus);
+    for (const id of ["ecran", "msgBox", "guide"]) if ($(id)) obs.observe($(id), { childList: true, subtree: true, characterData: true });
+    maj();
+  }
+
   // src/vmc/demarrage.js
   surveille(cv, () => fixeSale(true), () => {
     prepGL();
@@ -5254,6 +5547,7 @@ T${R.tool ? R.tool.n : 0}  S${R.broche ? Math.round(R.S * R.sov / 100) : 0}${R.b
     requestAnimationFrame(boucle);
   }
   demarre();
+  creeZones([["cn", "Écran"], ["op", "Pupitre"], ["mpg", "Manivelle"], ["atelier", "Guide"]]);
 })();
 
 </script></body></html>

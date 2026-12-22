@@ -2,6 +2,7 @@
 // Chaque image : cycle automatique, déplacement manuel continu, retour à l'origine, animations propres à la machine,
 // son, copeaux et arrosage, ouverture des portes, puis dessin si quelque chose a changé.
 import SON from '../son.js';
+import { mesure } from './vue3d.js';
 
 /**
  * Toutes les fonctions sont appelées à chaque image (jamais à la création) : elles peuvent venir de modules chargés plus tard.
@@ -18,7 +19,7 @@ import SON from '../son.js';
  */
 function creeBoucle(o) {
   const { R, C, RAP } = o;
-  let av = performance.now(), tui = 0, sonP = null, sonV = -1;
+  let av = performance.now(), tui = 0, sonP = null, sonV = -1, vus = '';
   const majEcran = t => { if (t - tui > 90) { tui = t; o.affiche(); } };
   function sonImage(dt) { // vitesse des axes mesurée sur la position, coupe = la matière a changé
     const p = R.pos, v = sonP && dt > 0 ? o.ecart(p, sonP) / dt * 60 : 0; sonP = p.slice();
@@ -28,6 +29,8 @@ function creeBoucle(o) {
   return function boucle(t) {
     const dt = Math.min(.1, (t - av) / 1000); av = t;
     if (R.etat === 'marche') { o.avance(R.vit ? dt * R.vit : 1e6); majEcran(t); o.salir(); }
+    // Voyants et afficheurs du pupitre : redessinés dès que le programme change l'outil, la broche ou l'arrosage
+    { const v = [R.tool && R.tool.n, R.mag, R.broche, R.arros].join(); if (v !== vus) { vus = v; o.tout(); } }
     if (R.jog && !o.refus(R.axe, R.jog)) { const b = R.pos.slice(); b[R.axe] += R.jog * o.vJog() / 60 * dt * Math.max(1, R.vit) * o.facteur(R.axe); if (!o.va(b, R.rapide)) R.jog = 0; majEcran(t); }
     if (R.retour >= 0) {
       const k = R.retour, b = R.pos.slice(), v = C.ref * RAP[R.rov] / 60 * dt * Math.max(1, R.vit) * o.facteur(k); b[k] = Math.min(0, b[k] + v);
@@ -36,7 +39,7 @@ function creeBoucle(o) {
     }
     o.anime(dt, t); sonImage(dt); o.effets(dt);
     { const c = R.porte ? 1 : 0, a = o.porteA(); if (a !== c) { o.fixePorteA(c > a ? Math.min(1, a + dt * 1.6) : Math.max(0, a - dt * 1.6)); o.salir(); } }
-    if (o.sale()) { o.fixeSale(false); o.dessine(); } requestAnimationFrame(boucle);
+    if (o.sale()) { o.fixeSale(false); o.dessine(); mesure(t); } requestAnimationFrame(boucle);
   };
 }
 

@@ -40,6 +40,7 @@ for (const [sortie, [modele, entree]] of Object.entries(pages)) {
   let html = src(modele);
   // Fonctions de remplacement : évite l'interprétation des $ dans le code
   if (entree) html = html.replace('/*MODULES*/', () => modules(entree));
+  html = html.replace('/*COMMUN*/', () => src('commun/page.css'));   // disposition commune des machines
   if (html.includes('/*MODULES*/')) throw new Error(sortie + ' : marque non remplacée');
   if (!html.includes('</head>')) throw new Error(sortie + ' : </head> absent');
   html = html.replace('</head>', () => PWA + '</head>');

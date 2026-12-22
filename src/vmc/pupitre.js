@@ -129,12 +129,13 @@ const K_MUL = { id: 'kMul', aria: 'Multiplicateur de la manivelle', cx: 162, cy:
 const KNOBS = [K_MODE, K_FEED, K_RAP, K_SPD, K_AXE, K_MUL].map(knobBind);
 let zoomP = null; // null : automatique (agrandi si le pupitre entier est trop petit pour le doigt)
 function echelle() {
-  const w = $('opWrap').clientWidth, fit = Math.min(1.25, w / PW), gros = zoomP === null ? fit < .6 : zoomP, s = gros ? Math.max(fit, .78) : fit;
+  const w = $('opWrap').clientWidth; if (!w) return;   // zone masquée
+  const fit = Math.min(1.25, w / PW), gros = zoomP === null ? fit < .6 : zoomP, s = gros ? Math.max(fit, .78) : fit;
   $('pan').style.transform = `scale(${s})`; $('opTaille').style.cssText = `width:${PW * s}px;height:${PH * s}px`;
   $('zoomP').hidden = fit >= .78; $('zoomP').textContent = gros ? 'Voir tout le pupitre' : 'Agrandir les touches';
 }
 $('zoomP').onclick = () => { zoomP = !(zoomP === null ? $('opWrap').clientWidth / PW < .6 : zoomP); echelle(); };
-addEventListener('resize', echelle); echelle();
+new ResizeObserver(() => echelle()).observe($('opWrap')); echelle();
 function mode(v) {
   if (v === R.mode) return; if (R.etat === 'marche') { R.etat = 'pause'; msg('Changement de mode pendant le cycle : arrêt d’avance.'); }
   R.mode = v; R.jog = 0; R.retour = -1; R.texte = false; R.rapide = v === 'RAPID';

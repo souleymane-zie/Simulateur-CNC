@@ -1,5 +1,6 @@
 // Fraiseuse de bureau type Carvera — Démarrage
 // Module tiré du script de src/carvera.html (découpage du 19/12/2026).
+import { creeZones } from '../commun/zones.js';
 import { $, C, CLE, K, copy } from './base.js';
 import { D, R, brutNeuf, fixeD, outilN, piece } from './donnees.js';
 import { cam, cv, fixeG, fixeSale, prepGL, scene } from './vue3d.js';
@@ -24,3 +25,4 @@ function demarre() {
   brutNeuf(); scene(); prevoir(); listeLignes(); pageBrut(); pageFic(); pageAide(); page(); tout(); requestAnimationFrame(boucle);
 }
 demarre();
+creeZones([['ctl', 'Logiciel de pilotage'], ['atelier', 'Guide et atelier']]);

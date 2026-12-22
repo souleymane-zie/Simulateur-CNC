@@ -16,7 +16,9 @@ import { grain, reflet, vis } from '../commun/relief.js';
 /* ---------- Pupitre opérateur du 980TDc ----------
    Dessin de 1200 × 455 relevé sur la photo docs/photos/gsk-980tdc-pupitre.jpg : touches logicielles, modes, fonctions,
    axes, broche et avances, puis bande du bas (arrêt d'urgence et deux paires de boutons rouge et vert). Sans logo. */
-const GR = [{ id: 'pA', x: 0, y: 0, w: 614, h: 200 }, { id: 'pB', x: 614, y: 0, w: 586, h: 200 }, { id: 'pC', x: 0, y: 222, w: 1200, h: 233, wn: 900 }];
+// Bandes : x, y, w, h sur le pupitre entier ; n : partie montrée quand les bandes sont empilées (téléphone), avec des touches assez grandes pour le doigt
+const GR = [{ id: 'pS', x: 0, y: 0, w: 614, h: 60, n: [34, 0, 538, 60] }, { id: 'pA1', x: 0, y: 60, w: 309, h: 140, n: [16, 60, 293, 118] }, { id: 'pA2', x: 309, y: 60, w: 305, h: 140, n: [309, 60, 293, 118] },
+  { id: 'pB1', x: 614, y: 0, w: 246, h: 200, n: [614, 4, 240, 174] }, { id: 'pB2', x: 860, y: 0, w: 340, h: 200, n: [866, 4, 322, 174] }, { id: 'pC', x: 0, y: 222, w: 1200, h: 233, n: [20, 262, 850, 168] }];
 const PW = 1200, PH = 455, at = (x, y, w, h) => `left:${x - w / 2}px;top:${y - h / 2}px;width:${w}px;height:${h}px`;
 // Pictogrammes simplifiés (viewBox 24 × 16, trait sombre)
 const ICP = { EDIT: 'M3 2h18v12H3z M8 12l1-3 6-6 2 2-6 6z', AUTO: 'M12 3a5 5 0 1 1-5 5 M7 3v5h5 M12 6a2 2 0 1 0 .1 0', MDI: 'M4 2h12v12H4z M7 5h6v6H7z M18 6l3 2-3 2', REF: 'M12 2v12 M6 8h12 M12 8m-3 0a3 3 0 1 0 6 0a3 3 0 1 0-6 0 M2 14l3-3',
@@ -42,39 +44,49 @@ const FOND = `<svg viewBox="0 0 1200 455"><rect width="1200" height="455" fill="
     <rect x="626" y="8" width="230" height="184" rx="4" fill="#c8cbc8"/><rect x="866" y="8" width="326" height="184" rx="4" fill="#c8cbc8"/><rect x="0" y="222" width="1200" height="233" rx="6" fill="url(#lPlaqueGsk)"/><rect x="18" y="236" width="1150" height="205" rx="4" fill="#30353a"/>${grain(0, 222, 1200, 233, 6, .2)}${reflet(0, 222, 1200, 233, 6)}
     <rect x="18" y="236" width="1150" height="205" rx="4" fill="none" stroke="#00000055" stroke-width="2"/><rect x="19" y="237" width="1148" height="203" rx="4" fill="none" stroke="#ffffff10"/>
     ${[[14, 232], [1186, 232], [14, 445], [1186, 445], [600, 6], [14, 8], [1186, 8]].map(([x, y]) => vis(x, y, 4)).join('')}</svg>`;
-  let hA = '', hB = '', hC = '';
-  hA += `<div id="softP">${['◀', 'F1', 'F2', 'F3', 'F4', 'F5', '▶'].map((t, i) => `<button class="kg sk" data-sk="${i}" style="${at([67, 143, 222, 302, 382, 462, 538][i], 30, 56, 36)}" aria-label="${i === 0 ? 'Touche logicielle gauche' : i === 6 ? 'Touche logicielle droite' : 'Touche logicielle ' + t}">${t}</button>`).join('')}</div>`;
-  hA += `<span class="seg7" style="${at(X10[0], 90, 52, 50)}"><small>GEAR/TOOL NO.</small><b id="sTool"></b></span>`;
-  hA += `<div id="modes">${MODEK.map(([m, t], i) => `<button class="kg" data-m="${m}" style="${at(X10[i + 1], 90, 54, 50)}" aria-label="Mode ${t.replace('<br>', ' ')}">${icP(m)}<span>${t}</span></button>`).join('')}<button class="kg" disabled data-keep="1" style="${at(X10[9], 90, 54, 50)}" aria-label="Touche sans inscription"></button></div>`;
-  hA += `<div id="fonc">${FONC.map(([f, t, a], i) => `<button class="kg" data-f="${f}" style="${at(X10[i], 146, 54, 50)}" aria-label="${t.replace('<br>', ' ')} : ${a}">${icP(f)}<span>${t}</span></button>`).join('')}</div>`;
-  hA += `<div id="incr">${INCR.map(([a, b], i) => `<button class="kg" data-i="${i}" style="${at(X10[i + 6], 146, 54, 50)}" aria-label="${a}, rapide ${b}"><span class="pas">${icP('pas')}${a}</span><span class="pas">${icP('onde')}${b}</span></button>`).join('')}</div>`;
-  hB += `<div id="axes">${AXES.flat().map(([t, p, a, s, r], i) => { const x = [645, 704, 764, 824][i % 4], y = [35, 92, 148][Math.floor(i / 4)], st = at(x, y, 54, 50);
+  const H = { pS: '', pA1: '', pA2: '', pB1: '', pB2: '', pC: '' }, moitie = i => i < 5 ? 'pA1' : 'pA2';   // contenu de chaque bande ; colonnes 0 à 4 à gauche
+  H.pS += `<div id="softP">${['◀', 'F1', 'F2', 'F3', 'F4', 'F5', '▶'].map((t, i) => `<button class="kg sk" data-sk="${i}" style="${at([67, 143, 222, 302, 382, 462, 538][i], 30, 56, 36)}" aria-label="${i === 0 ? 'Touche logicielle gauche' : i === 6 ? 'Touche logicielle droite' : 'Touche logicielle ' + t}">${t}</button>`).join('')}</div>`;
+  H.pA1 += `<span class="seg7" style="${at(X10[0], 90, 52, 50)}"><small>GEAR/TOOL NO.</small><b id="sTool"></b></span>`;
+  MODEK.forEach(([m, t], i) => { H[moitie(i + 1)] += `<button class="kg" data-m="${m}" style="${at(X10[i + 1], 90, 54, 50)}" aria-label="Mode ${t.replace('<br>', ' ')}">${icP(m)}<span>${t}</span></button>`; });
+  H.pA2 += `<button class="kg" disabled data-keep="1" style="${at(X10[9], 90, 54, 50)}" aria-label="Touche sans inscription"></button>`;
+  FONC.forEach(([f, t, a], i) => { H[moitie(i)] += `<button class="kg" data-f="${f}" style="${at(X10[i], 146, 54, 50)}" aria-label="${t.replace('<br>', ' ')} : ${a}">${icP(f)}<span>${t}</span></button>`; });
+  INCR.forEach(([a, b], i) => { H[moitie(i + 6)] += `<button class="kg" data-i="${i}" style="${at(X10[i + 6], 146, 54, 50)}" aria-label="${a}, rapide ${b}"><span class="pas">${icP('pas')}${a}</span><span class="pas">${icP('onde')}${b}</span></button>`; });
+  H.pB1 += `<div id="axes">${AXES.flat().map(([t, p, a, s, r], i) => { const x = [645, 704, 764, 824][i % 4], y = [35, 92, 148][Math.floor(i / 4)], st = at(x, y, 54, 50);
     if (a === 'R') return `<button class="kg" data-f="rapide" style="${st}" aria-label="RAPID : rapide en manuel">${icP('onde')}<span>RAPID</span></button>`;
     if (a < 0) return `<button class="kg" data-x="${t}" style="${st}" aria-label="${t === 'C/S' ? 'C/S' : 'Axe ' + (p || t) + ' absent'}">${typeof r === 'number' ? `<svg class="ic" viewBox="0 0 24 16" aria-hidden="true"><path d="${ICP.fleche}" transform="rotate(${r} 12 8)"/></svg>` : r === 'cs' ? '<span class="gros">C/S</span>' : `<svg class="ic" viewBox="0 0 24 16" aria-hidden="true"><path d="${ICP.tourne}" ${r === 'cc' ? 'transform="matrix(-1 0 0 1 24 0)"' : ''}/></svg>`}${p ? `<span>${p}</span>` : ''}</button>`;
     return `<button class="kg" data-a="${a}" data-s="${s}" style="${st}" aria-label="Axe ${t}"><svg class="ic" viewBox="0 0 24 16" aria-hidden="true"><path d="${ICP.fleche}" transform="rotate(${r} 12 8)"/></svg>${p ? `<span>${p}</span>` : ''}</button>`; }).join('')}</div>`;
-  hB += `<div id="aux">${DROITE.flat().map((k, i) => { if (!k) return ''; const [f, t, ic, a, suf] = k, x = [898, 958, 1018, 1078, 1153][i % 5], y = [35, 92, 148][Math.floor(i / 5)];
+  H.pB2 += `<div id="aux">${DROITE.flat().map((k, i) => { if (!k) return ''; const [f, t, ic, a, suf] = k, x = [898, 958, 1018, 1078, 1153][i % 5], y = [35, 92, 148][Math.floor(i / 5)];
     if (f === 'start' || f === 'hold') return `<button class="kg ${f === 'start' ? 'vert' : 'jaune'}" id="${f}" style="${at(x, y, 58, 50)}" aria-label="${t} : ${a}">${icP(ic)}<span>${t}</span></button>`;
     return `<button class="kg" ${/^[sf][+\-1]/.test(f) ? `data-o="${f}"` : `data-f="${f}"`} style="${at(x, y, 54, 50)}" aria-label="${t}${suf ? ' ' + suf : ''} : ${a}">${icP(ic, suf ? `<text x="24" y="12" text-anchor="end" style="font:700 9px Arial;fill:#333;stroke:none">${suf}</text>` : '')}<span>${t}</span></button>`; }).join('')}</div>`;
   // Bande du bas : arrêt d'urgence, puis rouge / vert (commande) et rouge / vert (groupe hydraulique, supposé)
-  hC += `<button id="urg" style="${at(95, 345, 120, 120)}" aria-pressed="true" aria-label="Arrêt d’urgence"></button>`;
-  hC += `<button class="lum rouge" id="off" style="${at(262, 345, 92, 92)}" aria-label="Arrêt de la commande (bouton rouge)"><i></i></button><button class="lum vert" id="on" style="${at(478, 345, 92, 92)}" aria-label="Mise sous tension de la commande (bouton vert)"><i></i></button>`;
-  hC += `<button class="lum rouge" id="hydOff" style="${at(696, 345, 92, 92)}" aria-label="Arrêt du groupe hydraulique (supposé)"><i></i></button><button class="lum vert" id="hydOn" style="${at(810, 345, 92, 92)}" aria-label="Marche du groupe hydraulique (supposé)"><i></i></button>`;
-  const bande = (g, html) => `<div class="grp" id="${g.id}"><div class="inn" style="left:${-g.x}px;top:${-g.y}px">${FOND}${html}</div></div>`;
-  $('pan').innerHTML = bande(GR[0], hA) + bande(GR[1], hB) + bande(GR[2], hC);
+  H.pC += `<button id="urg" style="${at(95, 345, 120, 120)}" aria-pressed="true" aria-label="Arrêt d’urgence"></button>`;
+  H.pC += `<button class="lum rouge" id="off" style="${at(262, 345, 92, 92)}" aria-label="Arrêt de la commande (bouton rouge)"><i></i></button><button class="lum vert" id="on" style="${at(478, 345, 92, 92)}" aria-label="Mise sous tension de la commande (bouton vert)"><i></i></button>`;
+  H.pC += `<button class="lum rouge" id="hydOff" style="${at(696, 345, 92, 92)}" aria-label="Arrêt du groupe hydraulique (supposé)"><i></i></button><button class="lum vert" id="hydOn" style="${at(810, 345, 92, 92)}" aria-label="Marche du groupe hydraulique (supposé)"><i></i></button>`;
+  const bande = (g, html) => `<div class="grp" id="${g.id}"><div class="inn">${FOND}${html}</div></div>`;
+  $('pan').innerHTML = GR.map(g => bande(g, H[g.id])).join('');
 
   // Manivelle séparée (boîtier noir accroché au pupitre sur la vue d'ensemble ; non photographiée de près)
   $('mpg').innerHTML = `<svg class="fond" viewBox="0 0 220 300" width="220" height="300"><rect x="6" y="6" width="208" height="288" rx="22" fill="url(#lCadre)" stroke="#2c2d30" stroke-width="1.5"/><rect x="16" y="16" width="188" height="44" rx="8" fill="#2a2a2a"/>
     <text x="110" y="44" text-anchor="middle" style="font:700 13px Arial,sans-serif;fill:#e8e8e8">MPG</text></svg><svg id="roue" viewBox="-100 -100 200 200" role="slider" aria-label="Manivelle : sens horaire = +" tabindex="0"></svg>
     <button id="hMoins" aria-label="Manivelle, un cran en moins">−</button><button id="hPlus" aria-label="Manivelle, un cran en plus">+</button>`;
 }
-// Écran large : pupitre entier à l'échelle. Écran étroit : les trois bandes l'une sous l'autre, même disposition.
+// Assez de place : pupitre entier à l'échelle. Sinon : ses bandes, dans l'ordre, autant par rangée que la largeur le permet.
 function echelle() {
-  const w = $('opWrap').clientWidth, large = w / PW >= .6, k = Math.min(1.1, w / PW); let y = 0;
-  GR.forEach(g => { const gw = large ? g.w : g.wn || g.w, s = large ? k : Math.min(1, w / gw), x0 = large ? g.x * k : 0, y0 = large ? g.y * k : y; if (!large) y += g.h * s + 10;
-    $(g.id).style.cssText = `left:${x0}px;top:${y0}px;width:${gw}px;height:${g.h}px;transform:scale(${s})`; });
-  $('opTaille').style.cssText = large ? `width:${PW * k}px;height:${PH * k}px` : `width:${w}px;height:${y}px`;
+  const w = $('opWrap').clientWidth; if (!w) return;   // zone masquée
+  const large = w / PW >= .8, k = Math.min(1.1, w / PW); let y = 0;
+  $('pan').classList.toggle('etroit', !large);
+  /** @type {(g: any, zone: number[], x: number, y: number, s: number) => void} */
+  const pose = (g, [gx, gy, gw, gh], x, y, s) => { $(g.id).style.cssText = `left:${x}px;top:${y}px;width:${gw}px;height:${gh}px;transform:scale(${s})`; $(g.id).firstElementChild.style.cssText = `left:${-gx}px;top:${-gy}px`; };
+  if (large) { GR.forEach(g => pose(g, [g.x, g.y, g.w, g.h], g.x * k, g.y * k, k)); $('opTaille').style.cssText = `width:${PW * k}px;height:${PH * k}px`; return; }
+  const ech = g => Math.min(g.id === 'pC' ? .65 : 1.1, w / g.n[2]);
+  for (let i = 0; i < GR.length;) {
+    let j = i, l = -6; do { l += GR[j].n[2] * ech(GR[j]) + 6; j++; } while (j < GR.length && l + 6 + GR[j].n[2] * ech(GR[j]) <= w);
+    let x = (w - l) / 2, h = 0; for (; i < j; i++) { const g = GR[i], s = ech(g); pose(g, g.n, x, y, s); x += g.n[2] * s + 6; h = Math.max(h, g.n[3] * s); }
+    y += h + 6;
+  }
+  $('opTaille').style.cssText = `width:${w}px;height:${y}px`;
 }
-addEventListener('resize', echelle); echelle();
+new ResizeObserver(() => echelle()).observe($('opWrap')); echelle();
 const F1 = v => (+v).toFixed(1);
 function mode(v) {
   if (v === R.mode) return; if (R.etat === 'marche') { R.etat = 'pause'; msg('Changement de mode pendant le cycle : arrêt d’avance.'); }

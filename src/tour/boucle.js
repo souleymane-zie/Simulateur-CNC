@@ -29,7 +29,7 @@ function effets(dt) {
     for (let k = 0; k < n; k++) { const g = hasard(.85, 1.05), c = TEINTES[Math.floor(Math.random() * TEINTES.length)];
       G.cop.emet([tip[0] + hasard(-1, 1), tip[1] - 1, tip[2] + hasard(-1, 1)], [hasard(-180, 180), hasard(-600, -150), hasard(-500, 300)], c.map(q => q * g), hasard(1.6, 3.6)); }
   }
-  if (R.on && R.arros) { const tc = [R.pos[2] + C.ZR, -(R.pos[0] + C.XR) / 2, 0]; G.jet.emet(dt, [tc[0] + BUSE[0], tc[1] + BUSE[1], BUSE[2]], [tip[0] + 4, tip[1] + 2, tip[2] + 3], 1100, 900); }
+  if (R.on && R.arros) { const tc = [R.pos[2] + C.ZR, -(R.pos[0] + C.XR) / 2, 0]; G.jet.emet(dt, [tc[0] + BUSE[0], tc[1] + BUSE[1], BUSE[2]], [tip[0] + 4, tip[1] + 2, tip[2] + 3], 150, 900); }
   const a = G.cop.pas(dt, solBanc), j = G.jet.pas(dt, solPiece);
   if (a || j) fixeSale(true);
 }

@@ -22,7 +22,7 @@ Les pupitres sont redessinés d'après `docs/photos/` (disposition, inscriptions
 - `vmc.html` : pupitre ZF2-H8 en dessin de 900 × 540 (coordonnées relevées sur la photo), manivelle séparée, bloc 0i-MF (bandeau, 8 touches verticales décoratives, 12 touches logicielles, clavier MDI).
 - `tour.html` : bloc 980TDc (écran, voyants, clavier 9 colonnes à lettres doubles) et pupitre en dessin de 1200 × 455, découpé en trois bandes empilées sur téléphone.
 
-Sur téléphone, le pupitre VMC défile en largeur (« Voir tout le pupitre » le réduit). Les courses (800 × 500 × 550) sont des valeurs typiques d'un VMC-850 : à confirmer.
+Sur téléphone, le pupitre VMC défile en largeur (« Voir tout le pupitre » le réduit) ; les bandes du pupitre du tour s'empilent (`GR`, champ `n`), et les touches de page de son clavier passent sur deux rangées pour rester lisibles. Les courses (800 × 500 × 550) sont des valeurs typiques d'un VMC-850 : à confirmer.
 
 Points restés sans réponse :
 
@@ -62,6 +62,8 @@ Site public : Vercel, relié au dépôt, déploie `main` (branche par défaut du
 | `src/types.d.ts` | Déclarations pour la vérification : `ICONES_CARVERA`, sélections du DOM typées en boutons et champs, `window.__vmc`… |
 | `tsconfig.json` | Vérification des types du JavaScript de `src/` (`npm run verifie`, TypeScript, sans compilation) |
 | `src/commun/` | Code commun au VMC et au tour (19/12/2026) : `page` ($, copy, nb, f3, esc, bouton à confirmer, sauvegarde), `alarmes` (alarme, msg, pret), `vue3d` (contexte WebGL, taille, gestes, surveillance de la toile), `boucle` (boucle d'animation), `vues` (boutons sous la vue, portes), `atelier` (guide, aide, onglets, cotes du brut) |
+| `src/commun/page.css` | Disposition commune des trois machines, insérée par `build.js` à la place de `/*COMMUN*/` |
+| `src/commun/zones.js` | Onglets sous la vue 3D (Écran, Pupitre, Manivelle, Guide) et bandeau d'état |
 | `src/commun/relief.js` | Pupitres VMC et tour : dégradés et filtres SVG communs (boutons bombés, plaques, vis, grain, reflets) |
 | `src/pwa/` | Site installable et hors ligne : `sw.js` (service worker), `manifest.webmanifest`, `icone.js` (icône dessinée sous Node par `build.js`, sans logo) |
 | `tests/navigateur/fumee.cjs` | `npm run test:navigateur` : chaque page à 390 et 1280 px sans erreur, vues 3D, usinage complet jusqu'à la fin |
@@ -188,8 +190,23 @@ Demande : « Ajoute la machine Makera CNC de bureau Carvera avec l'option 4 axes
   - `carter()` : options `cote`, `toit`, `vitre`, `poignee`, `poigneeC`, `grille: [nx, ny]` et `facade(maille)` (pupitre suspendu du VMC, `pupitreBras` ; façade du tour, `facadeTour`). `carterObjs(c, œil, ouv, proche)` masque la façade dans les vues rapprochées quand elle cacherait la pièce.
   - `tourne(..., { axe: 'y' })` ; verre teinté (matière 11 : la couleur donne la teinte, plus opaque si sombre).
   - Pupitres SVG : dégradés, ombres, grain et reflets de `src/commun/relief.js` ; touches CSS bombées, écran vitré, voyants en relief. Disposition inchangée.
-  - Bureau (≥ 1000 px) : la vue 3D s'étire à la hauteur du bloc commande.
   - La géométrie 3D reste approximative (machines courantes, pas relevées).
+
+- Audit et corrections du 22/12/2026 (demande « Corrige tout, optimise tout ») :
+  - Voyants : la boucle commune rappelle `tout()` dès que l'outil, la broche ou l'arrosage changent pendant le cycle (SPD.TOOL et S. STOP restaient figés). Contrôlé par `fumee.cjs`.
+  - Arrosage (`RENDU.Jet`) : un filet continu par buse (tube), gouttes et éclaboussures fines ; `flexible()` pour les rotules, `tuyau()` et `bezier()` pour câbles et tuyaux, `dans()` et `oriente()` pour orienter une pièce.
+  - Atelier (`RENDU.atelier`) d'après les photos : sol gris, allée jaune, caniveau, panneaux, pilier orange ; murs masqués vus de l'extérieur. VMC et tour seulement.
+  - `carter()` : options `fen`, `unique`, `saillie`, `biseau`. VMC : petites vitres sombres, flancs gris, inscription du modèle (`modele()`, sans marque). Tour : une seule porte bleu nuit qui coulisse à gauche, grille d'aération, groupe hydraulique et pédale. En vue Machine toutes les tôles sont visibles ; en vue rapprochée la façade et les portes sont masquées dès que l'œil est devant.
+  - Magasin du VMC (`meshMagasin`, 24 poches, `R.mag`) : type à disque et position supposés, la photo ne montre que son capot. Pas d'animation du bras de changement.
+  - Carvera : poutre et platine reculées derrière la broche (elle était dessinée dans la poutre).
+  - Finesse du dessin réduite toute seule sur un appareil lent (`mesure()` dans `src/commun/vue3d.js`), carte d'ombre de 1536 sur écran tactile.
+
+## Disposition des pages (22/12/2026)
+
+- Moins de 1000 px : vue 3D fixe en haut, boutons de vue sur une rangée qui défile, onglets, une zone à la fois (`data-zone` de `<body>`). Téléphone couché : vue à gauche, zone à droite.
+- 1000 px et plus : vue 3D fixe à gauche, commande, pupitre et atelier défilent à droite ; les onglets y mènent.
+- Bandeau sous les onglets : mode, bloc en cours, message de la commande ou prochaine étape du guide.
+- Un pupitre masqué a une largeur nulle : `echelle()` ne fait rien et le `ResizeObserver` la rappelle à l'affichage.
 
 ## Ajouter un code G
 

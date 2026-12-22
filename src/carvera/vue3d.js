@@ -37,8 +37,8 @@ function scene() {
   const v = new RENDU.Maille(); v.boite([X[0] - 2, Y[0], Zc[0]], [X[0] + 2, Y[1], Zc[1]], VITRE).boite([X[1] - 2, Y[0], Zc[0]], [X[1] + 2, Y[1], Zc[1]], VITRE).boite([X[0], Y[1] - 2, Zc[0]], [X[1], Y[1] + 2, Zc[1]], VITRE); G.vitres = envoie(v);
   const c = new RENDU.Maille(); c.boite([X[0], Y[0] - 3, Zc[0] + 20], [X[1], Y[0] + 1, Zc[1]], VITRE).boite([X[0], Y[0], Zc[1]], [X[1], Y[1], Zc[1] + 3], VITRE); G.capot = envoie(c);
   const cc = new RENDU.Maille(); cc.boite([X[0] + 150, Y[0] - 22, Zc[0] + 40], [X[1] - 150, Y[0] - 3, Zc[0] + 52], ANTH, 4); G.poignee = envoie(cc);
-  const p = new RENDU.Maille(); for (const xx of [X[0] + 20, X[1] - 20]) p.boite([xx - 14, -40, z - 10], [xx + 14, 40, z + 250], ANTH, 4); p.boite([X[0] + 6, -30, z + 160], [X[1] - 6, 30, z + 240], ANTH, 6); p.boite([X[0] + 6, -32, z + 200], [X[1] - 6, -30, z + 206], BLANC); G.portique = envoie(p);
-  const h = new RENDU.Maille(); h.boite([-48, -80, z + 140], [48, -32, z + 270], ANTH, 6); h.boite([-30, -82, z + 150], [30, -80, z + 165], BLANC); G.chariot = envoie(h);
+  const p = new RENDU.Maille(); for (const xx of [X[0] + 20, X[1] - 20]) p.boite([xx - 14, 30, z - 10], [xx + 14, 90, z + 250], ANTH, 4); p.boite([X[0] + 6, 44, z + 160], [X[1] - 6, 88, z + 240], ANTH, 6); p.boite([X[0] + 6, 42, z + 200], [X[1] - 6, 44, z + 206], BLANC);  /* poutre derrière la broche */  G.portique = envoie(p);
+  const h = new RENDU.Maille(); h.boite([-48, 22, z + 146], [48, 44, z + 270], ANTH, 6); for (const x of [-34, 34]) h.boite([x - 5, 14, z + 150], [x + 5, 22, z + 266], RECT, 1);  /* platine et glissières Z */ G.chariot = envoie(h);
   const b = new RENDU.Maille(); b.tourne([[0, 0], [0, 8], [-0.1, 9.5], [12, 9.5], [12, 14], [16, 14], [16, 0]], CHROME, { N: 24 }); b.tourne([[16, 0], [16, 26], [150, 26], [150, 0]], BLANC, { N: 32 }); b.tourne([[150, 0], [150, 22], [175, 22], [175, 0]], NOIR, { N: 24 }); G.broche = envoie(b);
   // Module 4e axe (cotes du logiciel) : socle de 330 mm depuis l'origine 4 axes, tête de 7 mm, mandrin Ø50 × 40 à 4 mm, contre-pointe de 70 mm au bout
   if (D.mode === 4) { const A = C.axe4, [ox] = C.origine4, m = new RENDU.Maille();
@@ -93,7 +93,7 @@ function meshTraj() { if (!G) return; libere(G.lig); G.lig = null; const t = new
 function dessine() {
   if (!G) return; const dpr = Math.min(devicePixelRatio || 1, 2), W = Math.round(cv.clientWidth * dpr), H = Math.round(cv.clientHeight * dpr); if (!W || !H) return; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
   majMatiere(); const t = tip(), b = brut(), A = C.axe4, z = C.lit.z;
-  let ctr, r; if (cam.m === 'machine') { ctr = [C.lit.x + 190, C.lit.y + 140, z + 120]; r = 430; } else if (cam.m === 'outil') { ctr = t; r = Math.max(25, (R.tool ? R.tool.d : 6) * 6); }
+  let ctr, r; if (cam.m === 'machine') { ctr = [C.lit.x + 190, C.lit.y + 140, z + 120]; r = 430; } else if (cam.m === 'outil') { ctr = t; r = R.tool ? Math.max(38, R.tool.d * 6) : 70; }
   else if (D.mode === 4) { ctr = [A.x + b.l / 2, A.y, A.z]; r = b.l * .6 + 40; } else { const c = K.coin(b); ctr = [c[0] + b.x / 2, c[1] + b.y / 2, c[2] - b.z / 2]; r = Math.hypot(b.x, b.y) * .6 + 25; }
   const { V, eye } = RENDU.camera(cam, ctr, r, W, H), c3 = K.coin(D.b3), vit = R.on && R.broche ? R.S * R.ovS / 100 : 0, ca = capotA;
   RENDU.image(G.ctx, { W, H, V, eye, ctr, r, ld: [-.45, -.7, 1.2], fond: -D.b3.z, axe: 0, sol: [C.lit.x + 180, C.lit.y + 120, 1400], expo: 1.08, objs: [

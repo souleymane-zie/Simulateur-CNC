@@ -23,10 +23,8 @@ main{display:grid;grid-template-columns:minmax(0,1fr);max-width:1600px;margin:au
 #mesure{position:absolute;left:8px;top:78px;background:#fffbe9;color:#222;border-radius:6px;padding:6px 10px;font:400 13px/1.4 var(--mono);box-shadow:0 2px 6px #0008;max-width:calc(100% - 16px)}
 #vues{position:absolute;left:6px;right:6px;bottom:6px;display:flex;gap:4px;flex-wrap:wrap}
 #vues button{background:#ffffffd8;min-height:36px;padding:2px 8px;font-size:14px}#vues button[aria-pressed=true]{background:var(--jaune)}
-@media(max-width:999px){#vues button{min-height:44px}}
 #cn{background:#d6d8d6;padding:10px;container-type:inline-size}
 #atelier{background:#f4f3ef;padding:12px 14px 30px}
-@media(min-width:1000px){main{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"vue cn" "op op" "at at"}#vue{grid-area:vue;position:relative;height:52vh;min-height:360px}#cn{grid-area:cn}#op{grid-area:op}#atelier{grid-area:at}}
 /* Écran (esprit GSK : fond sombre, texte clair) */
 #ecran{background:#0a1734;color:#e9f0ff;border:6px solid #1b1f21;border-radius:3px;font:400 13px/1.4 var(--mono);overflow:hidden;outline:none}
 #ecran:focus-visible{border-color:var(--jaune)}
@@ -99,8 +97,6 @@ small{font-size:14px;color:var(--doux)}
 .grille select{width:100%;min-height:44px;border:1px solid #8b949c;border-radius:4px;padding:4px 8px;background:#fff}#outMsg{color:#7a4300;min-height:1em}small.use{color:#a33a00}
 .avert{font-size:14px;color:var(--doux);margin-top:16px}
 /* ---------- Rendu réaliste (relief, matières, éclairage venant du haut) ---------- */
-/* Disposition sur ordinateur : la vue 3D prend toute la hauteur de la commande (plus de vide sous elle) */
-@media(min-width:1000px){#vue{height:auto;align-self:stretch;min-height:480px}}
 /* Touches du pupitre et du clavier : plastique gris clair légèrement bombé, ombre sous la touche */
 .kg,#clav button{background:linear-gradient(175deg,#ffffff 0%,#f1f1ee 40%,#dcdcd7 85%,#cfcfca 100%);
   box-shadow:0 0 0 1px #6f7575,0 2px 0 #4f5555,0 3px 4px 1px #0006,inset 0 1px 0 #fff,inset 0 -2px 2px #0000001f}
@@ -127,12 +123,19 @@ small{font-size:14px;color:var(--doux)}
 #ecranBox,#clavBox{background:linear-gradient(#2a2f32,#24282b);box-shadow:inset 0 2px 5px #000a,inset 0 0 0 1px #1a1d1f,0 1px 0 #5d6569}
 #clav,#leds{background:linear-gradient(#e6e6e2,#d6d6d1)}
 #op{background:linear-gradient(#e8e8e4,#d9d9d4)}
-</style></head><body>
-<header><h1>Simulateur de tour · commande type GSK 980TDc</h1><a href="vmc.html">Centre d’usinage VMC-850 →</a><a href="index.html">Accueil</a></header>
+/* Téléphone : inscriptions entières sur le clavier (touches de page sur deux rangées) et touches logicielles plus hautes */
+#clavBox{container-type:inline-size}
+@container (max-width:460px){#ecranBox,#clavBox{padding:4px}}
+@container (max-width:520px){#clav{padding:6px 4px 10px}.kg9{gap:7px 4px}#clav .tx{font-size:7.5px;letter-spacing:-.3px}#clav .rs{font-size:9.5px}#clav .pages{grid-template-columns:repeat(5,minmax(0,1fr))}#clav .pages button{font-size:10px;min-height:44px;letter-spacing:0}}
+#pan.etroit .sk{top:4px!important;height:50px!important}
+/*COMMUN*/
+</style></head><body data-zone="op">
+<header><h1>Tour GSK 980TDc<span class="long"> · simulateur, commande type GSK</span></h1><a href="vmc.html"><span class="long">Centre d’usinage </span>VMC<span class="long">-850</span> →</a><a href="index.html">Accueil</a></header>
 <main>
 <section id="vue" aria-label="Vue du tour"><canvas id="gl" aria-label="Tour en 3D"></canvas><div id="dro"></div><div id="voyants"></div><div id="mesure" hidden></div>
 <div id="vues"><button data-c="machine">Machine</button><button data-c="piece">Pièce</button><button data-c="outil">Outil</button><button data-c="dessus">Dessus</button><button id="vTraj" aria-pressed="true">Trajet</button><button id="vPorte" aria-pressed="false" aria-label="Ouvrir ou fermer la porte">Porte</button><button id="vCarter" aria-pressed="true" aria-label="Afficher le carénage">Carter</button><button id="vMes" aria-pressed="false" aria-label="Pied à coulisse">Mesure</button><button id="vVit" title="Vitesse de simulation">×1</button><button id="vSon" aria-pressed="true" aria-label="Effets sonores">Son</button></div></section>
 
+<nav id="zones" aria-label="Zones de la page"></nav>
 <section id="cn" aria-label="Commande numérique">
 <div id="unite"><div id="plaque">980TDc</div>
 <div id="ecranBox"><div id="ecran" class="eteint" tabindex="0" aria-label="Écran de la commande (le clavier de l’ordinateur peut écrire ici)"><div id="eTete"><span id="eTitre"></span><span id="eProg"></span></div><div id="page"></div>

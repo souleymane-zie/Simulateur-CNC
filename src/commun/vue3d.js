@@ -9,9 +9,17 @@ function prepare(gl, dro) {
   return { ctx: RENDU.init(gl), cop: new RENDU.Copeaux(gl), jet: new RENDU.Jet(gl) };
 }
 
-/** Ajuste la toile à sa taille affichée (écran haute densité jusqu'à 2) ; renvoie [W, H] ou null si elle est cachée. */
+// Finesse du dessin : réduite sur un appareil trop lent (jamais sous un point d'image par point d'écran)
+let finesse = 1, lent = 0, avant = 0;
+/** À appeler après chaque dessin, avec l'heure de l'image : baisse la finesse après une vingtaine d'images de suite à plus de 36 ms. */
+function mesure(t) {
+  const e = t - avant; avant = t; if (e > 250) return;   // pause entre deux dessins : ne dit rien de la vitesse
+  lent = e > 36 ? lent + 1 : Math.max(0, lent - 2); if (lent > 20 && finesse > .5) { finesse -= .25; lent = 0; }
+}
+
+/** Ajuste la toile à sa taille affichée (écran haute densité jusqu'à 2, selon la finesse) ; renvoie [W, H] ou null si elle est cachée. */
 function taille(cv) {
-  const dpr = Math.min(devicePixelRatio || 1, 2), W = Math.round(cv.clientWidth * dpr), H = Math.round(cv.clientHeight * dpr); if (!W || !H) return null;
+  const d = Math.min(devicePixelRatio || 1, 2), dpr = Math.max(Math.min(d, 1), d * finesse), W = Math.round(cv.clientWidth * dpr), H = Math.round(cv.clientHeight * dpr); if (!W || !H) return null;
   if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
   return [W, H];
 }
@@ -37,4 +45,4 @@ function surveille(cv, salir, reconstruit) {
   cv.addEventListener('webglcontextlost', e => e.preventDefault()); cv.addEventListener('webglcontextrestored', () => reconstruit());
 }
 
-export { contexte, gestes, prepare, surveille, taille };
+export { contexte, gestes, mesure, prepare, surveille, taille };

@@ -22,10 +22,8 @@ main{display:grid;grid-template-columns:minmax(0,1fr);gap:0;max-width:1600px;mar
 #voyants span{padding:1px 6px;border-radius:3px;background:#0008;color:#9aa4ad}#voyants .on{background:#2fd06e;color:#06220f}#voyants .al{background:var(--rouge);color:#fff}#voyants .ct{background:var(--jaune);color:#211800}
 #vues{position:absolute;left:6px;right:6px;bottom:6px;display:flex;gap:4px;flex-wrap:wrap}
 #vues button{background:#ffffffd8;min-height:36px;padding:2px 8px;font-size:14px}#vues button[aria-pressed=true]{background:var(--jaune)}
-@media(max-width:999px){#vues button{min-height:44px}}
 #cn{background:#d9d6cc;padding:10px;container-type:inline-size}
 #atelier{background:#f4f3ef;padding:12px 14px 30px}
-@media(min-width:1000px){main{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"vue cn" "op op" "at at"}#vue{grid-area:vue;position:relative;height:52vh;min-height:360px}#cn{grid-area:cn}#op{grid-area:op}#atelier{grid-area:at}}
 /* Commande : écran, touches logicielles et clavier MDI d'après la photo du 0i-MF (sans logo) */
 #unite{background:#2e3032;border-radius:8px;padding:8px 10px 10px;display:grid;gap:8px 12px;box-shadow:inset 0 0 0 2px #1a1b1c,0 4px 10px #0006}
 #bandeau{grid-column:1/-1;background:#f3d61f;color:#141414;font:700 13px/1.3 Arial,Helvetica,sans-serif;padding:1px 10px;text-align:right}
@@ -130,8 +128,6 @@ small{font-size:14px;color:var(--doux)}
 .grille select{width:100%;min-height:44px;border:1px solid #8b949c;border-radius:4px;padding:4px 8px;background:#fff}#outMsg{color:#7a4300;min-height:1em}small.use{color:#a33a00}
 .avert{font-size:14px;color:var(--doux);margin-top:16px}
 /* ---------- Rendu réaliste (relief, matières, éclairage venant du haut) ---------- */
-/* Disposition sur ordinateur : la vue 3D prend toute la hauteur de la commande (plus de vide sous elle) */
-@media(min-width:1000px){#vue{height:auto;align-self:stretch;min-height:480px}}
 /* Boutons tournants : bakélite noire, reflet et ombre portée */
 .kb .kc{fill:url(#rBouton);stroke:#000;filter:url(#fOmbre)}.kb .kh{fill:url(#lPoignee);stroke:#000}
 .kb .ki{stroke:#f4f4f0}
@@ -185,12 +181,14 @@ small{font-size:14px;color:var(--doux)}
 /* Manivelle : boutons + et − en relief */
 #mpg button{text-shadow:0 1px 0 #fff8}
 #op{background:linear-gradient(#34383c,#2a2d31)}
-</style></head><body>
-<header><h1>Simulateur VMC-850 · commande type FANUC 0i-MF</h1><a href="tour.html">Tour GSK 980TDc →</a><a href="index.html">Accueil</a></header>
+/*COMMUN*/
+</style></head><body data-zone="op">
+<header><h1>VMC-850<span class="long"> · simulateur, commande type FANUC 0i-MF</span></h1><a href="tour.html">Tour<span class="long"> GSK 980TDc</span> →</a><a href="index.html">Accueil</a></header>
 <main>
 <section id="vue" aria-label="Vue de la machine"><canvas id="gl" aria-label="Centre d'usinage en 3D"></canvas><div id="dro"></div><div id="voyants"></div>
 <div id="vues"><button data-c="machine">Machine</button><button data-c="piece">Pièce</button><button data-c="outil">Outil</button><button data-c="dessus">Dessus</button><button id="vTraj" aria-pressed="true">Trajet</button><button id="vPorte" aria-pressed="false" aria-label="Ouvrir ou fermer les portes">Porte</button><button id="vCarter" aria-pressed="true" aria-label="Afficher le carénage">Carter</button><button id="vVit" title="Vitesse de simulation">×1</button><button id="vSon" aria-pressed="true" aria-label="Effets sonores">Son</button></div></section>
 
+<nav id="zones" aria-label="Zones de la page"></nav>
 <section id="cn" aria-label="Commande numérique">
 <div id="unite"><div id="bandeau">Series 0i-MF</div>
 <div id="colE"><div id="gauche"><div id="ecran" class="eteint"><div id="eTete"><span id="eTitre"></span><span id="eProg"></span></div><div id="page"></div>
